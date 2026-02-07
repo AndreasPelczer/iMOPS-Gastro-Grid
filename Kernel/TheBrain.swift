@@ -158,9 +158,28 @@ final class TheBrain {
     /// Schreibt Daten und triggert sofort die Matrix-Berechnung.
     /// audit: false unterdrückt Journal/Audit (für Replay, damit kein doppeltes Protokoll entsteht).
     func set(_ path: String, _ value: Any, audit: Bool = true) {
-        guard validate(path) else {
-            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (SET): \(path)")
+        switch KernelValidator.validatePath(path) {
+        case .failure(let violation):
+            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (SET): \(path) — \(violation.reason)")
+            if audit {
+                let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
+                auditTrail?.log(
+                    action: "SAVE_DENIED",
+                    key: path,
+                    userId: kernelQueue.sync { storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM" },
+                    details: violation.reason,
+                    actorType: "system",
+                    objectType: "Kernel",
+                    result: "DENIED",
+                    reason: violation.reason,
+                    ruleId: violation.ruleId,
+                    sopId: sop.sopId,
+                    sopVersion: sop.sopVersion
+                )
+            }
             return
+        case .success:
+            break
         }
 
         let start = DispatchTime.now()
@@ -168,29 +187,28 @@ final class TheBrain {
         let userId: String = kernelQueue.sync {
             let uid = storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
             storage[path] = value
-            // Zündung der Matrix-Engine bei jeder Änderung
             refreshMeierScore()
             return uid
         }
 
         let end = DispatchTime.now()
         let nanoTime = end.uptimeNanoseconds - start.uptimeNanoseconds
-
-        // Performance-Log: Für das Gefühl von unendlicher Power
         print("iMOPS-CORE-SPEED: \(path) gesetzt in \(nanoTime) ns")
 
-        // Event Sourcing: Journal + Audit (nur bei echten Operationen, nicht bei Replay)
         if audit {
             journal?.append(type: .set, path: path, value: ValueCoder.encode(value), userId: userId)
-            auditTrail?.log(action: "SET", key: path, userId: userId)
+            auditTrail?.log(action: "SET", key: path, userId: userId, result: "OK")
         }
     }
 
     /// Der G-Befehl (Get) - Typsicherer Zugriff auf die Wahrheit.
     func get<T>(_ path: String) -> T? {
-        guard validate(path) else {
-            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (GET): \(path)")
+        switch KernelValidator.validatePath(path) {
+        case .failure(let violation):
+            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (GET): \(path) — \(violation.reason)")
             return nil
+        case .success:
+            break
         }
 
         return kernelQueue.sync {
@@ -201,9 +219,28 @@ final class TheBrain {
     /// Der KILL-Befehl (Einzel-Key löschen)
     /// audit: false unterdrückt Journal/Audit (für Replay).
     func kill(_ path: String, audit: Bool = true) {
-        guard validate(path) else {
-            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (KILL): \(path)")
+        switch KernelValidator.validatePath(path) {
+        case .failure(let violation):
+            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (KILL): \(path) — \(violation.reason)")
+            if audit {
+                let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
+                auditTrail?.log(
+                    action: "SAVE_DENIED",
+                    key: path,
+                    userId: kernelQueue.sync { storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM" },
+                    details: violation.reason,
+                    actorType: "system",
+                    objectType: "Kernel",
+                    result: "DENIED",
+                    reason: violation.reason,
+                    ruleId: violation.ruleId,
+                    sopId: sop.sopId,
+                    sopVersion: sop.sopVersion
+                )
+            }
             return
+        case .success:
+            break
         }
 
         let userId: String = kernelQueue.sync {
@@ -215,7 +252,7 @@ final class TheBrain {
 
         if audit {
             journal?.append(type: .kill, path: path, userId: userId)
-            auditTrail?.log(action: "KILL", key: path, userId: userId)
+            auditTrail?.log(action: "KILL", key: path, userId: userId, result: "OK")
         }
     }
 
@@ -223,9 +260,28 @@ final class TheBrain {
     /// Löscht ganze Baumstrukturen (z.B. wenn ein Task komplett erledigt ist).
     /// audit: false unterdrückt Journal/Audit (für Replay).
     func killTree(prefix: String, audit: Bool = true) {
-        guard validate(prefix) else {
-            print("iMOPS-KERNEL-ERROR: Ungültiger Prefix (KILLTREE): \(prefix)")
+        switch KernelValidator.validatePath(prefix) {
+        case .failure(let violation):
+            print("iMOPS-KERNEL-ERROR: Ungültiger Prefix (KILLTREE): \(prefix) — \(violation.reason)")
+            if audit {
+                let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
+                auditTrail?.log(
+                    action: "SAVE_DENIED",
+                    key: prefix,
+                    userId: kernelQueue.sync { storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM" },
+                    details: violation.reason,
+                    actorType: "system",
+                    objectType: "Kernel",
+                    result: "DENIED",
+                    reason: violation.reason,
+                    ruleId: violation.ruleId,
+                    sopId: sop.sopId,
+                    sopVersion: sop.sopVersion
+                )
+            }
             return
+        case .success:
+            break
         }
 
         let userId: String = kernelQueue.sync {
@@ -240,7 +296,7 @@ final class TheBrain {
 
         if audit {
             journal?.append(type: .killTree, path: prefix, userId: userId)
-            auditTrail?.log(action: "KILLTREE", key: prefix, userId: userId)
+            auditTrail?.log(action: "KILLTREE", key: prefix, userId: userId, result: "OK")
         }
     }
 

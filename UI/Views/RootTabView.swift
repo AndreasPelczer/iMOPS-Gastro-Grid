@@ -57,7 +57,17 @@ struct RootTabView: View {
                 Label("Wissen", systemImage: "book.fill")
             }
 
-            // TAB 5: Settings (Rolle/Sprache)
+            // TAB: Audit (nur Dispatcher / Director)
+            if session.role == .dispatcher || session.role == .director {
+                NavigationStack {
+                    AuditHubView()
+                }
+                .tabItem {
+                    Label("Audit", systemImage: "checkmark.shield")
+                }
+            }
+
+            // TAB: Settings (Rolle/Sprache)
             NavigationStack {
                 SettingsView()
             }

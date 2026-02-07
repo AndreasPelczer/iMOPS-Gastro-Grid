@@ -47,15 +47,44 @@ final class AuditTrail {
 
     // MARK: - Log (async – blockiert den Kernel nie)
 
-    /// Log an action to the audit trail.
+    /// Log an action to the audit trail (legacy signature, backwards compatible).
     /// Dispatches async to the audit queue – returns immediately.
     /// Hash chain ordering is preserved by the serial queue.
     func log(action: String, key: String? = nil, userId: String, details: String? = nil) {
+        log(
+            action: action,
+            key: key,
+            userId: userId,
+            details: details,
+            actorType: userId == "SYSTEM" ? "system" : "user",
+            result: "OK"
+        )
+    }
+
+    /// Log an action with full audit-ready fields.
+    /// All new fields are optional for backwards compatibility.
+    func log(
+        action: String,
+        key: String? = nil,
+        userId: String,
+        details: String? = nil,
+        actorType: String? = nil,
+        actorName: String? = nil,
+        objectType: String? = nil,
+        objectId: String? = nil,
+        result: String? = nil,
+        reason: String? = nil,
+        ruleId: String? = nil,
+        sopId: String? = nil,
+        sopVersion: String? = nil,
+        meta: String? = nil
+    ) {
         auditQueue.async { [self] in
             let context = ModelContext(modelContainer)
             let now = Date()
+            let prevHashValue = lastHash
             let newHash = computeHash(
-                previousHash: lastHash,
+                previousHash: prevHashValue,
                 action: action,
                 key: key,
                 userId: userId,
@@ -64,12 +93,24 @@ final class AuditTrail {
 
             let entry = AuditLogEntry(
                 timestamp: now,
+                actorType: actorType ?? (userId == "SYSTEM" ? "system" : "user"),
+                actorId: userId == "SYSTEM" ? nil : userId,
+                actorName: actorName,
                 action: action,
+                objectType: objectType,
+                objectId: objectId,
                 key: key,
                 userId: userId,
                 deviceId: deviceIdentifier(),
                 details: details,
-                chainHash: newHash
+                result: result,
+                reason: reason,
+                ruleId: ruleId,
+                sopId: sopId,
+                sopVersion: sopVersion,
+                prevHash: prevHashValue,
+                chainHash: newHash,
+                meta: meta
             )
 
             context.insert(entry)
@@ -81,15 +122,29 @@ final class AuditTrail {
 
     // MARK: - Verify
 
+    /// Result of a chain verification with optional failure details.
+    struct ChainVerificationResult {
+        let isValid: Bool
+        let failedEventId: UUID?
+        let failedAtIndex: Int?
+        let checkedCount: Int
+    }
+
     /// Verify the integrity of the entire audit chain.
     /// Returns true if no tampering is detected.
     func verifyIntegrity() -> Bool {
+        return verifyIntegrityDetailed().isValid
+    }
+
+    /// Verify the integrity of the entire audit chain with detailed failure info.
+    /// Returns the UUID of the first event where the hash chain breaks.
+    func verifyIntegrityDetailed() -> ChainVerificationResult {
         auditQueue.sync {
             let context = ModelContext(modelContainer)
             let entries = fetchAllEntriesInternal(context: context)
             var expectedHash = "GENESIS"
 
-            for entry in entries {
+            for (index, entry) in entries.enumerated() {
                 let computed = computeHash(
                     previousHash: expectedHash,
                     action: entry.action,
@@ -98,12 +153,22 @@ final class AuditTrail {
                     timestamp: entry.timestamp
                 )
                 if computed != entry.chainHash {
-                    print("iMOPS-AUDIT: INTEGRITY VIOLATION at entry \(entry.id)")
-                    return false
+                    print("iMOPS-AUDIT: INTEGRITY VIOLATION at entry \(entry.id) (index \(index))")
+                    return ChainVerificationResult(
+                        isValid: false,
+                        failedEventId: entry.id,
+                        failedAtIndex: index,
+                        checkedCount: entries.count
+                    )
                 }
                 expectedHash = entry.chainHash
             }
-            return true
+            return ChainVerificationResult(
+                isValid: true,
+                failedEventId: nil,
+                failedAtIndex: nil,
+                checkedCount: entries.count
+            )
         }
     }
 

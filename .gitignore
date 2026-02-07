@@ -1,0 +1,22 @@
+# Xcode user-specific
+xcuserdata/
+*.xcuserdatad/
+*.xccheckout
+*.xcscmblueprint
+
+# Build
+build/
+DerivedData/
+*.moved-aside
+
+# macOS
+.DS_Store
+__MACOSX/
+
+# Archives
+*.xcodeproj.zip
+
+# Secrets
+.env
+*.pem
+credentials.json

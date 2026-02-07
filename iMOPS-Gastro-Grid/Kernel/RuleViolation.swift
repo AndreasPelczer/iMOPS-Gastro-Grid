@@ -12,15 +12,20 @@ import Foundation
 // MARK: - RuleViolation
 
 /// A structured validation failure with a traceable rule ID.
+/// Phase 3: Carries sopId + sopVersion for direct SOP traceability.
 struct RuleViolation: Error {
     let ruleId: String              // z.B. "HACCP-R01", "HACCP-CCP-02"
     let reason: String              // Human-readable, max 120 chars
     let fields: [String]?           // Betroffene Felder (optional)
+    let sopId: String?              // Zugehörige SOP (auto-resolved via SOPMapping)
+    let sopVersion: String?         // Version der zugehörigen SOP
 
-    init(ruleId: String, reason: String, fields: [String]? = nil) {
+    init(ruleId: String, reason: String, fields: [String]? = nil, sopId: String? = nil, sopVersion: String? = nil) {
         self.ruleId = ruleId
         self.reason = String(reason.prefix(120))
         self.fields = fields
+        self.sopId = sopId
+        self.sopVersion = sopVersion
     }
 }
 

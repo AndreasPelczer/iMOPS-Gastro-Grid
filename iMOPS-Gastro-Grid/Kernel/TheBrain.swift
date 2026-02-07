@@ -70,7 +70,11 @@ final class TheBrain {
     func configure(modelContainer: ModelContainer) {
         self.journal = Journal(modelContainer: modelContainer)
         self.auditTrail = AuditTrail(modelContainer: modelContainer)
-        print("iMOPS-KERNEL: Persistence layer configured. Journal + AuditTrail active.")
+
+        // Phase 3: Seed default SOPs on first launch (idempotent)
+        SOPSeeder.seedDefaultSOPs(modelContainer: modelContainer)
+
+        print("iMOPS-KERNEL: Persistence layer configured. Journal + AuditTrail + SOPs active.")
     }
 
     // MARK: - Matrix Engine (Internal)
@@ -164,8 +168,8 @@ final class TheBrain {
                     result: .denied,
                     reason: violation.reason,
                     ruleId: violation.ruleId,
-                    sopId: sop.sopId,
-                    sopVersion: sop.sopVersion
+                    sopId: violation.sopId ?? sop.sopId,
+                    sopVersion: violation.sopVersion ?? sop.sopVersion
                 )
             }
             return .failure(violation)
@@ -229,8 +233,8 @@ final class TheBrain {
                     result: .denied,
                     reason: violation.reason,
                     ruleId: violation.ruleId,
-                    sopId: sop.sopId,
-                    sopVersion: sop.sopVersion
+                    sopId: violation.sopId ?? sop.sopId,
+                    sopVersion: violation.sopVersion ?? sop.sopVersion
                 )
             }
             return .failure(violation)
@@ -274,8 +278,8 @@ final class TheBrain {
                     result: .denied,
                     reason: violation.reason,
                     ruleId: violation.ruleId,
-                    sopId: sop.sopId,
-                    sopVersion: sop.sopVersion
+                    sopId: violation.sopId ?? sop.sopId,
+                    sopVersion: violation.sopVersion ?? sop.sopVersion
                 )
             }
             return .failure(violation)

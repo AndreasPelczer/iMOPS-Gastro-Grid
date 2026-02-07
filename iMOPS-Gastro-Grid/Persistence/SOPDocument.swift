@@ -2,7 +2,7 @@
 //  SOPDocument.swift
 //  iMOPS-Gastro-Grid
 //
-//  Phase 1 Audit-Ready: SOP Dokumentenlenkung (minimal).
+//  Phase 3: SOP Dokumentenlenkung mit linkedRules.
 //  Versionierte Standard Operating Procedures mit Lifecycle.
 //
 //  Ersetzt die bisherige Enum-basierte AuftragTemplate NICHT,
@@ -20,12 +20,13 @@ import SwiftData
 @Model
 class SOPDocument {
     var id: UUID
-    var sopId: String               // z.B. "SOP-03" (stabil über Versionen)
+    var sopId: String               // z.B. "SOP-TEMP-01" (stabil über Versionen)
     var title: String               // z.B. "Temperaturkontrolle Kühlraum"
     var version: String             // z.B. "1.4" (SemVer oder einfach Major.Minor)
     var status: String              // "active" | "archived"
     var validFrom: Date
     var approvedBy: String?         // Wer hat die Version freigegeben
+    var linkedRules: [String]?      // Verknüpfte HACCP-Regeln, z.B. ["HACCP-CCP-01", "HACCP-CCP-02"]
     var checksum: String?           // Optional: SHA-256 über den Inhalt (für spätere Verifikation)
     var createdAt: Date
 
@@ -36,6 +37,7 @@ class SOPDocument {
          status: String = "active",
          validFrom: Date = Date(),
          approvedBy: String? = nil,
+         linkedRules: [String]? = nil,
          checksum: String? = nil) {
         self.id = id
         self.sopId = sopId
@@ -44,6 +46,7 @@ class SOPDocument {
         self.status = status
         self.validFrom = validFrom
         self.approvedBy = approvedBy
+        self.linkedRules = linkedRules
         self.checksum = checksum
         self.createdAt = Date()
     }
@@ -51,8 +54,8 @@ class SOPDocument {
 
 // MARK: - SOP Registry
 
-/// In-memory registry for managing SOP documents.
-/// Provides lookup and lifecycle management.
+/// Registry for managing SOP documents via SwiftData.
+/// Provides lookup, lifecycle management, and rule-based SOP resolution.
 @available(iOS 17.0, *)
 struct SOPRegistry {
 
@@ -60,6 +63,18 @@ struct SOPRegistry {
     static func listSOPs(context: ModelContext) -> [SOPDocument] {
         let descriptor = FetchDescriptor<SOPDocument>(
             sortBy: [SortDescriptor(\.sopId), SortDescriptor(\.version)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    /// Fetch all active SOPs.
+    static func listActiveSOPs(context: ModelContext) -> [SOPDocument] {
+        let predicate = #Predicate<SOPDocument> { doc in
+            doc.status == "active"
+        }
+        let descriptor = FetchDescriptor<SOPDocument>(
+            predicate: predicate,
+            sortBy: [SortDescriptor(\.sopId)]
         )
         return (try? context.fetch(descriptor)) ?? []
     }
@@ -84,6 +99,27 @@ struct SOPRegistry {
         return (try? context.fetch(descriptor))?.first
     }
 
+    /// Fetch all versions of a SOP (newest first).
+    static func getVersionHistory(sopId: String, context: ModelContext) -> [SOPDocument] {
+        let predicate = #Predicate<SOPDocument> { doc in
+            doc.sopId == sopId
+        }
+        let descriptor = FetchDescriptor<SOPDocument>(
+            predicate: predicate,
+            sortBy: [SortDescriptor(\.validFrom, order: .reverse)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    /// Find the active SOP that covers a given HACCP rule ID.
+    /// Searches the `linkedRules` array on all active SOPs.
+    static func getSOPForRule(ruleId: String, context: ModelContext) -> SOPDocument? {
+        let activeSOPs = listActiveSOPs(context: context)
+        return activeSOPs.first { sop in
+            sop.linkedRules?.contains(ruleId) ?? false
+        }
+    }
+
     /// Archive all active versions of a SOP (before activating a new one).
     static func archiveAllVersions(sopId: String, context: ModelContext) {
         let predicate = #Predicate<SOPDocument> { doc in
@@ -102,6 +138,7 @@ struct SOPRegistry {
         title: String,
         version: String,
         approvedBy: String? = nil,
+        linkedRules: [String]? = nil,
         validFrom: Date = Date(),
         context: ModelContext
     ) -> SOPDocument {
@@ -113,7 +150,8 @@ struct SOPRegistry {
             version: version,
             status: "active",
             validFrom: validFrom,
-            approvedBy: approvedBy
+            approvedBy: approvedBy,
+            linkedRules: linkedRules
         )
         context.insert(doc)
         return doc

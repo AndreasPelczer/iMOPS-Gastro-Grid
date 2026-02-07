@@ -32,17 +32,23 @@ struct SOPMapping {
     ]
 
     /// Resolve the SOP reference for a given ruleId.
-    /// Tries the SOPRegistry first, falls back to the static mapping.
+    /// Phase 3: First tries linkedRules lookup, then static mapping, then fallback.
     static func resolve(ruleId: String, context: ModelContext? = nil) -> (sopId: String, sopVersion: String)? {
+        // 1. Try linkedRules-based lookup (Phase 3: dynamic, follows SOPDocument.linkedRules)
+        if let ctx = context,
+           let linkedSOP = SOPRegistry.getSOPForRule(ruleId: ruleId, context: ctx) {
+            return (sopId: linkedSOP.sopId, sopVersion: linkedSOP.version)
+        }
+
+        // 2. Try static mapping → live registry
         guard let mapping = ruleToSOP[ruleId] else { return nil }
 
-        // Try live registry
         if let ctx = context,
            let activeSOP = SOPRegistry.getActiveSOP(sopId: mapping.sopId, context: ctx) {
             return (sopId: activeSOP.sopId, sopVersion: activeSOP.version)
         }
 
-        // Fallback to static default
+        // 3. Fallback to static default
         return (sopId: mapping.sopId, sopVersion: mapping.defaultVersion)
     }
 

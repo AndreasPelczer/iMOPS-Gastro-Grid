@@ -112,9 +112,9 @@ struct IntegrityVerifier {
             action: "INTEGRITY_CHECK",
             userId: "SYSTEM",
             details: result.details,
-            actorType: "system",
+            actorType: .system,
             objectType: "AuditChain",
-            result: result.isValid ? "OK" : "FAIL",
+            result: result.isValid ? .ok : .fail,
             reason: result.isValid ? nil : String(result.details.prefix(120)),
             meta: metaJson
         )

@@ -168,9 +168,9 @@ struct HACCPExporter {
             action: "EXPORT_CREATED",
             userId: "SYSTEM",
             details: "Tagesbericht \(dateString)",
-            actorType: "system",
+            actorType: .system,
             objectType: "Export",
-            result: "OK",
+            result: .ok,
             meta: "{\"format\":\"text\",\"sealHash\":\"\(sealHash)\",\"date\":\"\(dateString)\"}"
         )
 
@@ -231,9 +231,9 @@ struct HACCPExporter {
             action: "EXPORT_CREATED",
             userId: "SYSTEM",
             details: "Audit CSV (\(entries.count) Einträge)",
-            actorType: "system",
+            actorType: .system,
             objectType: "Export",
-            result: "OK",
+            result: .ok,
             meta: "{\"format\":\"csv\",\"sealHash\":\"\(sealHash)\",\"entryCount\":\(entries.count)}"
         )
 
@@ -299,9 +299,9 @@ struct HACCPExporter {
             action: "EXPORT_CREATED",
             userId: "SYSTEM",
             details: "Journal JSON (\(events.count) Events)",
-            actorType: "system",
+            actorType: .system,
             objectType: "Export",
-            result: "OK",
+            result: .ok,
             meta: "{\"format\":\"json\",\"sealHash\":\"\(sealHash)\",\"eventCount\":\(events.count)}"
         )
 

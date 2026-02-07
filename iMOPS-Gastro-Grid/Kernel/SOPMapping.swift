@@ -20,12 +20,15 @@ struct SOPMapping {
     /// Falls die SOPRegistry eine aktive Version hat, wird die bevorzugt.
     /// Sonst wird die defaultVersion als Fallback verwendet.
     private static let ruleToSOP: [String: (sopId: String, defaultVersion: String)] = [
-        "HACCP-R01": (sopId: "SOP-KERNEL-01", defaultVersion: "1.0"),
-        "HACCP-R02": (sopId: "SOP-TASK-01", defaultVersion: "1.0"),
-        "HACCP-R03": (sopId: "SOP-TASK-01", defaultVersion: "1.0"),
-        "HACCP-R04": (sopId: "SOP-ARCHIVE-01", defaultVersion: "1.0"),
-        "HACCP-CCP-01": (sopId: "SOP-TEMP-01", defaultVersion: "1.0"),
-        "HACCP-CCP-02": (sopId: "SOP-TEMP-01", defaultVersion: "1.0"),
+        HACCPRule.pathInvalid:      (sopId: "SOP-KERNEL-01", defaultVersion: "1.0"),
+        HACCPRule.taskInvalid:      (sopId: "SOP-TASK-01", defaultVersion: "1.0"),
+        HACCPRule.weightInvalid:    (sopId: "SOP-TASK-01", defaultVersion: "1.0"),
+        HACCPRule.archiveInvalid:   (sopId: "SOP-ARCHIVE-01", defaultVersion: "1.0"),
+        HACCPRule.tempColdStorage:  (sopId: "SOP-TEMP-01", defaultVersion: "1.0"),
+        HACCPRule.tempHotHolding:   (sopId: "SOP-TEMP-01", defaultVersion: "1.0"),
+        HACCPRule.tempCooking:      (sopId: "SOP-TEMP-02", defaultVersion: "1.0"),
+        HACCPRule.cleaningInterval: (sopId: "SOP-CLEAN-01", defaultVersion: "1.0"),
+        HACCPRule.supplierCheck:    (sopId: "SOP-SUPPLY-01", defaultVersion: "1.0"),
     ]
 
     /// Resolve the SOP reference for a given ruleId.

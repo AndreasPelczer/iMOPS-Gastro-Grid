@@ -63,7 +63,8 @@ struct iMOPS {
 
     // MARK: Typed (empfohlen)
 
-    static func SET(_ path: BrainPath, _ value: Any) {
+    @discardableResult
+    static func SET(_ path: BrainPath, _ value: Any) -> Result<Void, RuleViolation> {
         TheBrain.shared.set(path.raw, value)
     }
 
@@ -71,22 +72,26 @@ struct iMOPS {
         TheBrain.shared.get(path.raw)
     }
 
-    static func KILL(_ path: BrainPath) {
+    @discardableResult
+    static func KILL(_ path: BrainPath) -> Result<Void, RuleViolation> {
         TheBrain.shared.kill(path.raw)
     }
 
-    static func KILLTREE(_ prefix: BrainPath) {
+    @discardableResult
+    static func KILLTREE(_ prefix: BrainPath) -> Result<Void, RuleViolation> {
         TheBrain.shared.killTree(prefix: prefix.raw)
     }
 
     /// Standortwechsel (Router im Kernel)
-    static func GOTO(_ location: String) {
+    @discardableResult
+    static func GOTO(_ location: String) -> Result<Void, RuleViolation> {
         SET(.nav("LOCATION"), location)
     }
 
     // MARK: Legacy (optional)
 
-    static func SET(_ path: String, _ value: Any) {
+    @discardableResult
+    static func SET(_ path: String, _ value: Any) -> Result<Void, RuleViolation> {
         TheBrain.shared.set(path, value)
     }
 

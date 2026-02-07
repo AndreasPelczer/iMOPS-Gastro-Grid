@@ -28,10 +28,17 @@ struct AuditLogView: View {
 
     @State private var entries: [AuditLogEntry] = []
     @State private var filterAction: String? = nil
+    @State private var filterResult: String? = nil
 
     private var filteredEntries: [AuditLogEntry] {
-        guard let filter = filterAction else { return entries }
-        return entries.filter { $0.action == filter }
+        var result = entries
+        if let actionFilter = filterAction {
+            result = result.filter { $0.action == actionFilter }
+        }
+        if let resultFilter = filterResult {
+            result = result.filter { $0.result == resultFilter }
+        }
+        return result
     }
 
     private var uniqueActions: [String] {
@@ -40,13 +47,21 @@ struct AuditLogView: View {
 
     var body: some View {
         List {
-            // Filter
+            // Filters
             Section {
-                Picker("Filter", selection: $filterAction) {
+                Picker("Aktion", selection: $filterAction) {
                     Text("Alle Aktionen").tag(nil as String?)
                     ForEach(uniqueActions, id: \.self) { action in
                         Text(action).tag(action as String?)
                     }
+                }
+                .pickerStyle(.menu)
+
+                Picker("Ergebnis", selection: $filterResult) {
+                    Text("Alle Ergebnisse").tag(nil as String?)
+                    Text("Nur OK").tag("OK" as String?)
+                    Text("Nur Fehler (DENIED)").tag("DENIED" as String?)
+                    Text("Nur Fehlschläge (FAIL)").tag("FAIL" as String?)
                 }
                 .pickerStyle(.menu)
             }
@@ -54,7 +69,7 @@ struct AuditLogView: View {
             // Stats
             Section {
                 HStack {
-                    Label("\(entries.count) Einträge", systemImage: "list.bullet")
+                    Label("\(filteredEntries.count) von \(entries.count)", systemImage: "list.bullet")
                     Spacer()
                     if let first = entries.first {
                         Text("seit \(first.timestamp, style: .date)")

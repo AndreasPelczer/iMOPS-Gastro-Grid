@@ -27,6 +27,21 @@ import CryptoKit
 import UIKit
 #endif
 
+// MARK: - Enums
+
+/// Actor type for audit events.
+enum ActorType: String {
+    case system = "system"
+    case user = "user"
+}
+
+/// Result classification for audit events.
+enum AuditResult: String {
+    case ok = "OK"
+    case denied = "DENIED"
+    case fail = "FAIL"
+}
+
 /// HACCP-compliant audit trail with blockchain-style hash chaining.
 /// Runs on its own serial queue – never blocks the kernel.
 /// Each operation creates a fresh ModelContext (SwiftData thread-affinity rule).
@@ -56,29 +71,37 @@ final class AuditTrail {
             key: key,
             userId: userId,
             details: details,
-            actorType: userId == "SYSTEM" ? "system" : "user",
-            result: "OK"
+            actorType: userId == "SYSTEM" ? .system : .user,
+            result: .ok
         )
     }
 
-    /// Log an action with full audit-ready fields.
-    /// All new fields are optional for backwards compatibility.
+    /// Log an action with full audit-ready fields (Phase 2: typed enums).
+    /// reason is auto-truncated to 120 chars, ruleId format is validated.
     func log(
         action: String,
         key: String? = nil,
         userId: String,
         details: String? = nil,
-        actorType: String? = nil,
+        actorType: ActorType = .system,
         actorName: String? = nil,
         objectType: String? = nil,
         objectId: String? = nil,
-        result: String? = nil,
+        result: AuditResult = .ok,
         reason: String? = nil,
         ruleId: String? = nil,
         sopId: String? = nil,
         sopVersion: String? = nil,
         meta: String? = nil
     ) {
+        // Truncate reason to 120 chars
+        let truncatedReason = reason.map { String($0.prefix(120)) }
+
+        // Validate ruleId format (warn but don't block)
+        if let ruleId = ruleId, !KernelValidator.isValidRuleIdFormat(ruleId) {
+            print("iMOPS-AUDIT: WARNING — ruleId '\(ruleId)' does not match expected format")
+        }
+
         auditQueue.async { [self] in
             let context = ModelContext(modelContainer)
             let now = Date()
@@ -93,7 +116,7 @@ final class AuditTrail {
 
             let entry = AuditLogEntry(
                 timestamp: now,
-                actorType: actorType ?? (userId == "SYSTEM" ? "system" : "user"),
+                actorType: actorType.rawValue,
                 actorId: userId == "SYSTEM" ? nil : userId,
                 actorName: actorName,
                 action: action,
@@ -103,8 +126,8 @@ final class AuditTrail {
                 userId: userId,
                 deviceId: deviceIdentifier(),
                 details: details,
-                result: result,
-                reason: reason,
+                result: result.rawValue,
+                reason: truncatedReason,
                 ruleId: ruleId,
                 sopId: sopId,
                 sopVersion: sopVersion,

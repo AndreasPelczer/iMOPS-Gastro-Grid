@@ -141,23 +141,14 @@ final class TheBrain {
         }
     }
 
-    // MARK: - Kernel Safety
-
-    /// Minimaler Pfad-Validator:
-    /// Ein Global muss mit ^ starten und darf kein "Bullshit-Rauschen" (Leerzeichen) enthalten.
-    private func validate(_ path: String) -> Bool {
-        guard !path.isEmpty else { return false }
-        guard path.hasPrefix("^") else { return false }
-        guard !path.contains(" ") else { return false }
-        return true
-    }
-
     // MARK: - Core Commands (SET / GET / KILL)
 
     /// Der S-Befehl (Set)
     /// Schreibt Daten und triggert sofort die Matrix-Berechnung.
     /// audit: false unterdrückt Journal/Audit (für Replay, damit kein doppeltes Protokoll entsteht).
-    func set(_ path: String, _ value: Any, audit: Bool = true) {
+    /// Returns .failure(RuleViolation) if the path is invalid (logged as SAVE_DENIED).
+    @discardableResult
+    func set(_ path: String, _ value: Any, audit: Bool = true) -> Result<Void, RuleViolation> {
         switch KernelValidator.validatePath(path) {
         case .failure(let violation):
             print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (SET): \(path) — \(violation.reason)")
@@ -168,16 +159,16 @@ final class TheBrain {
                     key: path,
                     userId: kernelQueue.sync { storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM" },
                     details: violation.reason,
-                    actorType: "system",
+                    actorType: .system,
                     objectType: "Kernel",
-                    result: "DENIED",
+                    result: .denied,
                     reason: violation.reason,
                     ruleId: violation.ruleId,
                     sopId: sop.sopId,
                     sopVersion: sop.sopVersion
                 )
             }
-            return
+            return .failure(violation)
         case .success:
             break
         }
@@ -197,8 +188,10 @@ final class TheBrain {
 
         if audit {
             journal?.append(type: .set, path: path, value: ValueCoder.encode(value), userId: userId)
-            auditTrail?.log(action: "SET", key: path, userId: userId, result: "OK")
+            auditTrail?.log(action: "SET", key: path, userId: userId, result: .ok)
         }
+
+        return .success(())
     }
 
     /// Der G-Befehl (Get) - Typsicherer Zugriff auf die Wahrheit.
@@ -218,7 +211,9 @@ final class TheBrain {
 
     /// Der KILL-Befehl (Einzel-Key löschen)
     /// audit: false unterdrückt Journal/Audit (für Replay).
-    func kill(_ path: String, audit: Bool = true) {
+    /// Returns .failure(RuleViolation) if the path is invalid (logged as SAVE_DENIED).
+    @discardableResult
+    func kill(_ path: String, audit: Bool = true) -> Result<Void, RuleViolation> {
         switch KernelValidator.validatePath(path) {
         case .failure(let violation):
             print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (KILL): \(path) — \(violation.reason)")
@@ -229,16 +224,16 @@ final class TheBrain {
                     key: path,
                     userId: kernelQueue.sync { storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM" },
                     details: violation.reason,
-                    actorType: "system",
+                    actorType: .system,
                     objectType: "Kernel",
-                    result: "DENIED",
+                    result: .denied,
                     reason: violation.reason,
                     ruleId: violation.ruleId,
                     sopId: sop.sopId,
                     sopVersion: sop.sopVersion
                 )
             }
-            return
+            return .failure(violation)
         case .success:
             break
         }
@@ -252,14 +247,18 @@ final class TheBrain {
 
         if audit {
             journal?.append(type: .kill, path: path, userId: userId)
-            auditTrail?.log(action: "KILL", key: path, userId: userId, result: "OK")
+            auditTrail?.log(action: "KILL", key: path, userId: userId, result: .ok)
         }
+
+        return .success(())
     }
 
     /// KILL-TREE
     /// Löscht ganze Baumstrukturen (z.B. wenn ein Task komplett erledigt ist).
     /// audit: false unterdrückt Journal/Audit (für Replay).
-    func killTree(prefix: String, audit: Bool = true) {
+    /// Returns .failure(RuleViolation) if the prefix is invalid (logged as SAVE_DENIED).
+    @discardableResult
+    func killTree(prefix: String, audit: Bool = true) -> Result<Void, RuleViolation> {
         switch KernelValidator.validatePath(prefix) {
         case .failure(let violation):
             print("iMOPS-KERNEL-ERROR: Ungültiger Prefix (KILLTREE): \(prefix) — \(violation.reason)")
@@ -270,16 +269,16 @@ final class TheBrain {
                     key: prefix,
                     userId: kernelQueue.sync { storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM" },
                     details: violation.reason,
-                    actorType: "system",
+                    actorType: .system,
                     objectType: "Kernel",
-                    result: "DENIED",
+                    result: .denied,
                     reason: violation.reason,
                     ruleId: violation.ruleId,
                     sopId: sop.sopId,
                     sopVersion: sop.sopVersion
                 )
             }
-            return
+            return .failure(violation)
         case .success:
             break
         }
@@ -296,8 +295,10 @@ final class TheBrain {
 
         if audit {
             journal?.append(type: .killTree, path: prefix, userId: userId)
-            auditTrail?.log(action: "KILLTREE", key: prefix, userId: userId, result: "OK")
+            auditTrail?.log(action: "KILLTREE", key: prefix, userId: userId, result: .ok)
         }
+
+        return .success(())
     }
 
     // MARK: - Event Replay (aus iMOPS-Haccp)

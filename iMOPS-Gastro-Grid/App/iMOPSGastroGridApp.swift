@@ -31,10 +31,18 @@ struct iMOPSGastroGridApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
-                .environment(\.managedObjectContext, persistenceController.container.viewContext)
-                .environmentObject(eventListVM)
-                .environment(session)
+            Group {
+                if session.isLoggedIn {
+                    RootTabView()
+                } else {
+                    if #available(iOS 17.0, *) {
+                        LoginView()
+                    }
+                }
+            }
+            .environment(\.managedObjectContext, persistenceController.container.viewContext)
+            .environmentObject(eventListVM)
+            .environment(session)
         }
     }
 }

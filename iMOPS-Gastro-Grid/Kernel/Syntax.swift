@@ -20,6 +20,12 @@ enum BrainNamespace: String {
     case task = "^TASK"
     case archive = "^ARCHIVE"
     case brigade = "^BRIGADE"
+    // Phase 7: Dispatcher & MA-Zuweisung
+    case user = "^USER"
+    case auftrag = "^AUFTRAG"
+    case einsatz = "^EINSATZ"
+    case schritt = "^SCHRITT"
+    case zuordnung = "^ZUORDNUNG"
 }
 
 /// BrainPath kapselt einen Global-Key.
@@ -50,6 +56,29 @@ struct BrainPath: Hashable, CustomStringConvertible {
 
     static func brigade(_ id: String, _ field: String) -> BrainPath {
         BrainPath("\(BrainNamespace.brigade.rawValue).\(id).\(field)")
+    }
+
+    // MARK: - Phase 7 Namespaces
+
+    static func user(_ id: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.user.rawValue).\(id).\(field)")
+    }
+
+    static func auftrag(_ id: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.auftrag.rawValue).\(id).\(field)")
+    }
+
+    static func einsatz(_ id: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.einsatz.rawValue).\(id).\(field)")
+    }
+
+    static func schritt(_ id: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.schritt.rawValue).\(id).\(field)")
+    }
+
+    /// Zuordnung: Composite-Key aus Schritt-ID + User-ID
+    static func zuordnung(_ schrittId: String, _ userId: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.zuordnung.rawValue).\(schrittId).\(userId).\(field)")
     }
 }
 

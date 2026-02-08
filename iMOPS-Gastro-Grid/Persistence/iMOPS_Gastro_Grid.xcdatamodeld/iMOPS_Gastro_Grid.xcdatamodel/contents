@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="23788" systemVersion="24G419" minimumToolsVersion="Automatic" sourceLanguage="Swift" usedWithSwiftData="YES" userDefinedModelVersionIdentifier="">
+    <entity name="Arbeitsschritt" representedClassName="Arbeitsschritt" syncable="YES">
+        <attribute name="ablageort" optional="YES" attributeType="String"/>
+        <attribute name="anweisung" optional="YES" attributeType="String"/>
+        <attribute name="bezeichnung" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="levelRaw" optional="YES" attributeType="String" defaultValueString="profi"/>
+        <attribute name="sortIndex" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="statusRaw" optional="YES" attributeType="String" defaultValueString="offen"/>
+        <attribute name="zeitvorgabe" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
+        <relationship name="einsatz" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Einsatz" inverseName="schritte" inverseEntity="Einsatz"/>
+        <relationship name="zuordnungen" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Zuordnung" inverseName="schritt" inverseEntity="Zuordnung"/>
+    </entity>
     <entity name="Assigment" representedClassName="Assigment" syncable="YES"/>
     <entity name="Auftrag" representedClassName=".Auftrag" syncable="YES">
         <attribute name="deliveryTemperature" optional="YES" attributeType="Boolean" usesScalarValueType="YES"/>
@@ -44,26 +56,57 @@
         <attribute name="zusatzstoffe" optional="YES" attributeType="String"/>
         <relationship name="ingredients" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="CDIngredient" inverseName="product" inverseEntity="CDIngredient"/>
     </entity>
+    <entity name="Einsatz" representedClassName="Einsatz" syncable="YES">
+        <attribute name="bereich" optional="YES" attributeType="String"/>
+        <attribute name="ende" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="name" optional="YES" attributeType="String"/>
+        <attribute name="start" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="statusRaw" optional="YES" attributeType="String" defaultValueString="geplant"/>
+        <attribute name="verantwortlicherID" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <relationship name="event" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Event" inverseName="einsaetze" inverseEntity="Event"/>
+        <relationship name="schritte" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Arbeitsschritt" inverseName="einsatz" inverseEntity="Arbeitsschritt"/>
+    </entity>
     <entity name="Employee" representedClassName="Employee" syncable="YES">
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="isActive" optional="YES" attributeType="Boolean" defaultValueString="YES" usesScalarValueType="YES"/>
         <attribute name="name" optional="YES" attributeType="String"/>
         <attribute name="notiz" optional="YES" attributeType="String"/>
+        <attribute name="pinHash" optional="YES" attributeType="String"/>
         <attribute name="rolle" optional="YES" attributeType="String"/>
         <attribute name="telefon" optional="YES" attributeType="String"/>
+        <relationship name="zuordnungen" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Zuordnung" inverseName="employee" inverseEntity="Zuordnung"/>
     </entity>
     <entity name="Event" representedClassName=".Event" syncable="YES">
+        <attribute name="auftragNummer" optional="YES" attributeType="String"/>
+        <attribute name="deadline" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="eventEndTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="eventNumber" optional="YES" attributeType="String"/>
         <attribute name="eventStartTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="extras" optional="YES" attributeType="String"/>
+        <attribute name="kunde" optional="YES" attributeType="String"/>
         <attribute name="location" optional="YES" attributeType="String"/>
         <attribute name="name" optional="YES" attributeType="String"/>
         <attribute name="notes" optional="YES" attributeType="String"/>
+        <attribute name="prioritaet" optional="YES" attributeType="String" defaultValueString="normal"/>
         <attribute name="setupTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="startTime" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="timeStamp" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="title" optional="YES" attributeType="String"/>
+        <relationship name="einsaetze" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Einsatz" inverseName="event" inverseEntity="Einsatz"/>
         <relationship name="jobs" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Auftrag" inverseName="event" inverseEntity="Auftrag"/>
+    </entity>
+    <entity name="Zuordnung" representedClassName="Zuordnung" syncable="YES">
+        <attribute name="blockiertFreitext" optional="YES" attributeType="String"/>
+        <attribute name="blockiertGrundRaw" optional="YES" attributeType="String"/>
+        <attribute name="endeZeit" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="nachweisFoto" optional="YES" attributeType="String"/>
+        <attribute name="notiz" optional="YES" attributeType="String"/>
+        <attribute name="startZeit" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="statusRaw" optional="YES" attributeType="String" defaultValueString="offen"/>
+        <attribute name="angenommenZeit" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <relationship name="employee" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Employee" inverseName="zuordnungen" inverseEntity="Employee"/>
+        <relationship name="schritt" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Arbeitsschritt" inverseName="zuordnungen" inverseEntity="Arbeitsschritt"/>
     </entity>
 </model>

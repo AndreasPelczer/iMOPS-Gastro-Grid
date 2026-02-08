@@ -107,6 +107,31 @@ struct SettingsView: View {
                 }
             }
 
+            // Phase 7.0: Logout
+            if session.isLoggedIn {
+                Section {
+                    HStack {
+                        if let name = session.currentUserName {
+                            Label("Eingeloggt als: \(name)", systemImage: "person.circle.fill")
+                                .font(.subheadline)
+                        }
+                        Spacer()
+                        if let rolle = session.currentRolle {
+                            Text(rolle.displayName)
+                                .font(.caption)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(Color.accentColor.opacity(0.15))
+                                .clipShape(Capsule())
+                        }
+                    }
+
+                    Button("Abmelden", role: .destructive) {
+                        session.logout()
+                    }
+                }
+            }
+
             Section {
                 Text("Mission = Event (CoreData). Crew/RCA/Scan sind als MVP-Platzhalter angebunden und werden als nächstes gefüllt.")
                     .font(.footnote)

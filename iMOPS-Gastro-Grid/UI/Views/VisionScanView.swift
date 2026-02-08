@@ -6,6 +6,7 @@
 //  Created by Andreas Pelczer on 12.01.26.
 //  Phase 2: ChefIQ Scanner Integration
 
+#if !targetEnvironment(macCatalyst)
 import SwiftUI
 
 /// Scan-Tab: Zeigt OmniProdukte, Seubert-Inventar-Suche, Scanner und AI-Analyse
@@ -138,3 +139,4 @@ struct VisionScanView: View {
         }
     }
 }
+#endif

@@ -1,4 +1,5 @@
 //  Source: test25B (einziges Vorkommen)
+#if !targetEnvironment(macCatalyst)
 import SwiftUI
 import AVFoundation
 
@@ -132,3 +133,4 @@ struct ScannerDevicePreview: UIViewRepresentable {
     }
     func updateUIView(_ uiView: UIView, context: Context) {}
 }
+#endif

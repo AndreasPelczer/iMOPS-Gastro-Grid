@@ -34,6 +34,12 @@ struct RCAHubView: View {
         .navigationTitle("RCA")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
+                #if targetEnvironment(macCatalyst)
+                Button { showPhotoPicker = true } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title3)
+                }
+                #else
                 Menu {
                     Button { showCamera = true } label: {
                         Label("Foto aufnehmen", systemImage: "camera")
@@ -45,12 +51,15 @@ struct RCAHubView: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.title3)
                 }
+                #endif
             }
         }
+        #if !targetEnvironment(macCatalyst)
         .fullScreenCover(isPresented: $showCamera) {
             RCACameraView(image: $capturedImage)
                 .ignoresSafeArea()
         }
+        #endif
         .sheet(isPresented: $showPhotoPicker) {
             RCAPhotoPicker(image: $capturedImage)
         }
@@ -85,6 +94,16 @@ struct RCAHubView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 32)
 
+            #if targetEnvironment(macCatalyst)
+            Button {
+                showPhotoPicker = true
+            } label: {
+                Label("Bild auswählen", systemImage: "photo.on.rectangle")
+                    .font(.headline)
+            }
+            .buttonStyle(.borderedProminent)
+            .padding(.top, 8)
+            #else
             Button {
                 showCamera = true
             } label: {
@@ -93,6 +112,7 @@ struct RCAHubView: View {
             }
             .buttonStyle(.borderedProminent)
             .padding(.top, 8)
+            #endif
         }
     }
 
@@ -408,7 +428,7 @@ struct FlowLayout: Layout {
 }
 
 // MARK: - Kamera (UIImagePickerController Wrapper)
-
+#if !targetEnvironment(macCatalyst)
 struct RCACameraView: UIViewControllerRepresentable {
     @Binding var image: UIImage?
     @Environment(\.dismiss) private var dismiss
@@ -440,6 +460,7 @@ struct RCACameraView: UIViewControllerRepresentable {
         }
     }
 }
+#endif
 
 // MARK: - Photo Picker (aus Galerie)
 

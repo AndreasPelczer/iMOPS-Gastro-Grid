@@ -22,7 +22,14 @@ enum DemoSeeder {
     /// Eindeutiger "Key" für das Demo-Event (damit wir es nicht doppelt anlegen)
     private static let demoEventNumber = "DEMO-APP-001"
 
+    /// Phase 6.0: Reentrancy-Guard gegen schnelle Mehrfachaufrufe
+    private static var isSeeding = false
+
     static func seedIfNeeded(into context: NSManagedObjectContext) {
+        guard !isSeeding else { return }
+        isSeeding = true
+        defer { isSeeding = false }
+
         // 1) Prüfen: gibt es das Demo-Event schon?
         let req: NSFetchRequest<Event> = Event.fetchRequest()
         req.fetchLimit = 1

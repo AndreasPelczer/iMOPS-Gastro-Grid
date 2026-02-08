@@ -25,6 +25,9 @@ final class KernelBridge {
     static let shared = KernelBridge()
     private init() {}
 
+    /// Phase 6.0: Idempotenz-Gate — verhindert mehrfachen Warm-Start pro Session
+    private var warmStartCompleted = false
+
     // MARK: - Job ↔ Kernel ID
 
     /// Erzeugt eine stabile Kernel-ID aus der CoreData ObjectID
@@ -40,6 +43,12 @@ final class KernelBridge {
     func registerJob(_ auftrag: Auftrag) {
         guard let id = jobKernelID(auftrag) else {
             print("iMOPS-BRIDGE: Kann temporäre ObjectID nicht registrieren")
+            return
+        }
+
+        // Phase 6.0: Idempotenz — Task existiert bereits im Kernel? Dann Skip.
+        let existing: String? = iMOPS.GET(.task(id, "TITLE"))
+        if existing != nil {
             return
         }
 
@@ -120,6 +129,12 @@ final class KernelBridge {
 
     /// Lädt alle aktiven Aufträge beim App-Start in den Kernel
     func syncAllActiveJobs(from context: NSManagedObjectContext) {
+        // Phase 6.0: Idempotenz-Gate — nur einmal pro App-Session
+        guard !warmStartCompleted else {
+            print("iMOPS-BRIDGE: Warm-Start bereits durchgeführt. Übersprungen.")
+            return
+        }
+
         let request: NSFetchRequest<Auftrag> = Auftrag.fetchRequest()
         request.predicate = NSPredicate(format: "isCompleted == NO")
 
@@ -128,6 +143,7 @@ final class KernelBridge {
             for job in activeJobs {
                 registerJob(job)
             }
+            warmStartCompleted = true
             print("iMOPS-BRIDGE: Warm-Start abgeschlossen. \(activeJobs.count) aktive Jobs im Kernel.")
         } catch {
             print("iMOPS-BRIDGE: Warm-Start Fehler: \(error)")

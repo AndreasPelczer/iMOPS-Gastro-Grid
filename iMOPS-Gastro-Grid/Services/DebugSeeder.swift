@@ -8,8 +8,15 @@ import CoreData
 
 enum DebugSeeder {
 
+    /// Phase 6.0: Reentrancy-Guard gegen schnelle Mehrfachaufrufe
+    private static var isSeeding = false
+
     static func seedIfNeeded(context: NSManagedObjectContext) {
         #if DEBUG
+
+        guard !isSeeding else { return }
+        isSeeding = true
+        defer { isSeeding = false }
 
         let key = "didSeedDemoEvent_v1"
         if UserDefaults.standard.bool(forKey: key) { return }

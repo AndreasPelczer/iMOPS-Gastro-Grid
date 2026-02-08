@@ -138,7 +138,7 @@ struct KernelDispatcherService {
         dispatcherUserId: String
     ) {
         let bisheriger: String? = brain.get("^EINSATZ.\(einsatzID).verantwortlicher")
-        brain.set("^EINSATZ.\(einsatzID).verantwortlicher", employeeID)
+        brain.setSync("^EINSATZ.\(einsatzID).verantwortlicher", employeeID)
 
         let empName: String = brain.get("^USER.\(employeeID).name") ?? "?"
         brain.auditTrail?.log(

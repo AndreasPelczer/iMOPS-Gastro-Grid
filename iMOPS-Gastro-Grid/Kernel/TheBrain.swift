@@ -56,6 +56,10 @@ final class TheBrain {
     /// Schützt den Store vor Race-Conditions, wenn am Pass das Chaos ausbricht.
     private let kernelQueue = DispatchQueue(label: "imops.kernel.queue", qos: .userInitiated)
 
+    /// Phase 9: Score-Dirty-Flag — Refresh nur wenn noetig, nicht bei jedem set()
+    private var scoreIsDirty = false
+    private var scoreRefreshScheduled = false
+
     // MARK: - Event Sourcing (aus iMOPS-Haccp)
 
     /// Das Journal: Persistente Event-Historie für Replay und Crash-Recovery
@@ -74,6 +78,25 @@ final class TheBrain {
     }
 
     // MARK: - Matrix Engine (Internal)
+
+    /// Phase 9: Markiert Score als dirty und plant Refresh (Debounce 0.3s).
+    /// Laeuft innerhalb der kernelQueue.
+    private func markScoreDirty() {
+        scoreIsDirty = true
+        guard !scoreRefreshScheduled else { return }
+        scoreRefreshScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.kernelQueue.async {
+                guard let self, self.scoreIsDirty else {
+                    self?.scoreRefreshScheduled = false
+                    return
+                }
+                self.scoreIsDirty = false
+                self.scoreRefreshScheduled = false
+                self.refreshMeierScore()
+            }
+        }
+    }
 
     /// Berechnet die aktuelle kognitive Last.
     /// Läuft innerhalb der kernelQueue, damit nichts korrumpiert.
@@ -167,7 +190,7 @@ final class TheBrain {
         let userId: String = kernelQueue.sync {
             let uid = storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
             storage[path] = value
-            refreshMeierScore()
+            markScoreDirty()
             return uid
         }
 
@@ -257,7 +280,7 @@ final class TheBrain {
         let userId: String = kernelQueue.sync {
             let uid = storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
             storage[path] = value
-            refreshMeierScore()
+            markScoreDirty()
             return uid
         }
 
@@ -316,7 +339,7 @@ final class TheBrain {
         let userId: String = kernelQueue.sync {
             let uid = storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
             storage.removeValue(forKey: path)
-            refreshMeierScore()
+            markScoreDirty()
             return uid
         }
 
@@ -360,7 +383,7 @@ final class TheBrain {
             for k in keysToRemove {
                 storage.removeValue(forKey: k)
             }
-            refreshMeierScore()
+            markScoreDirty()
             return uid
         }
 
@@ -595,7 +618,8 @@ final class TheBrain {
 
     // MARK: - Seed / Boot
 
-    /// Boot-Sequenz: Minimal-Daten + ChefIQ Injektion
+    #if DEBUG
+    /// Boot-Sequenz: Minimal-Daten + ChefIQ Injektion (nur DEBUG)
     func seed() {
         // 1) Brigade laden (Stamm-Mannschaft)
         set("^BRIGADE.HARRY.NAME", "Harry Meier")
@@ -629,4 +653,5 @@ final class TheBrain {
             print("iMOPS-MATRIX: Harrys Belastung erkannt. System bereit für Service-Druck.")
         }
     }
+    #endif
 }

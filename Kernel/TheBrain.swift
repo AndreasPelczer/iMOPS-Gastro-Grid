@@ -369,7 +369,15 @@ final class TheBrain {
         return StateDiff.between(old: stateA, new: stateB)
     }
 
-    // MARK: - Inventory / Export
+    // MARK: - Inventory / Query
+
+    /// Alle Keys mit bestimmtem Prefix (Thread-safe).
+    /// Basis für Store-Abfragen: brain.keys(prefix: "^LIEFERANT.").filter { $0.hasSuffix(".NAME") }
+    func keys(prefix: String) -> [String] {
+        kernelQueue.sync {
+            storage.keys.filter { $0.hasPrefix(prefix) }.sorted()
+        }
+    }
 
     /// Inventur: alle Keys (Snapshot für Debugging)
     func allKeys() -> [String] {
@@ -377,6 +385,8 @@ final class TheBrain {
             Array(storage.keys)
         }
     }
+
+    // MARK: - Export
 
     /// Exportiert den gesamten Archiv-Bereich als Text.
     /// Revisionssicherer Snapshot für den Commander.

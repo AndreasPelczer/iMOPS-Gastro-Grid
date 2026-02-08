@@ -3,7 +3,8 @@
 //  iMOPS-Gastro-Grid
 //
 //  Phase 1 Audit-Ready: Einstiegsseite für Audit, Integrität und Export.
-//  Bündelt AuditLogView, IntegrityView und ExportView in einer NavigationStack.
+//  Phase 4: Erweitert um Hygiene, Dokumentation, Betriebsprüfung (PRPs).
+//  Alle Module sind max. 2 Taps entfernt.
 //
 
 import SwiftUI
@@ -15,6 +16,71 @@ struct AuditHubView: View {
 
     var body: some View {
         List {
+            // Phase 4: Hygiene & Dokumentation (1 Tap → Modul)
+            Section {
+                NavigationLink {
+                    CleaningDashboardView()
+                } label: {
+                    Label("Reinigung", systemImage: "sparkles")
+                }
+
+                NavigationLink {
+                    PestControlMapView()
+                } label: {
+                    Label("Schädlingskontrolle", systemImage: "ant.fill")
+                }
+
+                NavigationLink {
+                    SupplierListView()
+                } label: {
+                    Label("Lieferanten", systemImage: "truck.box.fill")
+                }
+
+                NavigationLink {
+                    AllergenMatrixView()
+                } label: {
+                    Label("Allergene", systemImage: "allergens")
+                }
+            } header: {
+                Text("Hygiene & Dokumentation")
+            }
+
+            // Phase 4: Betriebsprüfung
+            Section {
+                NavigationLink {
+                    AuditPlanView()
+                } label: {
+                    Label("Interne Audits", systemImage: "checklist")
+                }
+
+                NavigationLink {
+                    RecallSimulationView()
+                } label: {
+                    Label("Rückruf-Übung", systemImage: "arrow.uturn.backward.circle")
+                }
+
+                NavigationLink {
+                    FoodDefenceCheckView()
+                } label: {
+                    Label("Food Defence", systemImage: "lock.shield")
+                }
+
+                NavigationLink {
+                    FoodFraudListView()
+                } label: {
+                    Label("Food Fraud", systemImage: "exclamationmark.shield")
+                }
+
+                NavigationLink {
+                    KPIDashboardView()
+                } label: {
+                    Label("KPIs", systemImage: "chart.bar.fill")
+                }
+            } header: {
+                Text("Betriebsprüfung")
+            }
+
+            // Phase 1: HACCP Compliance (bestehendes)
             Section {
                 NavigationLink {
                     AuditLogView(auditTrail: brain.auditTrail)

@@ -138,8 +138,8 @@ struct AuditEventRow: View {
                     .lineLimit(1)
             }
 
-            // Badges: Rule + SOP
-            if entry.ruleId != nil || entry.sopId != nil {
+            // Badges: Rule + SOP + Chain
+            if entry.ruleId != nil || entry.sopId != nil || !entry.chainHash.isEmpty {
                 HStack(spacing: 6) {
                     if let ruleId = entry.ruleId {
                         RuleBadge(ruleId: ruleId)
@@ -147,6 +147,7 @@ struct AuditEventRow: View {
                     if let sopId = entry.sopId {
                         SOPBadge(sopId: sopId, version: entry.sopVersion)
                     }
+                    ChainBadge(hash: entry.chainHash)
                 }
                 .padding(.top, 2)
             }
@@ -207,5 +208,23 @@ private struct SOPBadge: View {
             .background(Color.blue.opacity(0.15))
             .foregroundStyle(.blue)
             .clipShape(Capsule())
+    }
+}
+
+private struct ChainBadge: View {
+    let hash: String
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Image(systemName: "link")
+                .font(.caption2)
+            Text(ExportSeal.shortened(hash))
+                .font(.caption2.monospaced())
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(Color.gray.opacity(0.15))
+        .foregroundStyle(.secondary)
+        .clipShape(Capsule())
     }
 }

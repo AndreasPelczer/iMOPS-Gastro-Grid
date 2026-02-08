@@ -16,6 +16,29 @@ struct AuditHubView: View {
 
     var body: some View {
         List {
+            // Phase 6: Hygiene-Cockpit (Ampel-Übersicht)
+            Section {
+                NavigationLink {
+                    HygieneCockpitView()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "heart.text.square.fill")
+                            .font(.title2)
+                            .foregroundStyle(Color(red: 0.30, green: 0.69, blue: 0.31))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Hygiene-Cockpit")
+                                .font(.headline)
+                            Text("Live-Status aller HACCP-Bereiche")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            } header: {
+                Text("Übersicht")
+            }
+
             // Phase 4: Hygiene & Dokumentation (1 Tap → Modul)
             Section {
                 NavigationLink {

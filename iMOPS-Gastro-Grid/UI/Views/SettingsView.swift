@@ -33,6 +33,16 @@ struct SettingsView: View {
                 }
             }
 
+            if #available(iOS 17.0, *) {
+                Section("Feedback & Diagnose") {
+                    NavigationLink {
+                        FeedbackView()
+                    } label: {
+                        Label("Feedback & Diagnose", systemImage: "envelope")
+                    }
+                }
+            }
+
             Section {
                 Text("Mission = Event (CoreData). Crew/RCA/Scan sind als MVP-Platzhalter angebunden und werden als nächstes gefüllt.")
                     .font(.footnote)

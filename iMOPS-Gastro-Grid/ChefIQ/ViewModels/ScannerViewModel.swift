@@ -6,6 +6,7 @@
 //  Created by Andreas Pelczer on 03.01.26.
 //
 
+#if !targetEnvironment(macCatalyst)
 import Foundation
 import Vision
 import AVFoundation
@@ -70,4 +71,5 @@ class ScannerViewModel: NSObject, ObservableObject, AVCapturePhotoCaptureDelegat
             }
         }
     }
+#endif
 

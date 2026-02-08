@@ -7,13 +7,38 @@
 //
 //  Phase 6.5: Betrieb-Setup (fullScreenCover) + First-Run-Overlay
 //  + Audit-Tab für ALLE Rollen (Koch braucht Hygiene-Cockpit)
-//
+//  Phase 7: Mac Catalyst – Sidebar für Director/Dispatcher, Tabs für Crew/iPhone
 
 
 import SwiftUI
 
-/// Root Tabs: Mission (Events), Crew, RCA, Scan, Settings.
-/// Mission = Event (test25B).
+// MARK: - Sidebar Navigation Items
+enum SidebarItem: String, CaseIterable, Identifiable {
+    case mission = "Zu erledigen"
+    case crew = "Mitarbeiter"
+    case rca = "RCA"
+    case scan = "Scan"
+    case wissen = "Wissen"
+    case audit = "Audit"
+    case settings = "Settings"
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .mission:  return "target"
+        case .crew:     return "person.2.fill"
+        case .rca:      return "pencil.and.scribble"
+        case .scan:     return "viewfinder"
+        case .wissen:   return "book.fill"
+        case .audit:    return "checkmark.shield"
+        case .settings: return "gearshape.fill"
+        }
+    }
+}
+
+/// Root Navigation: Sidebar on Mac Catalyst / iPad (Director/Dispatcher),
+/// TabView on iPhone (all roles).
 struct RootTabView: View {
     @Environment(AppSession.self) private var session
 
@@ -22,8 +47,118 @@ struct RootTabView: View {
     @State private var didCheckOnboarding = false
 
     var body: some View {
+        Group {
+            #if targetEnvironment(macCatalyst)
+            sidebarNavigation
+            #else
+            if UIDevice.current.userInterfaceIdiom == .pad
+                && (session.role == .director || session.role == .dispatcher) {
+                sidebarNavigation
+            } else {
+                tabNavigation
+            }
+            #endif
+        }
+        .environment(\.locale, session.locale)
+        .onAppear { checkOnboarding() }
+        .fullScreenCover(isPresented: $showSetup) {
+            if #available(iOS 17.0, *) {
+                BetriebSetupView()
+                    .onDisappear {
+                        let mgr = SichtbarkeitManager()
+                        mgr.refresh()
+                        if !mgr.firstRunDone {
+                            showFirstRun = true
+                        }
+                    }
+            }
+        }
+        .overlay {
+            if #available(iOS 17.0, *) {
+                FirstRunOverlay(isVisible: $showFirstRun)
+                    .onChange(of: showFirstRun) { _, newValue in
+                        if !newValue {
+                            let mgr = SichtbarkeitManager()
+                            mgr.markFirstRunDone()
+                        }
+                    }
+            }
+        }
+    }
+
+    // MARK: - Sidebar (Mac / iPad Director+Dispatcher)
+
+    @State private var selectedItem: SidebarItem? = .mission
+
+    private var sidebarNavigation: some View {
+        NavigationSplitView {
+            List(visibleSidebarItems, selection: $selectedItem) { item in
+                Label(item.rawValue, systemImage: item.icon)
+            }
+            .navigationTitle("iMOPS")
+            .listStyle(.sidebar)
+        } detail: {
+            NavigationStack {
+                detailView(for: selectedItem ?? .mission)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if #available(iOS 17.0, *) {
+                    if selectedItem == .mission {
+                        QuickActionFAB()
+                    }
+                }
+            }
+        }
+    }
+
+    private var visibleSidebarItems: [SidebarItem] {
+        SidebarItem.allCases.filter { item in
+            switch item {
+            case .crew:
+                return session.role == .dispatcher || session.role == .director
+            case .scan:
+                #if targetEnvironment(macCatalyst)
+                return false  // kein Kamera-Scan am Mac
+                #else
+                return true
+                #endif
+            default:
+                return true
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func detailView(for item: SidebarItem) -> some View {
+        switch item {
+        case .mission:
+            ContentView()
+        case .crew:
+            CrewPlanningView()
+        case .rca:
+            RCAHubView()
+        case .scan:
+            #if !targetEnvironment(macCatalyst)
+            VisionScanView()
+            #else
+            Text("Scanner ist nur auf iOS-Geräten verfügbar.")
+                .foregroundColor(.secondary)
+            #endif
+        case .wissen:
+            KnowledgeHomeView()
+        case .audit:
+            if #available(iOS 17.0, *) {
+                AuditHubView()
+            }
+        case .settings:
+            SettingsView()
+        }
+    }
+
+    // MARK: - Tabs (iPhone / Crew)
+
+    private var tabNavigation: some View {
         TabView {
-            // TAB 1: Mission Control (Events) + Quick Action FAB
             NavigationStack {
                 ContentView()
             }
@@ -36,7 +171,6 @@ struct RootTabView: View {
                 Label("Zu erledigen", systemImage: "target")
             }
 
-            // TAB 2: Crew (Planung / Zuweisung) – nur Dispatcher/Director
             if session.role == .dispatcher || session.role == .director {
                 NavigationStack {
                     CrewPlanningView()
@@ -46,7 +180,6 @@ struct RootTabView: View {
                 }
             }
 
-            // TAB 3: RCA (Remote Chef Annotation) – Platzhalter für MVP
             NavigationStack {
                 RCAHubView()
             }
@@ -54,7 +187,6 @@ struct RootTabView: View {
                 Label("RCA", systemImage: "pencil.and.scribble")
             }
 
-            // TAB 4: Vision-Kit Scan – Platzhalter für MVP
             NavigationStack {
                 VisionScanView()
             }
@@ -69,9 +201,6 @@ struct RootTabView: View {
                 Label("Wissen", systemImage: "book.fill")
             }
 
-            // TAB: Audit — Phase 6.5: für ALLE Rollen sichtbar
-            // Koch braucht Zugang zum Hygiene-Cockpit.
-            // Interne Sections werden in AuditHubView nach Rolle gefiltert.
             NavigationStack {
                 if #available(iOS 17.0, *) {
                     AuditHubView()
@@ -81,7 +210,6 @@ struct RootTabView: View {
                 Label("Audit", systemImage: "checkmark.shield")
             }
 
-            // TAB: Settings (Rolle/Sprache)
             NavigationStack {
                 SettingsView()
             }
@@ -89,46 +217,22 @@ struct RootTabView: View {
                 Label("Settings", systemImage: "gearshape.fill")
             }
         }
-        .environment(\.locale, session.locale)
-        // Phase 6.5: Betrieb-Setup Wizard
-        .onAppear {
-            guard !didCheckOnboarding else { return }
-            didCheckOnboarding = true
+    }
 
-            if #available(iOS 17.0, *) {
-                let mgr = SichtbarkeitManager()
-                mgr.refresh()
+    // MARK: - Onboarding
 
-                if !mgr.setupComplete {
-                    showSetup = true
-                } else if !mgr.firstRunDone {
-                    showFirstRun = true
-                }
-            }
-        }
-        .fullScreenCover(isPresented: $showSetup) {
-            if #available(iOS 17.0, *) {
-                BetriebSetupView()
-                    .onDisappear {
-                        // Nach Setup: First-Run-Overlay zeigen
-                        let mgr = SichtbarkeitManager()
-                        mgr.refresh()
-                        if !mgr.firstRunDone {
-                            showFirstRun = true
-                        }
-                    }
-            }
-        }
-        // Phase 6.5: First-Run Overlay
-        .overlay {
-            if #available(iOS 17.0, *) {
-                FirstRunOverlay(isVisible: $showFirstRun)
-                    .onChange(of: showFirstRun) { _, newValue in
-                        if !newValue {
-                            let mgr = SichtbarkeitManager()
-                            mgr.markFirstRunDone()
-                        }
-                    }
+    private func checkOnboarding() {
+        guard !didCheckOnboarding else { return }
+        didCheckOnboarding = true
+
+        if #available(iOS 17.0, *) {
+            let mgr = SichtbarkeitManager()
+            mgr.refresh()
+
+            if !mgr.setupComplete {
+                showSetup = true
+            } else if !mgr.firstRunDone {
+                showFirstRun = true
             }
         }
     }

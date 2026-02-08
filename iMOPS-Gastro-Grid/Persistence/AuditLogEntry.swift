@@ -10,6 +10,7 @@
 //
 //  Phase 1 Audit-Ready: Schema erweitert um actorType, objectType/objectId,
 //  result, reason, ruleId, sopId/sopVersion, prevHash, meta.
+//  Phase 6.6: role, policyVersion, isOffline für Audit-Hardening.
 //  Alle neuen Felder sind Optional → SwiftData Lightweight Migration.
 //
 
@@ -60,6 +61,11 @@ class AuditLogEntry {
     var chainHash: String           // SHA-256 chain: H(previous_hash + current_data)
                                     // "hash" ist reserviert (Hashable-Protokoll) → chainHash
 
+    // --- Phase 6.6: Audit-Hardening ---
+    var role: String?               // "crew" | "dispatcher" | "director"
+    var policyVersion: String?      // z.B. "v1.0"
+    var isOffline: String?          // "true" | "false"
+
     // --- Extras ---
     var meta: String?               // JSON-String für zusätzliche Key-Value-Paare
 
@@ -83,6 +89,9 @@ class AuditLogEntry {
          sopVersion: String? = nil,
          prevHash: String? = nil,
          chainHash: String,
+         role: String? = nil,
+         policyVersion: String? = nil,
+         isOffline: String? = nil,
          meta: String? = nil) {
         self.id = id
         self.timestamp = timestamp
@@ -104,6 +113,9 @@ class AuditLogEntry {
         self.sopVersion = sopVersion
         self.prevHash = prevHash
         self.chainHash = chainHash
+        self.role = role
+        self.policyVersion = policyVersion
+        self.isOffline = isOffline
         self.meta = meta
     }
 }

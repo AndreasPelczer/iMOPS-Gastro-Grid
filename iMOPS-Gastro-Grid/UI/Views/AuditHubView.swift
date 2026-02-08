@@ -5,8 +5,9 @@
 //  Phase 1 Audit-Ready: Einstiegsseite für Audit, Integrität und Export.
 //  Phase 4: Erweitert um Hygiene, Dokumentation, Betriebsprüfung (PRPs).
 //  Phase 6.5: Rollen-basierte Sichtbarkeit.
+//  Phase 6.6: Audit-Abfrage (AuditQueryView).
 //    - Übersicht + Hygiene & Dokumentation: alle Rollen
-//    - Betriebsprüfung + HACCP Compliance: nur dispatcher/director
+//    - Betriebsprüfung + HACCP Compliance + Audit-Abfrage: nur dispatcher/director
 //  Alle Module sind max. 2 Taps entfernt.
 //
 
@@ -112,6 +113,13 @@ struct AuditHubView: View {
             // Phase 1: HACCP Compliance — nur dispatcher/director
             if session.role == .dispatcher || session.role == .director {
                 Section {
+                    // Phase 6.6: Audit-Abfrage
+                    NavigationLink {
+                        AuditQueryView()
+                    } label: {
+                        Label("Audit-Abfrage", systemImage: "magnifyingglass.circle")
+                    }
+
                     NavigationLink {
                         AuditLogView(auditTrail: brain.auditTrail)
                     } label: {

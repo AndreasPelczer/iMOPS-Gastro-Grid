@@ -5,6 +5,8 @@
 //
 //  Created by Andreas Pelczer on 12.01.26.
 //
+//  Phase 6.6: PIN-Schutz beim Rollenwechsel + Audit-Logging.
+//
 
 
 import SwiftUI
@@ -12,16 +14,78 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppSession.self) private var session
 
+    // PIN state
+    @State private var showPINAlert = false
+    @State private var showPINSetup = false
+    @State private var pendingRole: AppSession.Role?
+    @State private var pinInput = ""
+    @State private var pinSetupInput = ""
+    @State private var pinSetupConfirm = ""
+    @State private var pinError = false
+    @State private var showPINRemoveConfirm = false
+
+    private let brain = TheBrain.shared
+
     var body: some View {
         @Bindable var session = session
         Form {
             Section("Rolle") {
-                Picker("Aktive Rolle", selection: $session.role) {
-                    ForEach(AppSession.Role.allCases) { role in
-                        Label(role.title, systemImage: role.sfSymbol).tag(role)
+                ForEach(AppSession.Role.allCases) { role in
+                    Button {
+                        selectRole(role)
+                    } label: {
+                        HStack {
+                            Label(role.title, systemImage: role.sfSymbol)
+                                .foregroundStyle(session.role == role ? .primary : .secondary)
+                            Spacer()
+                            if session.role == role {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(Color(red: 0.30, green: 0.69, blue: 0.31))
+                            }
+                            if role != .crew && hasPIN {
+                                Image(systemName: "lock.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
-                .pickerStyle(.inline)
+            }
+
+            // PIN-Schutz
+            Section("Sicherheit") {
+                if hasPIN {
+                    HStack {
+                        Label("PIN-Schutz", systemImage: "lock.shield")
+                        Spacer()
+                        Text("Aktiv")
+                            .font(.caption)
+                            .foregroundStyle(Color(red: 0.30, green: 0.69, blue: 0.31))
+                    }
+
+                    Button("PIN ändern") {
+                        pinSetupInput = ""
+                        pinSetupConfirm = ""
+                        showPINSetup = true
+                    }
+
+                    Button("PIN entfernen", role: .destructive) {
+                        showPINRemoveConfirm = true
+                    }
+                } else {
+                    Button {
+                        pinSetupInput = ""
+                        pinSetupConfirm = ""
+                        showPINSetup = true
+                    } label: {
+                        Label("PIN einrichten", systemImage: "lock.open")
+                    }
+
+                    Text("Schützt den Wechsel zu Dispatcher und Director.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Section("Sprache") {
@@ -50,5 +114,207 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        // PIN-Eingabe Alert
+        .alert("PIN eingeben", isPresented: $showPINAlert) {
+            SecureField("4-stellige PIN", text: $pinInput)
+                .keyboardType(.numberPad)
+            Button("OK") {
+                verifyPIN()
+            }
+            Button("Abbrechen", role: .cancel) {
+                pinInput = ""
+                pendingRole = nil
+            }
+        } message: {
+            if pinError {
+                Text("Falsche PIN. Versuch es nochmal.")
+            } else {
+                Text("PIN für Rollenwechsel eingeben.")
+            }
+        }
+        // PIN-Setup Sheet
+        .sheet(isPresented: $showPINSetup) {
+            PINSetupSheet(
+                pinInput: $pinSetupInput,
+                pinConfirm: $pinSetupConfirm,
+                onSave: { pin in
+                    savePIN(pin)
+                    showPINSetup = false
+                },
+                onCancel: {
+                    showPINSetup = false
+                }
+            )
+        }
+        // PIN-Entfernen Bestätigung
+        .alert("PIN entfernen?", isPresented: $showPINRemoveConfirm) {
+            Button("Entfernen", role: .destructive) {
+                removePIN()
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Rollenwechsel ist dann ohne PIN möglich.")
+        }
+        .onAppear {
+            // Rolle in TheBrain schreiben (für Audit)
+            brain.set("^NAV.ACTIVE_ROLE", session.role.rawValue, audit: false)
+        }
+    }
+
+    // MARK: - PIN Logic
+
+    private var hasPIN: Bool {
+        let pin: String? = brain.get("^SECURITY.PIN")
+        return pin != nil && !(pin?.isEmpty ?? true)
+    }
+
+    private var storedPIN: String? {
+        brain.get("^SECURITY.PIN")
+    }
+
+    private func selectRole(_ role: AppSession.Role) {
+        guard role != session.role else { return }
+
+        // PIN nur nötig bei Aufstieg (crew → dispatcher/director)
+        if role != .crew && hasPIN && session.role.level < role.level {
+            pendingRole = role
+            pinInput = ""
+            pinError = false
+            showPINAlert = true
+        } else {
+            commitRoleChange(to: role)
+        }
+    }
+
+    private func verifyPIN() {
+        guard let pending = pendingRole else { return }
+
+        if pinInput == storedPIN {
+            commitRoleChange(to: pending)
+            pinInput = ""
+            pendingRole = nil
+            pinError = false
+        } else {
+            // Falsche PIN → Audit loggen
+            if #available(iOS 17.0, *) {
+                brain.auditTrail?.log(
+                    action: "ROLE_CHANGE_DENIED",
+                    userId: brain.get("^NAV.ACTIVE_USER") ?? "SYSTEM",
+                    details: "\(session.role.rawValue) → \(pending.rawValue): PIN falsch",
+                    actorType: "user",
+                    result: "DENIED",
+                    reason: "PIN mismatch"
+                )
+            }
+            pinError = true
+            pinInput = ""
+            // Alert erneut zeigen
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                showPINAlert = true
+            }
+        }
+    }
+
+    private func commitRoleChange(to newRole: AppSession.Role) {
+        let oldRole = session.role
+        session.role = newRole
+
+        // In TheBrain schreiben (für Audit-Auto-Populate)
+        brain.set("^NAV.ACTIVE_ROLE", newRole.rawValue, audit: false)
+
+        // ROLE_CHANGE im Audit-Trail loggen
+        if #available(iOS 17.0, *) {
+            brain.auditTrail?.log(
+                action: "ROLE_CHANGE",
+                userId: brain.get("^NAV.ACTIVE_USER") ?? "SYSTEM",
+                details: "\(oldRole.rawValue) → \(newRole.rawValue)",
+                actorType: "user",
+                objectType: "AppSession",
+                result: "OK"
+            )
+        }
+
+        print("iMOPS-SETTINGS: Rolle geändert: \(oldRole.rawValue) → \(newRole.rawValue)")
+    }
+
+    private func savePIN(_ pin: String) {
+        brain.set("^SECURITY.PIN", pin, audit: false)
+
+        if #available(iOS 17.0, *) {
+            brain.auditTrail?.log(
+                action: "PIN_SET",
+                userId: brain.get("^NAV.ACTIVE_USER") ?? "SYSTEM",
+                details: "PIN eingerichtet/geändert",
+                actorType: "user",
+                objectType: "Security",
+                result: "OK"
+            )
+        }
+    }
+
+    private func removePIN() {
+        brain.kill("^SECURITY.PIN", audit: false)
+
+        if #available(iOS 17.0, *) {
+            brain.auditTrail?.log(
+                action: "PIN_REMOVED",
+                userId: brain.get("^NAV.ACTIVE_USER") ?? "SYSTEM",
+                details: "PIN entfernt",
+                actorType: "user",
+                objectType: "Security",
+                result: "OK"
+            )
+        }
+    }
+}
+
+// MARK: - PIN Setup Sheet
+
+private struct PINSetupSheet: View {
+    @Binding var pinInput: String
+    @Binding var pinConfirm: String
+    let onSave: (String) -> Void
+    let onCancel: () -> Void
+
+    @State private var showMismatch = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Neue PIN") {
+                    SecureField("4-stellige PIN", text: $pinInput)
+                        .keyboardType(.numberPad)
+                }
+
+                Section("PIN bestätigen") {
+                    SecureField("PIN wiederholen", text: $pinConfirm)
+                        .keyboardType(.numberPad)
+                }
+
+                if showMismatch {
+                    Section {
+                        Text("PINs stimmen nicht überein.")
+                            .foregroundStyle(.red)
+                    }
+                }
+            }
+            .navigationTitle("PIN einrichten")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { onCancel() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Speichern") {
+                        if pinInput.count >= 4 && pinInput == pinConfirm {
+                            onSave(pinInput)
+                        } else {
+                            showMismatch = true
+                        }
+                    }
+                    .disabled(pinInput.count < 4)
+                }
+            }
+        }
     }
 }

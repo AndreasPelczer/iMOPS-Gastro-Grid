@@ -32,6 +32,9 @@ import UIKit
 /// Each operation creates a fresh ModelContext (SwiftData thread-affinity rule).
 @available(iOS 17.0, *)
 final class AuditTrail {
+    /// Aktuelle Policy-Version — wird in jeden Audit-Eintrag geschrieben.
+    static let currentPolicyVersion = "v1.0"
+
     private let modelContainer: ModelContainer
     private let auditQueue = DispatchQueue(label: "imops.audit.queue", qos: .utility)
     private var lastHash: String = "GENESIS"
@@ -91,6 +94,9 @@ final class AuditTrail {
                 timestamp: now
             )
 
+            // Phase 6.6: Auto-populate role from TheBrain
+            let activeRole: String? = TheBrain.shared.get("^NAV.ACTIVE_ROLE")
+
             let entry = AuditLogEntry(
                 timestamp: now,
                 actorType: actorType ?? (userId == "SYSTEM" ? "system" : "user"),
@@ -110,6 +116,9 @@ final class AuditTrail {
                 sopVersion: sopVersion,
                 prevHash: prevHashValue,
                 chainHash: newHash,
+                role: activeRole,
+                policyVersion: Self.currentPolicyVersion,
+                isOffline: "true",
                 meta: meta
             )
 

@@ -6,7 +6,9 @@
 //
 //  Type-safe serialization for the iMOPS event journal.
 //  Encodes Any values to String with type prefix, decodes back.
-//  Format: "S:string" | "I:42" | "D:3.14" | "B:true"
+//  Format: "S:string" | "I:42" | "D:3.14" | "B:true" | "T:1707389400.123"
+//
+//  Phase 9: Date-Typ hinzugefuegt ("T:" Prefix)
 //
 //  Pipeline: TheBrain.set() → encode() → Journal → decode() → applyEventForReplay()
 //  Muss 1:1 mit iMOPSEvent.value: String? zusammenpassen.
@@ -24,14 +26,18 @@ enum ValueCoder {
         switch value {
         case let s as String:
             return "S:\(s)"
+        case let b as Bool:
+            // Bool vor Int pruefen (Bool ist in Swift ein Int-Subtyp)
+            return "B:\(b)"
         case let i as Int:
             return "I:\(i)"
+        case let d as Date:
+            // Phase 9: Date-Support via TimeInterval
+            return "T:\(d.timeIntervalSince1970)"
         case let d as Double:
             return "D:\(d)"
-        case let b as Bool:
-            return "B:\(b)"
         default:
-            // Fallback: use String(describing:) but mark as unknown
+            print("iMOPS-VALUECODER: Unbekannter Typ \(type(of: value)) fuer Wert: \(value)")
             return "S:\(String(describing: value))"
         }
     }
@@ -55,6 +61,12 @@ enum ValueCoder {
         case "I": return Int(payload)
         case "D": return Double(payload)
         case "B": return payload == "true"
+        case "T":
+            // Phase 9: Date-Support
+            if let ti = Double(payload) {
+                return Date(timeIntervalSince1970: ti)
+            }
+            return payload
         default:  return payload
         }
     }

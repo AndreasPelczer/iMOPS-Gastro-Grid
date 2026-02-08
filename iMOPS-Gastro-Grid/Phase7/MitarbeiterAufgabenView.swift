@@ -2,43 +2,26 @@
 //  MitarbeiterAufgabenView.swift
 //  iMOPS-Gastro-Grid
 //
-//  Phase 7.8/7.9: Mitarbeiter-Sicht + MA-Interaktion
+//  Phase 8: Mitarbeiter-Sicht + MA-Interaktion — Kernel-native
 //
 //  Zeigt:
 //  - "Hallo Max | Deine Aufgaben"
-//  - Nur eigene Zuordnungen
+//  - Nur eigene Zuordnungen (aus TheBrain)
 //  - Minimale Interaktion: Start (1x), Fertig (1x), Blockiert (1x + Grund)
-//  - Optional: Foto + Notiz
 //
 //  Nicht erlaubt:
-//  - Umverteilen
-//  - Event-Status aendern
-//  - Andere MAs sehen
-//  - Zeitvorgaben aendern
+//  - Umverteilen, Event-Status aendern, Andere MAs sehen, Zeitvorgaben aendern
 //
 
 import SwiftUI
-import CoreData
 
 @available(iOS 17.0, *)
 struct MitarbeiterAufgabenView: View {
-    @Environment(\.managedObjectContext) private var viewContext
     @Environment(AppSession.self) private var session
 
-    @FetchRequest private var meineZuordnungen: FetchedResults<Zuordnung>
+    @State private var meineZuordnungen: [KernelZuordnung] = []
 
-    private var statusManager: StatusManager {
-        StatusManager(context: viewContext)
-    }
-
-    init() {
-        // Dynamisches Predicate wird in onAppear gesetzt
-        _meineZuordnungen = FetchRequest(
-            entity: Zuordnung.entity(),
-            sortDescriptors: [NSSortDescriptor(keyPath: \Zuordnung.startZeit, ascending: true)],
-            predicate: NSPredicate(value: false) // Placeholder
-        )
-    }
+    private let statusManager = KernelStatusManager()
 
     var body: some View {
         ScrollView {
@@ -53,7 +36,13 @@ struct MitarbeiterAufgabenView: View {
             .padding()
         }
         .navigationTitle("Meine Aufgaben")
-        .onAppear { aktualisierePredicate() }
+        .onAppear { refresh() }
+        .refreshable { refresh() }
+    }
+
+    private func refresh() {
+        guard let userId = session.currentUserID?.uuidString else { return }
+        meineZuordnungen = KernelZuordnung.loadForEmployee(employeeID: userId)
     }
 
     // MARK: - Begruessung
@@ -68,9 +57,8 @@ struct MitarbeiterAufgabenView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            // Zusammenfassung
             let erledigte = meineZuordnungen.filter {
-                $0.zuordnungStatus == .erledigt || $0.zuordnungStatus == .abgenommen
+                $0.status == .erledigt || $0.status == .abgenommen
             }.count
             Text("\(erledigte)/\(meineZuordnungen.count)")
                 .font(.title.bold())
@@ -100,18 +88,16 @@ struct MitarbeiterAufgabenView: View {
 
     private var aufgabenListe: some View {
         ForEach(meineZuordnungen.sorted(by: sortierung)) { zuordnung in
-            AufgabeKarteView(zuordnung: zuordnung, statusManager: statusManager) {
-                try? statusManager.speichern()
+            KernelAufgabeKarteView(zuordnung: zuordnung, statusManager: statusManager) {
+                refresh()
             }
         }
     }
 
-    // MARK: - Sortierung
-
     /// Aktive zuerst, dann offene, dann erledigte
-    private func sortierung(_ a: Zuordnung, _ b: Zuordnung) -> Bool {
-        let prioritaet: (Zuordnung) -> Int = { z in
-            switch z.zuordnungStatus {
+    private func sortierung(_ a: KernelZuordnung, _ b: KernelZuordnung) -> Bool {
+        let prioritaet: (KernelZuordnung) -> Int = { z in
+            switch z.status {
             case .blockiert: return 0
             case .inArbeit: return 1
             case .angenommen: return 2
@@ -122,30 +108,23 @@ struct MitarbeiterAufgabenView: View {
         }
         return prioritaet(a) < prioritaet(b)
     }
-
-    // MARK: - Predicate
-
-    private func aktualisierePredicate() {
-        guard let userId = session.currentUserID else { return }
-        meineZuordnungen.nsPredicate = NSPredicate(format: "employee.id == %@", userId as CVarArg)
-    }
 }
 
-// MARK: - AufgabeKarteView
+// MARK: - KernelAufgabeKarteView
 
 @available(iOS 17.0, *)
-struct AufgabeKarteView: View {
-    let zuordnung: Zuordnung
-    let statusManager: StatusManager
+struct KernelAufgabeKarteView: View {
+    let zuordnung: KernelZuordnung
+    let statusManager: KernelStatusManager
     let onSave: () -> Void
 
     @Environment(AppSession.self) private var session
     @State private var showBlockiertSheet = false
-    @State private var showNotiz = false
-    @State private var notizText: String = ""
 
-    private var schritt: Arbeitsschritt? { zuordnung.schritt }
-    private var status: ArbeitsschrittStatus { zuordnung.zuordnungStatus }
+    private var schritt: KernelArbeitsschritt? {
+        KernelArbeitsschritt.load(id: zuordnung.schrittID)
+    }
+    private var status: ArbeitsschrittStatus { zuordnung.status }
     private var userId: String { session.currentUserID?.uuidString ?? "?" }
 
     var body: some View {
@@ -160,8 +139,9 @@ struct AufgabeKarteView: View {
                     Text(schritt?.bezeichnung ?? "?")
                         .font(.headline)
 
-                    if let einsatzName = schritt?.einsatz?.name {
-                        Text(einsatzName)
+                    if let einsatzID = schritt?.einsatzID,
+                       let einsatz = KernelEinsatz.load(id: einsatzID) {
+                        Text(einsatz.name)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -169,11 +149,10 @@ struct AufgabeKarteView: View {
 
                 Spacer()
 
-                // Zeitanzeige
                 zeitAnzeige
             }
 
-            // Anweisung (wenn vorhanden und Level passt)
+            // Anweisung
             if let anweisung = schritt?.anweisung, !anweisung.isEmpty {
                 Text(anweisung)
                     .font(.subheadline)
@@ -199,7 +178,7 @@ struct AufgabeKarteView: View {
         .background(kartenHintergrund)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .sheet(isPresented: $showBlockiertSheet) {
-            BlockiertSheet(zuordnung: zuordnung, statusManager: statusManager, onSave: onSave)
+            KernelBlockiertSheet(zuordnung: zuordnung, statusManager: statusManager, onSave: onSave)
         }
     }
 
@@ -208,8 +187,8 @@ struct AufgabeKarteView: View {
     @ViewBuilder
     private var zeitAnzeige: some View {
         if let schritt = schritt, schritt.zeitvorgabe > 0 {
-            let eskalation = EskalationsService(context: zuordnung.managedObjectContext!)
-            let ampel = eskalation.zeitAmpel(zuordnung: zuordnung)
+            let eskalation = KernelEskalationsService()
+            let ampel = eskalation.zeitAmpel(zuordnung: zuordnung, zeitvorgabeMinuten: schritt.zeitvorgabe)
 
             VStack(alignment: .trailing, spacing: 2) {
                 Text("noch \(schritt.zeitvorgabe) Min")
@@ -231,8 +210,9 @@ struct AufgabeKarteView: View {
         switch status {
         case .offen, .angenommen:
             Button {
-                statusManager.schrittGeoeffnet(zuordnung: zuordnung, userId: userId)
-                _ = statusManager.schrittStarten(zuordnung: zuordnung, userId: userId)
+                var z = zuordnung
+                statusManager.schrittGeoeffnet(zuordnung: &z, userId: userId)
+                _ = statusManager.schrittStarten(zuordnung: &z, userId: userId)
                 onSave()
             } label: {
                 Label("Start", systemImage: "play.fill")
@@ -244,7 +224,8 @@ struct AufgabeKarteView: View {
         case .inArbeit:
             HStack(spacing: 10) {
                 Button {
-                    _ = statusManager.schrittFertig(zuordnung: zuordnung, userId: userId)
+                    var z = zuordnung
+                    _ = statusManager.schrittFertig(zuordnung: &z, userId: userId)
                     onSave()
                 } label: {
                     Label("Fertig", systemImage: "checkmark")
@@ -265,7 +246,8 @@ struct AufgabeKarteView: View {
 
         case .blockiert:
             Button {
-                _ = statusManager.blockerLoesen(zuordnung: zuordnung, userId: userId)
+                var z = zuordnung
+                _ = statusManager.blockerLoesen(zuordnung: &z, userId: userId)
                 onSave()
             } label: {
                 Label("Problem geloest — Weiter", systemImage: "arrow.forward")
@@ -311,12 +293,12 @@ struct AufgabeKarteView: View {
     }
 }
 
-// MARK: - BlockiertSheet
+// MARK: - KernelBlockiertSheet
 
 @available(iOS 17.0, *)
-struct BlockiertSheet: View {
-    let zuordnung: Zuordnung
-    let statusManager: StatusManager
+struct KernelBlockiertSheet: View {
+    let zuordnung: KernelZuordnung
+    let statusManager: KernelStatusManager
     let onSave: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -375,8 +357,9 @@ struct BlockiertSheet: View {
     private func blockieren() {
         guard let grund = ausgewaehlterGrund else { return }
         let userId = session.currentUserID?.uuidString ?? "?"
+        var z = zuordnung
         _ = statusManager.schrittBlockieren(
-            zuordnung: zuordnung,
+            zuordnung: &z,
             userId: userId,
             grund: grund,
             freitext: freitext.isEmpty ? nil : freitext

@@ -11,12 +11,13 @@
 //
 
 import SwiftUI
+import SwiftData
 import CoreData
 
 @main
 struct iMOPSGastroGridApp: App {
     let persistenceController = PersistenceController.shared
-    let brain = TheBrain.shared  // iMOPS Kernel (dormant, kein seed())
+    let brain = TheBrain.shared
 
     @StateObject private var eventListVM: EventListViewModel
     @State private var session = AppSession()
@@ -25,7 +26,22 @@ struct iMOPSGastroGridApp: App {
         let ctx = PersistenceController.shared.container.viewContext
         _eventListVM = StateObject(wrappedValue: EventListViewModel(context: ctx))
 
-        // Phase 3: Warm-Start – aktive Aufträge in Kernel laden (Meier-Score)
+        // Phase 7 Fix: SwiftData Persistence fuer Journal + AuditTrail aktivieren
+        if #available(iOS 17.0, *) {
+            if let container = try? ModelContainer(for: iMOPSEvent.self, AuditLogEntry.self) {
+                brain.configure(modelContainer: container)
+
+                // State aus Journal wiederherstellen (Crash-Recovery)
+                if let events = brain.journal?.fetchAll(), !events.isEmpty {
+                    brain.rebuildFromJournal(events)
+                }
+
+                // Phase 9: Boot-Validierung — Journal-Integritaet pruefen
+                brain.validateBootState()
+            }
+        }
+
+        // Phase 3: Warm-Start — aktive Auftraege in Kernel laden (Meier-Score)
         KernelBridge.shared.syncAllActiveJobs(from: ctx)
     }
 

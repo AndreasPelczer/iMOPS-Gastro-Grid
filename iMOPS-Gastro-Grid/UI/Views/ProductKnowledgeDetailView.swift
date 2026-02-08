@@ -60,7 +60,10 @@ struct ProductKnowledgeDetailView: View {
         .navigationTitle(product.name ?? "Produkt")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showBrowser) {
-            if let url = activeURL { SafariWebView(url: url) }
+            if let url = activeURL {
+                SafariWebView(url: url)
+                    .presentationDragIndicator(.visible)
+            }
         }
         .onAppear {
             editedName = product.name ?? ""
@@ -450,7 +453,11 @@ struct ProductKnowledgeDetailView: View {
 
 struct SafariWebView: UIViewControllerRepresentable {
     let url: URL
-    func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let vc = SFSafariViewController(url: url)
+        vc.dismissButtonStyle = .done
+        return vc
+    }
     func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
 }
 

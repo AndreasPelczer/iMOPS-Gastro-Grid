@@ -5,6 +5,9 @@
 //
 //  Created by Andreas Pelczer on 12.01.26.
 //
+//  Phase 6.5: Betrieb-Setup (fullScreenCover) + First-Run-Overlay
+//  + Audit-Tab für ALLE Rollen (Koch braucht Hygiene-Cockpit)
+//
 
 
 import SwiftUI
@@ -13,6 +16,10 @@ import SwiftUI
 /// Mission = Event (test25B).
 struct RootTabView: View {
     @Environment(AppSession.self) private var session
+
+    @State private var showSetup = false
+    @State private var showFirstRun = false
+    @State private var didCheckOnboarding = false
 
     var body: some View {
         TabView {
@@ -29,7 +36,7 @@ struct RootTabView: View {
                 Label("Zu erledigen", systemImage: "target")
             }
 
-            // TAB 2: Crew (Planung / Zuweisung) – Platzhalter für MVP
+            // TAB 2: Crew (Planung / Zuweisung) – nur Dispatcher/Director
             if session.role == .dispatcher || session.role == .director {
                 NavigationStack {
                     CrewPlanningView()
@@ -62,14 +69,16 @@ struct RootTabView: View {
                 Label("Wissen", systemImage: "book.fill")
             }
 
-            // TAB: Audit (nur Dispatcher / Director)
-            if session.role == .dispatcher || session.role == .director {
-                NavigationStack {
+            // TAB: Audit — Phase 6.5: für ALLE Rollen sichtbar
+            // Koch braucht Zugang zum Hygiene-Cockpit.
+            // Interne Sections werden in AuditHubView nach Rolle gefiltert.
+            NavigationStack {
+                if #available(iOS 17.0, *) {
                     AuditHubView()
                 }
-                .tabItem {
-                    Label("Audit", systemImage: "checkmark.shield")
-                }
+            }
+            .tabItem {
+                Label("Audit", systemImage: "checkmark.shield")
             }
 
             // TAB: Settings (Rolle/Sprache)
@@ -81,5 +90,46 @@ struct RootTabView: View {
             }
         }
         .environment(\.locale, session.locale)
+        // Phase 6.5: Betrieb-Setup Wizard
+        .onAppear {
+            guard !didCheckOnboarding else { return }
+            didCheckOnboarding = true
+
+            if #available(iOS 17.0, *) {
+                let mgr = SichtbarkeitManager()
+                mgr.refresh()
+
+                if !mgr.setupComplete {
+                    showSetup = true
+                } else if !mgr.firstRunDone {
+                    showFirstRun = true
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showSetup) {
+            if #available(iOS 17.0, *) {
+                BetriebSetupView()
+                    .onDisappear {
+                        // Nach Setup: First-Run-Overlay zeigen
+                        let mgr = SichtbarkeitManager()
+                        mgr.refresh()
+                        if !mgr.firstRunDone {
+                            showFirstRun = true
+                        }
+                    }
+            }
+        }
+        // Phase 6.5: First-Run Overlay
+        .overlay {
+            if #available(iOS 17.0, *) {
+                FirstRunOverlay(isVisible: $showFirstRun)
+                    .onChange(of: showFirstRun) { _, newValue in
+                        if !newValue {
+                            let mgr = SichtbarkeitManager()
+                            mgr.markFirstRunDone()
+                        }
+                    }
+            }
+        }
     }
 }

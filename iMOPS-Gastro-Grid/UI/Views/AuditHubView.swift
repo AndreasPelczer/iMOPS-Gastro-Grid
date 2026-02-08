@@ -4,6 +4,9 @@
 //
 //  Phase 1 Audit-Ready: Einstiegsseite für Audit, Integrität und Export.
 //  Phase 4: Erweitert um Hygiene, Dokumentation, Betriebsprüfung (PRPs).
+//  Phase 6.5: Rollen-basierte Sichtbarkeit.
+//    - Übersicht + Hygiene & Dokumentation: alle Rollen
+//    - Betriebsprüfung + HACCP Compliance: nur dispatcher/director
 //  Alle Module sind max. 2 Taps entfernt.
 //
 
@@ -12,11 +15,12 @@ import SwiftData
 
 @available(iOS 17.0, *)
 struct AuditHubView: View {
+    @Environment(AppSession.self) private var session
     let brain = TheBrain.shared
 
     var body: some View {
         List {
-            // Phase 6: Hygiene-Cockpit (Ampel-Übersicht)
+            // Phase 6: Hygiene-Cockpit (Ampel-Übersicht) — alle Rollen
             Section {
                 NavigationLink {
                     HygieneCockpitView()
@@ -39,7 +43,7 @@ struct AuditHubView: View {
                 Text("Übersicht")
             }
 
-            // Phase 4: Hygiene & Dokumentation (1 Tap → Modul)
+            // Phase 4: Hygiene & Dokumentation (1 Tap → Modul) — alle Rollen
             Section {
                 NavigationLink {
                     CleaningDashboardView()
@@ -68,75 +72,79 @@ struct AuditHubView: View {
                 Text("Hygiene & Dokumentation")
             }
 
-            // Phase 4: Betriebsprüfung
-            Section {
-                NavigationLink {
-                    AuditPlanView()
-                } label: {
-                    Label("Interne Audits", systemImage: "checklist")
-                }
+            // Phase 4: Betriebsprüfung — nur dispatcher/director
+            if session.role == .dispatcher || session.role == .director {
+                Section {
+                    NavigationLink {
+                        AuditPlanView()
+                    } label: {
+                        Label("Interne Audits", systemImage: "checklist")
+                    }
 
-                NavigationLink {
-                    RecallSimulationView()
-                } label: {
-                    Label("Rückruf-Übung", systemImage: "arrow.uturn.backward.circle")
-                }
+                    NavigationLink {
+                        RecallSimulationView()
+                    } label: {
+                        Label("Rückruf-Übung", systemImage: "arrow.uturn.backward.circle")
+                    }
 
-                NavigationLink {
-                    FoodDefenceCheckView()
-                } label: {
-                    Label("Food Defence", systemImage: "lock.shield")
-                }
+                    NavigationLink {
+                        FoodDefenceCheckView()
+                    } label: {
+                        Label("Food Defence", systemImage: "lock.shield")
+                    }
 
-                NavigationLink {
-                    FoodFraudListView()
-                } label: {
-                    Label("Food Fraud", systemImage: "exclamationmark.shield")
-                }
+                    NavigationLink {
+                        FoodFraudListView()
+                    } label: {
+                        Label("Food Fraud", systemImage: "exclamationmark.shield")
+                    }
 
-                NavigationLink {
-                    KPIDashboardView()
-                } label: {
-                    Label("KPIs", systemImage: "chart.bar.fill")
+                    NavigationLink {
+                        KPIDashboardView()
+                    } label: {
+                        Label("KPIs", systemImage: "chart.bar.fill")
+                    }
+                } header: {
+                    Text("Betriebsprüfung")
                 }
-            } header: {
-                Text("Betriebsprüfung")
             }
 
-            // Phase 1: HACCP Compliance (bestehendes)
-            Section {
-                NavigationLink {
-                    AuditLogView(auditTrail: brain.auditTrail)
-                } label: {
-                    Label("Audit-Log", systemImage: "list.bullet.rectangle")
-                }
+            // Phase 1: HACCP Compliance — nur dispatcher/director
+            if session.role == .dispatcher || session.role == .director {
+                Section {
+                    NavigationLink {
+                        AuditLogView(auditTrail: brain.auditTrail)
+                    } label: {
+                        Label("Audit-Log", systemImage: "list.bullet.rectangle")
+                    }
 
-                NavigationLink {
-                    IntegrityView(
-                        auditTrail: brain.auditTrail,
-                        journal: brain.journal
-                    )
-                } label: {
-                    Label("Integritätsprüfung", systemImage: "checkmark.shield")
-                }
+                    NavigationLink {
+                        IntegrityView(
+                            auditTrail: brain.auditTrail,
+                            journal: brain.journal
+                        )
+                    } label: {
+                        Label("Integritätsprüfung", systemImage: "checkmark.shield")
+                    }
 
-                NavigationLink {
-                    ExportView(
-                        auditTrail: brain.auditTrail,
-                        journal: brain.journal,
-                        brain: brain
-                    )
-                } label: {
-                    Label("Export", systemImage: "square.and.arrow.up")
+                    NavigationLink {
+                        ExportView(
+                            auditTrail: brain.auditTrail,
+                            journal: brain.journal,
+                            brain: brain
+                        )
+                    } label: {
+                        Label("Export", systemImage: "square.and.arrow.up")
+                    }
+                } header: {
+                    Text("HACCP Compliance")
+                } footer: {
+                    Text("Audit-fähiges System für IFS Food 8 / FSSC 22000. Alle Aktionen werden revisionssicher protokolliert.")
+                        .font(.caption2)
                 }
-            } header: {
-                Text("HACCP Compliance")
-            } footer: {
-                Text("Audit-fähiges System für IFS Food 8 / FSSC 22000. Alle Aktionen werden revisionssicher protokolliert.")
-                    .font(.caption2)
             }
 
-            // Quick Stats
+            // Quick Stats — alle Rollen
             Section {
                 LabeledContent("iMOPS Version") {
                     Text(HACCPExporter.iMOPSVersion)
@@ -158,6 +166,14 @@ struct AuditHubView: View {
                             Text(lastCheck.date, style: .relative)
                                 .font(.caption)
                         }
+                    }
+                }
+
+                // Phase 6.5: Betriebsname anzeigen
+                if let name: String = brain.get("^BETRIEB.NAME") {
+                    LabeledContent("Betrieb") {
+                        Text(name)
+                            .font(.caption)
                     }
                 }
             } header: {

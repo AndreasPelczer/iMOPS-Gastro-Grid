@@ -140,11 +140,31 @@ final class KernelBridge {
 
         do {
             let activeJobs = try context.fetch(request)
+
+            // Phase 6.0: Content-Deduplizierung — gleicher Titel = Duplikat
+            var registeredTitles = Set<String>()
+            var registeredCount = 0
+
             for job in activeJobs {
+                let title = (job.processingDetails ?? "Auftrag")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+
+                if registeredTitles.contains(title) {
+                    continue
+                }
+
                 registerJob(job)
+                registeredTitles.insert(title)
+                registeredCount += 1
             }
+
             warmStartCompleted = true
-            print("iMOPS-BRIDGE: Warm-Start abgeschlossen. \(activeJobs.count) aktive Jobs im Kernel.")
+            let skipped = activeJobs.count - registeredCount
+            if skipped > 0 {
+                print("iMOPS-BRIDGE: Warm-Start abgeschlossen. \(registeredCount) Jobs registriert (\(skipped) Duplikate übersprungen)")
+            } else {
+                print("iMOPS-BRIDGE: Warm-Start abgeschlossen. \(registeredCount) aktive Jobs im Kernel.")
+            }
         } catch {
             print("iMOPS-BRIDGE: Warm-Start Fehler: \(error)")
         }

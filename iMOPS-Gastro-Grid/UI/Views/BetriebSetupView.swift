@@ -2,31 +2,29 @@
 //  BetriebSetupView.swift
 //  iMOPS-Gastro-Grid
 //
-//  Phase 6.5.0: Betrieb-Setup Wizard (4 Schritte)
-//  Wird beim ersten App-Start als fullScreenCover angezeigt.
+//  5-Schritt Setup-Wizard (branchenunabhängig):
 //
 //  Schritt 1: Betriebsname
-//  Schritt 2: Produktgruppen (Checkboxen)
-//  Schritt 3: Bereiche (Multi-Select)
-//  Schritt 4: Startmodus (Leer / Mit Beispielen)
+//  Schritt 2: Branche wählen (NEU – dynamisch)
+//  Schritt 3: Produktgruppen (passt sich an Branche an)
+//  Schritt 4: Bereiche (passt sich an Branche an)
+//  Schritt 5: Startmodus (Leer / Mit Beispielen)
 //
 
 import SwiftUI
 
-// MARK: - Produktgruppen & Bereiche
+// MARK: - Modelle
 
-struct Produktgruppe: Identifiable {
+struct Produktgruppe: Identifiable, Hashable {
     let id: String
     let name: String
     let icon: String
-    var selected: Bool = false
 }
 
-struct Betriebsbereich: Identifiable {
+struct Betriebsbereich: Identifiable, Hashable {
     let id: String
     let name: String
     let icon: String
-    var selected: Bool = false
 }
 
 // MARK: - Setup View
@@ -38,45 +36,46 @@ struct BetriebSetupView: View {
 
     @State private var step = 0
     @State private var betriebsname = ""
-
-    @State private var produktgruppen: [Produktgruppe] = [
-        Produktgruppe(id: "kueche", name: "Küche", icon: "frying.pan"),
-        Produktgruppe(id: "baeckerei", name: "Bäckerei", icon: "birthday.cake"),
-        Produktgruppe(id: "konditorei", name: "Konditorei", icon: "cup.and.saucer"),
-        Produktgruppe(id: "fleischerei", name: "Fleischerei", icon: "fork.knife"),
-        Produktgruppe(id: "fischhandel", name: "Fischhandel", icon: "fish"),
-        Produktgruppe(id: "catering", name: "Catering", icon: "takeoutbag.and.cup.and.straw"),
-    ]
-
-    @State private var bereiche: [Betriebsbereich] = [
-        Betriebsbereich(id: "KUECHE", name: "Küche", icon: "flame"),
-        Betriebsbereich(id: "LAGER", name: "Lager", icon: "archivebox"),
-        Betriebsbereich(id: "KUEHLRAUM", name: "Kühlraum", icon: "thermometer.snowflake"),
-        Betriebsbereich(id: "SPUELKUECHE", name: "Spülküche", icon: "drop.triangle"),
-        Betriebsbereich(id: "GASTRAUM", name: "Gastraum", icon: "person.2"),
-        Betriebsbereich(id: "EMPFANG", name: "Empfang", icon: "door.left.hand.open"),
-        Betriebsbereich(id: "LIEFERZONE", name: "Lieferzone", icon: "truck.box"),
-    ]
-
+    @State private var selectedBranche: Branche?
+    @State private var selectedGruppen: Set<String> = []
+    @State private var selectedBereiche: Set<String> = []
     @State private var startMitBeispielen = true
+
+    private let totalSteps = 5
+
+    /// Produktgruppen/Bereiche der gewählten Branche
+    private var produktgruppen: [Produktgruppe] {
+        selectedBranche?.produktgruppen ?? []
+    }
+    private var bereiche: [Betriebsbereich] {
+        selectedBranche?.bereiche ?? []
+    }
+
+    private var canAdvance: Bool {
+        switch step {
+        case 0: return !betriebsname.trimmingCharacters(in: .whitespaces).isEmpty
+        case 1: return selectedBranche != nil
+        case 2: return !selectedGruppen.isEmpty
+        case 3: return !selectedBereiche.isEmpty
+        default: return true
+        }
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Progress Indicator
                 stepIndicator
 
-                // Content
                 TabView(selection: $step) {
                     step1BetriebsName.tag(0)
-                    step2Produktgruppen.tag(1)
-                    step3Bereiche.tag(2)
-                    step4Startmodus.tag(3)
+                    step2Branche.tag(1)
+                    step3Produktgruppen.tag(2)
+                    step4Bereiche.tag(3)
+                    step5Startmodus.tag(4)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 .animation(.easeInOut, value: step)
 
-                // Navigation Buttons
                 bottomButtons
             }
             .navigationTitle("Betrieb einrichten")
@@ -87,8 +86,8 @@ struct BetriebSetupView: View {
     // MARK: - Step Indicator
 
     private var stepIndicator: some View {
-        HStack(spacing: 8) {
-            ForEach(0..<4, id: \.self) { i in
+        HStack(spacing: 6) {
+            ForEach(0..<totalSteps, id: \.self) { i in
                 Capsule()
                     .fill(i <= step
                         ? Color(red: 0.30, green: 0.69, blue: 0.31)
@@ -123,40 +122,52 @@ struct BetriebSetupView: View {
         }
     }
 
-    // MARK: - Step 2: Produktgruppen
+    // MARK: - Step 2: Branche (NEU)
 
-    private var step2Produktgruppen: some View {
+    private var step2Branche: some View {
         VStack(spacing: 16) {
-            Text("Was produziert ihr?")
+            Text("In welcher Branche bist du tätig?")
                 .font(.title2.bold())
                 .padding(.top, 24)
 
-            Text("Wähle alle zutreffenden Bereiche.")
+            Text("Produktgruppen und Bereiche passen sich an deine Auswahl an.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                ForEach($produktgruppen) { $gruppe in
+                ForEach(BranchenKatalog.alle) { branche in
                     Button {
-                        gruppe.selected.toggle()
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            if selectedBranche?.id != branche.id {
+                                selectedGruppen.removeAll()
+                                selectedBereiche.removeAll()
+                            }
+                            selectedBranche = branche
+                        }
                     } label: {
-                        VStack(spacing: 8) {
-                            Image(systemName: gruppe.icon)
-                                .font(.title2)
-                            Text(gruppe.name)
-                                .font(.subheadline)
+                        let isSelected = selectedBranche?.id == branche.id
+                        VStack(spacing: 10) {
+                            Image(systemName: branche.icon)
+                                .font(.title)
+                            Text(branche.name)
+                                .font(.subheadline.weight(.medium))
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
+                        .padding(.vertical, 18)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(gruppe.selected
+                                .fill(isSelected
                                     ? Color(red: 0.30, green: 0.69, blue: 0.31).opacity(0.15)
                                     : Color.gray.opacity(0.08))
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
-                                .stroke(gruppe.selected
+                                .stroke(isSelected
                                     ? Color(red: 0.30, green: 0.69, blue: 0.31)
                                     : Color.clear, lineWidth: 2)
                         )
@@ -170,9 +181,63 @@ struct BetriebSetupView: View {
         }
     }
 
-    // MARK: - Step 3: Bereiche
+    // MARK: - Step 3: Produktgruppen (dynamisch)
 
-    private var step3Bereiche: some View {
+    private var step3Produktgruppen: some View {
+        VStack(spacing: 16) {
+            Text("Was produziert ihr?")
+                .font(.title2.bold())
+                .padding(.top, 24)
+
+            if let branche = selectedBranche {
+                Text("Typisch für \(branche.name) – wähle alle zutreffenden.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                ForEach(produktgruppen) { gruppe in
+                    let isSelected = selectedGruppen.contains(gruppe.id)
+                    Button {
+                        if isSelected {
+                            selectedGruppen.remove(gruppe.id)
+                        } else {
+                            selectedGruppen.insert(gruppe.id)
+                        }
+                    } label: {
+                        VStack(spacing: 8) {
+                            Image(systemName: gruppe.icon)
+                                .font(.title2)
+                            Text(gruppe.name)
+                                .font(.subheadline)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(isSelected
+                                    ? Color(red: 0.30, green: 0.69, blue: 0.31).opacity(0.15)
+                                    : Color.gray.opacity(0.08))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(isSelected
+                                    ? Color(red: 0.30, green: 0.69, blue: 0.31)
+                                    : Color.clear, lineWidth: 2)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal)
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Step 4: Bereiche (dynamisch)
+
+    private var step4Bereiche: some View {
         VStack(spacing: 16) {
             Text("Welche Bereiche hat euer Betrieb?")
                 .font(.title2.bold())
@@ -185,25 +250,29 @@ struct BetriebSetupView: View {
                 .padding(.horizontal)
 
             List {
-                ForEach($bereiche) { $bereich in
+                ForEach(bereiche) { bereich in
+                    let isSelected = selectedBereiche.contains(bereich.id)
                     Button {
-                        bereich.selected.toggle()
+                        if isSelected {
+                            selectedBereiche.remove(bereich.id)
+                        } else {
+                            selectedBereiche.insert(bereich.id)
+                        }
                     } label: {
                         HStack {
                             Image(systemName: bereich.icon)
                                 .frame(width: 28)
-                                .foregroundStyle(bereich.selected
+                                .foregroundStyle(isSelected
                                     ? Color(red: 0.30, green: 0.69, blue: 0.31)
                                     : .secondary)
                             Text(bereich.name)
                             Spacer()
-                            if bereich.selected {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(Color(red: 0.30, green: 0.69, blue: 0.31))
-                            } else {
-                                Image(systemName: "circle")
-                                    .foregroundStyle(.secondary)
-                            }
+                            Image(systemName: isSelected
+                                ? "checkmark.circle.fill"
+                                : "circle")
+                                .foregroundStyle(isSelected
+                                    ? Color(red: 0.30, green: 0.69, blue: 0.31)
+                                    : .secondary)
                         }
                     }
                     .buttonStyle(.plain)
@@ -213,9 +282,9 @@ struct BetriebSetupView: View {
         }
     }
 
-    // MARK: - Step 4: Startmodus
+    // MARK: - Step 5: Startmodus
 
-    private var step4Startmodus: some View {
+    private var step5Startmodus: some View {
         VStack(spacing: 24) {
             Spacer()
 
@@ -229,7 +298,7 @@ struct BetriebSetupView: View {
             VStack(spacing: 12) {
                 startModusButton(
                     title: "Mit Beispielen",
-                    subtitle: "Reinigungspläne und Kontrollstationen werden für deine Bereiche angelegt.",
+                    subtitle: "Kontrollpläne werden für deine Bereiche angelegt.",
                     icon: "sparkles",
                     selected: startMitBeispielen
                 ) {
@@ -297,13 +366,13 @@ struct BetriebSetupView: View {
 
             Spacer()
 
-            if step < 3 {
+            if step < totalSteps - 1 {
                 Button("Weiter") {
                     withAnimation { step += 1 }
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Color(red: 0.30, green: 0.69, blue: 0.31))
-                .disabled(step == 0 && betriebsname.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(!canAdvance)
             } else {
                 Button("Fertig") {
                     saveAndDismiss()
@@ -324,21 +393,32 @@ struct BetriebSetupView: View {
             brain.set("^BETRIEB.NAME", name)
         }
 
-        for gruppe in produktgruppen where gruppe.selected {
-            brain.set("^BETRIEB.PRODUKTGRUPPE.\(gruppe.id)", "true")
+        // Branche
+        if let branche = selectedBranche {
+            brain.set("^BETRIEB.BRANCHE", branche.id)
+            brain.set("^BETRIEB.BRANCHE.NAME", branche.name)
         }
 
-        let selectedBereiche = bereiche.filter { $0.selected }
-        for bereich in selectedBereiche {
+        // Produktgruppen
+        for gruppeId in selectedGruppen {
+            brain.set("^BETRIEB.PRODUKTGRUPPE.\(gruppeId)", "true")
+        }
+
+        // Bereiche
+        let gewaehlte = bereiche.filter { selectedBereiche.contains($0.id) }
+        for bereich in gewaehlte {
             brain.set("^BETRIEB.BEREICH.\(bereich.id)", bereich.name)
         }
 
+        // Startmodus
+        brain.set("^BETRIEB.STARTMODUS", startMitBeispielen ? "beispiele" : "leer")
+
         if startMitBeispielen {
-            seedDefaults(bereiche: selectedBereiche)
+            seedDefaults(bereiche: gewaehlte)
         }
 
         brain.set("^BETRIEB.SETUP.COMPLETE", "true")
-        print("iMOPS-SETUP: Betrieb '\(name)' eingerichtet. \(selectedBereiche.count) Bereiche, Beispiele: \(startMitBeispielen)")
+        print("iMOPS-SETUP: Betrieb '\(name)' eingerichtet. Branche: \(selectedBranche?.name ?? "-"), \(selectedGruppen.count) Gruppen, \(gewaehlte.count) Bereiche, Beispiele: \(startMitBeispielen)")
         dismiss()
     }
 
@@ -349,7 +429,6 @@ struct BetriebSetupView: View {
         let pestStore = PestControlStore()
 
         for bereich in bereiche {
-            // Reinigungsplan für jeden Bereich
             let frequenz: String
             switch bereich.id {
             case "KUECHE", "SPUELKUECHE": frequenz = "daily"
@@ -358,7 +437,6 @@ struct BetriebSetupView: View {
             }
             cleanStore.addSchedule(bereich: bereich.id, frequenz: frequenz)
 
-            // Schädlingskontrolle für relevante Bereiche
             if ["KUECHE", "LAGER", "KUEHLRAUM", "LIEFERZONE"].contains(bereich.id) {
                 pestStore.addStation(nr: "K-\(bereich.id.prefix(3))", ort: bereich.name, typ: "Köderbox")
             }

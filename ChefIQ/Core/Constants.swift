@@ -2,7 +2,18 @@
 import Foundation
 
 struct Constants {
-    static let geminiAPIKey = "AIzaSyBt7coSQVygAzSEQOP3YipVqES_pnrBtGo"
+    /// Gemini API Key — wird aus Secrets.plist geladen (NICHT im Git!).
+    /// Erstelle Secrets.plist mit Key "GEMINI_API_KEY" im Projekt-Root.
+    static let geminiAPIKey: String = {
+        guard let path = Bundle.main.path(forResource: "Secrets", ofType: "plist"),
+              let dict = NSDictionary(contentsOfFile: path),
+              let key = dict["GEMINI_API_KEY"] as? String,
+              !key.isEmpty else {
+            print("iMOPS-WARNING: Secrets.plist nicht gefunden oder GEMINI_API_KEY leer.")
+            return ""
+        }
+        return key
+    }()
 
     // REPARATUR: Name geändert von 'medicalPrompt' zu 'medicalSystemPrompt'
     static let medicalSystemPrompt = """

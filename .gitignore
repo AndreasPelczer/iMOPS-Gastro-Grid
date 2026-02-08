@@ -1,0 +1,11 @@
+# Secrets (API Keys)
+Secrets.plist
+
+# Xcode
+*.xcuserstate
+*.xcuserdatad/
+DerivedData/
+build/
+
+# macOS
+.DS_Store

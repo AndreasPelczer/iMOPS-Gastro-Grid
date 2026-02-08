@@ -92,8 +92,11 @@ struct RootTabView: View {
 
     private var sidebarNavigation: some View {
         NavigationSplitView {
-            List(visibleSidebarItems, selection: $selectedItem) { item in
-                Label(item.rawValue, systemImage: item.icon)
+            List(selection: $selectedItem) {
+                ForEach(visibleSidebarItems) { item in
+                    Label(item.rawValue, systemImage: item.icon)
+                        .tag(item)
+                }
             }
             .navigationTitle("iMOPS")
             .listStyle(.sidebar)
@@ -187,12 +190,14 @@ struct RootTabView: View {
                 Label("RCA", systemImage: "pencil.and.scribble")
             }
 
+            #if !targetEnvironment(macCatalyst)
             NavigationStack {
                 VisionScanView()
             }
             .tabItem {
                 Label("Scan", systemImage: "viewfinder")
             }
+            #endif
 
             NavigationStack {
                 KnowledgeHomeView()

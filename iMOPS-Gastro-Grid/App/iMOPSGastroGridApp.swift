@@ -45,6 +45,9 @@ struct iMOPSGastroGridApp: App {
         KernelBridge.shared.syncAllActiveJobs(from: ctx)
     }
 
+    // Phase 9: Journal flushen wenn App in Background geht
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -59,6 +62,11 @@ struct iMOPSGastroGridApp: App {
             .environment(\.managedObjectContext, persistenceController.container.viewContext)
             .environmentObject(eventListVM)
             .environment(session)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background {
+                brain.flushJournal()
+            }
         }
     }
 }

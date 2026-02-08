@@ -10,14 +10,30 @@
 		1A6F48F12F3783590089846E /* GoogleGenerativeAI in Frameworks */ = {isa = PBXBuildFile; productRef = 1A6F48F02F3783590089846E /* GoogleGenerativeAI */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		CC00000B2F368A240000000B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BA0001012F368A2400000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BA0001202F368A2400000020;
+			remoteInfo = "iMOPS-Gastro-Grid";
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		BA0001042F368A2400000004 /* iMOPS-Gastro-Grid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "iMOPS-Gastro-Grid.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC0000012F368A2400000001 /* iMOPS-Gastro-GridTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "iMOPS-Gastro-GridTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		BA0001052F368A2400000005 /* iMOPS-Gastro-Grid */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "iMOPS-Gastro-Grid";
+			sourceTree = "<group>";
+		};
+		CC0000022F368A2400000002 /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -31,6 +47,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CC0000042F368A2400000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -38,6 +61,7 @@
 			isa = PBXGroup;
 			children = (
 				BA0001052F368A2400000005 /* iMOPS-Gastro-Grid */,
+				CC0000022F368A2400000002 /* Tests */,
 				BA0001032F368A2400000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,6 +70,7 @@
 			isa = PBXGroup;
 			children = (
 				BA0001042F368A2400000004 /* iMOPS-Gastro-Grid.app */,
+				CC0000012F368A2400000001 /* iMOPS-Gastro-GridTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,6 +101,27 @@
 			productReference = BA0001042F368A2400000004 /* iMOPS-Gastro-Grid.app */;
 			productType = "com.apple.product-type.application";
 		};
+		CC0000062F368A2400000006 /* iMOPS-Gastro-GridTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CC0000072F368A2400000007 /* Build configuration list for PBXNativeTarget "iMOPS-Gastro-GridTests" */;
+			buildPhases = (
+				CC0000032F368A2400000003 /* Sources */,
+				CC0000042F368A2400000004 /* Frameworks */,
+				CC0000052F368A2400000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CC00000A2F368A240000000A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CC0000022F368A2400000002 /* Tests */,
+			);
+			name = "iMOPS-Gastro-GridTests";
+			productName = "iMOPS-Gastro-GridTests";
+			productReference = CC0000012F368A2400000001 /* iMOPS-Gastro-GridTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -89,6 +135,10 @@
 					BA0001202F368A2400000020 = {
 						CreatedOnToolsVersion = 16.2;
 						LastSwiftMigration = 1620;
+					};
+					CC0000062F368A2400000006 = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = BA0001202F368A2400000020;
 					};
 				};
 			};
@@ -111,12 +161,20 @@
 			projectRoot = "";
 			targets = (
 				BA0001202F368A2400000020 /* iMOPS-Gastro-Grid */,
+				CC0000062F368A2400000006 /* iMOPS-Gastro-GridTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		BA0001122F368A2400000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC0000052F368A2400000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -133,7 +191,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CC0000032F368A2400000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CC00000A2F368A240000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BA0001202F368A2400000020 /* iMOPS-Gastro-Grid */;
+			targetProxy = CC00000B2F368A240000000B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		BA0001402F368A2400000040 /* Debug */ = {
@@ -320,6 +393,44 @@
 			};
 			name = Release;
 		};
+		CC0000082F368A2400000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = F75D7PGFTD;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.imops.iMOPS-Gastro-GridTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/iMOPS-Gastro-Grid.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/iMOPS-Gastro-Grid";
+			};
+			name = Debug;
+		};
+		CC0000092F368A2400000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = F75D7PGFTD;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.imops.iMOPS-Gastro-GridTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/iMOPS-Gastro-Grid.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/iMOPS-Gastro-Grid";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -337,6 +448,15 @@
 			buildConfigurations = (
 				BA0001422F368A2400000042 /* Debug */,
 				BA0001432F368A2400000043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CC0000072F368A2400000007 /* Build configuration list for PBXNativeTarget "iMOPS-Gastro-GridTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CC0000082F368A2400000008 /* Debug */,
+				CC0000092F368A2400000009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

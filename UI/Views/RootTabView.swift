@@ -16,9 +16,14 @@ struct RootTabView: View {
 
     var body: some View {
         TabView {
-            // TAB 1: Mission Control (Events)
+            // TAB 1: Mission Control (Events) + Quick Action FAB
             NavigationStack {
                 ContentView()
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if #available(iOS 17.0, *) {
+                    QuickActionFAB()
+                }
             }
             .tabItem {
                 Label("Zu erledigen", systemImage: "target")

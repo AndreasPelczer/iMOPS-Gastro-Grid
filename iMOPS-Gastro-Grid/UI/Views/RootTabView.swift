@@ -14,6 +14,7 @@ import SwiftUI
 
 // MARK: - Sidebar Navigation Items
 enum SidebarItem: String, CaseIterable, Identifiable {
+    case dashboard = "Dashboard"
     case mission = "Zu erledigen"
     case crew = "Mitarbeiter"
     case rca = "RCA"
@@ -26,6 +27,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .dashboard: return "square.grid.2x2"
         case .mission:  return "target"
         case .crew:     return "person.2.fill"
         case .rca:      return "pencil.and.scribble"
@@ -88,7 +90,7 @@ struct RootTabView: View {
 
     // MARK: - Sidebar (Mac / iPad Director+Dispatcher)
 
-    @State private var selectedItem: SidebarItem? = .mission
+    @State private var selectedItem: SidebarItem? = .dashboard
 
     private var sidebarNavigation: some View {
         NavigationSplitView {
@@ -117,6 +119,8 @@ struct RootTabView: View {
     private var visibleSidebarItems: [SidebarItem] {
         SidebarItem.allCases.filter { item in
             switch item {
+            case .dashboard:
+                return true  // Alle Rollen sehen Dashboard (rollenspezifisch)
             case .crew:
                 return session.role == .dispatcher || session.role == .director
             case .scan:
@@ -134,6 +138,10 @@ struct RootTabView: View {
     @ViewBuilder
     private func detailView(for item: SidebarItem) -> some View {
         switch item {
+        case .dashboard:
+            if #available(iOS 17.0, *) {
+                rollenDashboard
+            }
         case .mission:
             ContentView()
         case .crew:
@@ -162,6 +170,16 @@ struct RootTabView: View {
 
     private var tabNavigation: some View {
         TabView {
+            // Phase 7: Dashboard als erster Tab (rollenspezifisch)
+            NavigationStack {
+                if #available(iOS 17.0, *) {
+                    rollenDashboard
+                }
+            }
+            .tabItem {
+                Label("Dashboard", systemImage: "square.grid.2x2")
+            }
+
             NavigationStack {
                 ContentView()
             }
@@ -221,6 +239,45 @@ struct RootTabView: View {
             .tabItem {
                 Label("Settings", systemImage: "gearshape.fill")
             }
+        }
+    }
+
+    // MARK: - Phase 7: Rollenbasiertes Dashboard
+
+    @available(iOS 17.0, *)
+    @ViewBuilder
+    private var rollenDashboard: some View {
+        switch session.currentRolle {
+        case .dispatcher, .admin:
+            DispatcherDashboardView()
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        logoutButton
+                    }
+                }
+        case .schichtleiter:
+            // Schichtleiter sieht MA-Aufgaben + kann innerhalb Event umverteilen
+            MitarbeiterAufgabenView()
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        logoutButton
+                    }
+                }
+        case .mitarbeiter, .none:
+            MitarbeiterAufgabenView()
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        logoutButton
+                    }
+                }
+        }
+    }
+
+    private var logoutButton: some View {
+        Button {
+            session.logout()
+        } label: {
+            Label("Abmelden", systemImage: "rectangle.portrait.and.arrow.right")
         }
     }
 

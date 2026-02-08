@@ -2,13 +2,10 @@
 //  DispatcherDashboardView.swift
 //  iMOPS-Gastro-Grid
 //
-//  Phase 7.8: Dispatcher-Sicht — Das Lagebild
+//  Phase 8: Dispatcher-Sicht — Kernel-native
 //
-//  Zeigt:
-//  - Alle Events mit Status + Fortschritt
-//  - Team-Uebersicht (wer macht was)
-//  - Offene Blocker prominent
-//  - Ampel-Farben fuer Zeitdruck
+//  Alle Einsatz/Schritt/Zuordnung-Daten direkt aus TheBrain.
+//  Employee bleibt in CoreData (Login-Referenz).
 //
 //  "Dashboard = Lagebild, nicht Kontrollinstrument."
 //
@@ -22,26 +19,18 @@ struct DispatcherDashboardView: View {
     @Environment(AppSession.self) private var session
 
     @FetchRequest(
-        entity: Event.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Event.eventStartTime, ascending: true)],
-        predicate: NSPredicate(format: "eventStartTime >= %@ OR einsaetze.@count > 0",
-                               Calendar.current.startOfDay(for: Date()) as NSDate)
-    )
-    private var events: FetchedResults<Event>
-
-    @FetchRequest(
         entity: Employee.entity(),
         sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
         predicate: NSPredicate(format: "isActive == YES")
     )
     private var mitarbeiter: FetchedResults<Employee>
 
+    @State private var einsaetze: [KernelEinsatz] = []
+    @State private var blocker: [KernelZuordnung] = []
     @State private var showCreateEinsatz = false
-    @State private var selectedEvent: Event?
 
-    private var eskalation: EskalationsService {
-        EskalationsService(context: viewContext)
-    }
+    private let dispatcher = KernelDispatcherService()
+    private let eskalation = KernelEskalationsService()
 
     var body: some View {
         ScrollView {
@@ -64,10 +53,17 @@ struct DispatcherDashboardView: View {
             }
         }
         .sheet(isPresented: $showCreateEinsatz) {
-            if let event = selectedEvent {
-                EinsatzErstellenSheet(event: event)
+            KernelEinsatzErstellenSheet {
+                refresh()
             }
         }
+        .onAppear { refresh() }
+        .refreshable { refresh() }
+    }
+
+    private func refresh() {
+        einsaetze = dispatcher.alleEinsaetze()
+        blocker = dispatcher.offeneBlocker()
     }
 
     // MARK: - Header
@@ -82,18 +78,9 @@ struct DispatcherDashboardView: View {
                     .font(.title2.bold())
             }
             Spacer()
-            // Zusammenfassung
             HStack(spacing: 16) {
-                StatBadge(
-                    label: "Events",
-                    value: "\(alleEinsaetze.count)",
-                    color: .blue
-                )
-                StatBadge(
-                    label: "Blocker",
-                    value: "\(alleBlocker.count)",
-                    color: alleBlocker.isEmpty ? .green : .red
-                )
+                StatBadge(label: "Einsaetze", value: "\(einsaetze.count)", color: .blue)
+                StatBadge(label: "Blocker", value: "\(blocker.count)", color: blocker.isEmpty ? .green : .red)
             }
         }
     }
@@ -102,20 +89,21 @@ struct DispatcherDashboardView: View {
 
     @ViewBuilder
     private var blockerSection: some View {
-        if !alleBlocker.isEmpty {
+        if !blocker.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Label("BLOCKER", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption.bold())
                     .foregroundStyle(.red)
 
-                ForEach(alleBlocker, id: \.id) { zuordnung in
+                ForEach(blocker) { zuordnung in
+                    let schritt = KernelArbeitsschritt.load(id: zuordnung.schrittID)
                     HStack(spacing: 8) {
                         Image(systemName: zuordnung.blockiertGrund?.sfSymbol ?? "exclamationmark.circle")
                             .foregroundStyle(.red)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(zuordnung.schritt?.bezeichnung ?? "?")
+                            Text(schritt?.bezeichnung ?? "?")
                                 .font(.subheadline.bold())
-                            Text("\(zuordnung.employee?.name ?? "?") — \(zuordnung.blockiertGrund?.displayName ?? "Blockiert")")
+                            Text("\(zuordnung.employeeName) — \(zuordnung.blockiertGrund?.displayName ?? "Blockiert")")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -134,15 +122,15 @@ struct DispatcherDashboardView: View {
         }
     }
 
-    // MARK: - Events
+    // MARK: - Einsaetze
 
     private var eventsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("EVENTS")
+            Text("EINSAETZE")
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
 
-            if alleEinsaetze.isEmpty {
+            if einsaetze.isEmpty {
                 HStack {
                     Spacer()
                     VStack(spacing: 8) {
@@ -157,11 +145,8 @@ struct DispatcherDashboardView: View {
                 }
                 .padding(.vertical, 20)
             } else {
-                ForEach(alleEinsaetze, id: \.id) { einsatz in
-                    EinsatzKarteView(
-                        einsatz: einsatz,
-                        eskalation: eskalation
-                    )
+                ForEach(einsaetze) { einsatz in
+                    KernelEinsatzKarteView(einsatz: einsatz, eskalation: eskalation)
                 }
             }
         }
@@ -176,12 +161,12 @@ struct DispatcherDashboardView: View {
                 .foregroundStyle(.secondary)
 
             ForEach(mitarbeiter) { ma in
-                let zuordnungen = zuordnungenFuer(ma)
-                let erledigte = zuordnungen.filter { $0.zuordnungStatus == .erledigt || $0.zuordnungStatus == .abgenommen }.count
+                let empID = ma.id?.uuidString ?? ""
+                let zuordnungen = dispatcher.zuordnungen(fuerEmployeeID: empID)
+                let erledigte = zuordnungen.filter { $0.status == .erledigt || $0.status == .abgenommen }.count
                 let gesamt = zuordnungen.count
 
                 HStack(spacing: 12) {
-                    // Initialen-Kreis
                     ZStack {
                         Circle()
                             .fill(teamFarbe(ma).opacity(0.15))
@@ -207,9 +192,8 @@ struct DispatcherDashboardView: View {
 
                     Spacer()
 
-                    // Mini-Fortschritts-Indikator
                     if gesamt > 0 {
-                        let hatBlocker = zuordnungen.contains { $0.zuordnungStatus == .blockiert }
+                        let hatBlocker = zuordnungen.contains { $0.status == .blockiert }
                         Image(systemName: hatBlocker ? "exclamationmark.circle.fill" :
                                 erledigte == gesamt ? "checkmark.circle.fill" : "play.circle.fill")
                             .foregroundStyle(hatBlocker ? .red : erledigte == gesamt ? .green : .yellow)
@@ -220,22 +204,6 @@ struct DispatcherDashboardView: View {
     }
 
     // MARK: - Helpers
-
-    private var alleEinsaetze: [Einsatz] {
-        events.flatMap { event in
-            (event.einsaetze as? Set<Einsatz>)?.sorted { ($0.start ?? .distantFuture) < ($1.start ?? .distantFuture) } ?? []
-        }
-    }
-
-    private var alleBlocker: [Zuordnung] {
-        let service = DispatcherService(context: viewContext)
-        return service.offeneBlocker()
-    }
-
-    private func zuordnungenFuer(_ employee: Employee) -> [Zuordnung] {
-        let service = DispatcherService(context: viewContext)
-        return service.zuordnungen(fuer: employee)
-    }
 
     private func initialen(_ emp: Employee) -> String {
         guard let name = emp.name else { return "?" }
@@ -256,33 +224,28 @@ struct DispatcherDashboardView: View {
     }
 }
 
-// MARK: - EinsatzKarteView
+// MARK: - KernelEinsatzKarteView
 
 @available(iOS 17.0, *)
-struct EinsatzKarteView: View {
-    let einsatz: Einsatz
-    let eskalation: EskalationsService
+struct KernelEinsatzKarteView: View {
+    let einsatz: KernelEinsatz
+    let eskalation: KernelEskalationsService
 
     private var verantwortlicherName: String {
-        // Aus TheBrain holen weil wir nur die UUID haben
-        guard let vID = einsatz.verantwortlicherID?.uuidString else { return "—" }
+        guard let vID = einsatz.verantwortlicherID else { return "—" }
         let name: String? = TheBrain.shared.get("^USER.\(vID).name")
         return name ?? "?"
     }
 
-    private var erledigte: Int {
-        einsatz.schritteArray.filter {
-            $0.schrittStatus == .erledigt || $0.schrittStatus == .abgenommen
-        }.count
-    }
+    private var schritte: [KernelArbeitsschritt] { einsatz.schritte }
 
-    private var gesamt: Int {
-        einsatz.schritteArray.count
+    private var erledigte: Int {
+        schritte.filter { $0.status == .erledigt || $0.status == .abgenommen }.count
     }
 
     private var fortschritt: Double {
-        guard gesamt > 0 else { return 0 }
-        return Double(erledigte) / Double(gesamt)
+        guard !schritte.isEmpty else { return 0 }
+        return Double(erledigte) / Double(schritte.count)
     }
 
     private var ampel: ZeitAmpel {
@@ -291,17 +254,15 @@ struct EinsatzKarteView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Kopfzeile: Status + Name + Verantwortlicher
             HStack {
                 Image(systemName: einsatz.status.sfSymbol)
                     .foregroundStyle(einsatz.status.color)
-                Text(einsatz.name ?? "?")
+                Text(einsatz.name)
                     .font(.subheadline.bold())
                 Text("(\(verantwortlicherName))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                // Zeitampel
                 if ampel != .gruen {
                     Image(systemName: ampel.sfSymbol)
                         .foregroundStyle(ampel == .rot ? .red : .yellow)
@@ -309,11 +270,9 @@ struct EinsatzKarteView: View {
                 }
             }
 
-            // Fortschrittsbalken
             ProgressView(value: fortschritt)
                 .tint(einsatz.status.color)
 
-            // Fusszeile
             HStack {
                 Text("\(Int(fortschritt * 100))%")
                     .font(.caption2)
@@ -328,7 +287,7 @@ struct EinsatzKarteView: View {
 
                 Spacer()
 
-                let blockerCount = einsatz.schritteArray.filter { $0.schrittStatus == .blockiert }.count
+                let blockerCount = schritte.filter { $0.status == .blockiert }.count
                 if blockerCount > 0 {
                     Label("\(blockerCount) Blocker", systemImage: "exclamationmark.circle.fill")
                         .font(.caption2)
@@ -362,11 +321,12 @@ private struct StatBadge: View {
     }
 }
 
-// MARK: - EinsatzErstellenSheet
+// MARK: - KernelEinsatzErstellenSheet
 
 @available(iOS 17.0, *)
-struct EinsatzErstellenSheet: View {
-    let event: Event
+struct KernelEinsatzErstellenSheet: View {
+    let onCreated: () -> Void
+
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSession.self) private var session
@@ -382,7 +342,7 @@ struct EinsatzErstellenSheet: View {
     @State private var bereich: String = ""
     @State private var start: Date = Date()
     @State private var ende: Date = Date().addingTimeInterval(4 * 3600)
-    @State private var verantwortlicher: Employee?
+    @State private var verantwortlicherID: String?
 
     var body: some View {
         NavigationStack {
@@ -400,13 +360,13 @@ struct EinsatzErstellenSheet: View {
                 Section("Verantwortlicher") {
                     ForEach(mitarbeiter) { ma in
                         Button {
-                            verantwortlicher = ma
+                            verantwortlicherID = ma.id?.uuidString
                         } label: {
                             HStack {
                                 Text(ma.name ?? "?")
                                     .foregroundStyle(.primary)
                                 Spacer()
-                                if verantwortlicher?.id == ma.id {
+                                if verantwortlicherID == ma.id?.uuidString {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(.accent)
                                 }
@@ -431,21 +391,19 @@ struct EinsatzErstellenSheet: View {
     }
 
     private func erstellen() {
-        let dispatcher = DispatcherService(context: viewContext)
+        let service = KernelDispatcherService()
         let userId = session.currentUserID?.uuidString ?? "SYSTEM"
 
-        let einsatz = dispatcher.einsatzErstellen(
-            event: event,
+        service.einsatzErstellen(
             name: name.trimmingCharacters(in: .whitespaces),
             bereich: bereich.isEmpty ? nil : bereich,
             start: start,
             ende: ende,
-            verantwortlicher: verantwortlicher,
+            verantwortlicherID: verantwortlicherID,
             dispatcherUserId: userId
         )
 
-        _ = einsatz // suppress unused warning
-        try? dispatcher.speichern()
+        onCreated()
         dismiss()
     }
 }

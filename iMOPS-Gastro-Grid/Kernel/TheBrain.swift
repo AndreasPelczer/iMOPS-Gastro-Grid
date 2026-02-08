@@ -386,6 +386,57 @@ final class TheBrain {
         }
     }
 
+    // MARK: - Phase 8: Query-API (Ersatz fuer CoreData FetchRequest)
+
+    /// Findet alle eindeutigen Entity-IDs unter einem Namespace.
+    /// z.B. entityIDs("^EINSATZ") → ["uuid1", "uuid2", ...]
+    /// Extrahiert die ID als zweites Pfad-Segment: ^NAMESPACE.{ID}.field
+    func entityIDs(_ namespace: String) -> [String] {
+        kernelQueue.sync {
+            var ids = Set<String>()
+            let prefix = namespace.hasSuffix(".") ? namespace : namespace + "."
+            for key in storage.keys where key.hasPrefix(prefix) {
+                let rest = String(key.dropFirst(prefix.count))
+                if let dotIndex = rest.firstIndex(of: ".") {
+                    ids.insert(String(rest[rest.startIndex..<dotIndex]))
+                }
+            }
+            return ids.sorted()
+        }
+    }
+
+    /// Liest alle Felder einer Entity als Dictionary.
+    /// z.B. entityFields("^EINSATZ", id: "uuid1") → ["name": "Mise en Place", "status": "geplant", ...]
+    func entityFields(_ namespace: String, id: String) -> [String: Any] {
+        let prefix = "\(namespace).\(id)."
+        return kernelQueue.sync {
+            var fields: [String: Any] = [:]
+            for (key, value) in storage where key.hasPrefix(prefix) {
+                let field = String(key.dropFirst(prefix.count))
+                fields[field] = value
+            }
+            return fields
+        }
+    }
+
+    /// Sucht Entities deren Feld einen bestimmten Wert hat.
+    /// z.B. findWhere("^EINSATZ", field: "status", equals: "laeuft") → ["uuid1", "uuid3"]
+    func findWhere(_ namespace: String, field: String, equals value: String) -> [String] {
+        let ids = entityIDs(namespace)
+        return ids.filter { id in
+            let key = "\(namespace).\(id).\(field)"
+            if let stored: String = kernelQueue.sync(execute: { storage[key] as? String }) {
+                return stored == value
+            }
+            return false
+        }
+    }
+
+    /// Zaehlt Entities unter einem Namespace.
+    func entityCount(_ namespace: String) -> Int {
+        entityIDs(namespace).count
+    }
+
     // MARK: - Export
 
     /// Exportiert den gesamten Archiv-Bereich als Text.

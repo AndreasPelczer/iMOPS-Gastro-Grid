@@ -2,9 +2,9 @@
 //  VerantwortungsUebergabeView.swift
 //  iMOPS-Gastro-Grid
 //
-//  Phase 7.5: Verantwortungsuebergabe
+//  Phase 8: Verantwortungsuebergabe — Kernel-native
 //
-//  Ein Event hat IMMER genau einen Verantwortlichen.
+//  Ein Einsatz hat IMMER genau einen Verantwortlichen.
 //  Uebergabe = explizite Aktion mit Stand-Uebersicht + Notiz + Audit-Trail.
 //
 
@@ -13,45 +13,46 @@ import CoreData
 
 @available(iOS 17.0, *)
 struct VerantwortungsUebergabeView: View {
-    let einsatz: Einsatz
-    let vonEmployee: Employee
+    let einsatzID: String
+    let vonEmployeeID: String
     let onComplete: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSession.self) private var session
 
-    @FetchRequest private var verfuegbareMitarbeiter: FetchedResults<Employee>
+    @FetchRequest(
+        entity: Employee.entity(),
+        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
+        predicate: NSPredicate(format: "isActive == YES")
+    )
+    private var alleMitarbeiter: FetchedResults<Employee>
 
     @State private var ausgewaehlt: Employee?
     @State private var notiz: String = ""
 
-    init(einsatz: Einsatz, vonEmployee: Employee, onComplete: @escaping () -> Void) {
-        self.einsatz = einsatz
-        self.vonEmployee = vonEmployee
-        self.onComplete = onComplete
-
-        _verfuegbareMitarbeiter = FetchRequest(
-            entity: Employee.entity(),
-            sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-            predicate: NSPredicate(format: "isActive == YES AND id != %@", vonEmployee.id! as CVarArg)
-        )
-    }
-
     // MARK: - Computed
 
-    private var erledigteSchritte: Int {
-        einsatz.schritteArray.filter {
-            $0.schrittStatus == .erledigt || $0.schrittStatus == .abgenommen
-        }.count
+    private var einsatz: KernelEinsatz? { KernelEinsatz.load(id: einsatzID) }
+
+    private var verfuegbare: [Employee] {
+        alleMitarbeiter.filter { $0.id?.uuidString != vonEmployeeID }
     }
 
-    private var gesamtSchritte: Int {
-        einsatz.schritteArray.count
+    private var vonName: String {
+        TheBrain.shared.get("^USER.\(vonEmployeeID).name") ?? "?"
     }
+
+    private var schritte: [KernelArbeitsschritt] { einsatz?.schritte ?? [] }
+
+    private var erledigteSchritte: Int {
+        schritte.filter { $0.status == .erledigt || $0.status == .abgenommen }.count
+    }
+
+    private var gesamtSchritte: Int { schritte.count }
 
     private var offeneBlocker: Int {
-        einsatz.schritteArray.filter { $0.schrittStatus == .blockiert }.count
+        schritte.filter { $0.status == .blockiert }.count
     }
 
     // MARK: - Body
@@ -82,8 +83,8 @@ struct VerantwortungsUebergabeView: View {
 
     private var standSection: some View {
         Section {
-            LabeledContent("Einsatz", value: einsatz.name ?? "?")
-            LabeledContent("Von", value: vonEmployee.name ?? "?")
+            LabeledContent("Einsatz", value: einsatz?.name ?? "?")
+            LabeledContent("Von", value: vonName)
             LabeledContent("Stand") {
                 Text("\(erledigteSchritte)/\(gesamtSchritte) Schritte erledigt")
             }
@@ -100,11 +101,11 @@ struct VerantwortungsUebergabeView: View {
 
     private var zielSection: some View {
         Section {
-            if verfuegbareMitarbeiter.isEmpty {
+            if verfuegbare.isEmpty {
                 Text("Keine weiteren Mitarbeiter verfuegbar")
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(verfuegbareMitarbeiter) { emp in
+                ForEach(verfuegbare) { emp in
                     Button {
                         ausgewaehlt = emp
                     } label: {
@@ -142,41 +143,37 @@ struct VerantwortungsUebergabeView: View {
     // MARK: - Uebergabe
 
     private func uebergeben() {
-        guard let ziel = ausgewaehlt else { return }
+        guard let ziel = ausgewaehlt, let zielID = ziel.id?.uuidString else { return }
         let userId = session.currentUserID?.uuidString ?? "?"
         let brain = TheBrain.shared
 
-        // Verantwortlichen aendern
-        let dispatcher = DispatcherService(context: viewContext)
+        let dispatcher = KernelDispatcherService()
         dispatcher.verantwortlichenSetzen(
-            einsatz: einsatz,
-            employee: ziel,
+            einsatzID: einsatzID,
+            employeeID: zielID,
             dispatcherUserId: userId
         )
 
         // Audit-Trail: Uebergabe mit Kontext
         let timestamp = ISO8601DateFormatter().string(from: Date())
-        let uid = einsatz.id?.uuidString ?? "?"
 
-        brain.set("^EINSATZ.\(uid).verantwortung.\(timestamp).von", vonEmployee.id?.uuidString ?? "?")
-        brain.set("^EINSATZ.\(uid).verantwortung.\(timestamp).an", ziel.id?.uuidString ?? "?")
-        brain.set("^EINSATZ.\(uid).verantwortung.\(timestamp).offeneSchritte", gesamtSchritte - erledigteSchritte)
-        brain.set("^EINSATZ.\(uid).verantwortung.\(timestamp).blocker", offeneBlocker)
+        brain.set("^EINSATZ.\(einsatzID).verantwortung.\(timestamp).von", vonEmployeeID)
+        brain.set("^EINSATZ.\(einsatzID).verantwortung.\(timestamp).an", zielID)
+        brain.set("^EINSATZ.\(einsatzID).verantwortung.\(timestamp).offeneSchritte", gesamtSchritte - erledigteSchritte)
+        brain.set("^EINSATZ.\(einsatzID).verantwortung.\(timestamp).blocker", offeneBlocker)
         if !notiz.isEmpty {
-            brain.set("^EINSATZ.\(uid).verantwortung.\(timestamp).notiz", notiz)
+            brain.set("^EINSATZ.\(einsatzID).verantwortung.\(timestamp).notiz", notiz)
         }
 
         brain.auditTrail?.log(
             action: "VERANTWORTUNG_UEBERGEBEN",
             userId: userId,
-            details: "Einsatz: \(einsatz.name ?? "?"), Von: \(vonEmployee.name ?? "?") → An: \(ziel.name ?? "?"), Stand: \(erledigteSchritte)/\(gesamtSchritte), Blocker: \(offeneBlocker)\(notiz.isEmpty ? "" : ", Notiz: \(notiz)")",
+            details: "Einsatz: \(einsatz?.name ?? "?"), Von: \(vonName) → An: \(ziel.name ?? "?"), Stand: \(erledigteSchritte)/\(gesamtSchritte), Blocker: \(offeneBlocker)\(notiz.isEmpty ? "" : ", Notiz: \(notiz)")",
             actorType: "user",
             objectType: "Einsatz",
-            objectId: einsatz.id?.uuidString,
+            objectId: einsatzID,
             result: "OK"
         )
-
-        try? dispatcher.speichern()
 
         dismiss()
         onComplete()

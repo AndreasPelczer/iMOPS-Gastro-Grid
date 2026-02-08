@@ -2,7 +2,7 @@
 //  VerantwortlicherDashboardView.swift
 //  iMOPS-Gastro-Grid
 //
-//  Phase 7.8: Verantwortlicher-Sicht
+//  Phase 8: Verantwortlicher-Sicht — Kernel-native
 //
 //  Zeigt:
 //  - "Du bist verantwortlich" fuer Einsatz X
@@ -17,24 +17,20 @@ import CoreData
 
 @available(iOS 17.0, *)
 struct VerantwortlicherDashboardView: View {
-    let einsatz: Einsatz
+    let einsatzID: String
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(AppSession.self) private var session
 
+    @State private var einsatz: KernelEinsatz?
+    @State private var schritte: [KernelArbeitsschritt] = []
     @State private var showUebergabe = false
     @State private var showSchrittErstellen = false
 
-    private var eskalation: EskalationsService {
-        EskalationsService(context: viewContext)
-    }
-
-    private var schritte: [Arbeitsschritt] {
-        einsatz.schritteArray
-    }
+    private let eskalation = KernelEskalationsService()
 
     private var erledigte: Int {
-        schritte.filter { $0.schrittStatus == .erledigt || $0.schrittStatus == .abgenommen }.count
+        schritte.filter { $0.status == .erledigt || $0.status == .abgenommen }.count
     }
 
     private var fortschritt: Double {
@@ -44,49 +40,60 @@ struct VerantwortlicherDashboardView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
-                statusHeader
-                schritteList
-                aktionenSection
+            if let einsatz = einsatz {
+                VStack(spacing: 16) {
+                    statusHeader(einsatz)
+                    schritteList
+                    aktionenSection
+                }
+                .padding()
+            } else {
+                Text("Einsatz nicht gefunden")
+                    .foregroundStyle(.secondary)
+                    .padding()
             }
-            .padding()
         }
-        .navigationTitle(einsatz.name ?? "Einsatz")
+        .navigationTitle(einsatz?.name ?? "Einsatz")
+        .onAppear { refresh() }
+        .refreshable { refresh() }
         .sheet(isPresented: $showUebergabe) {
-            if let currentUser = currentEmployee {
-                VerantwortungsUebergabeView(
-                    einsatz: einsatz,
-                    vonEmployee: currentUser,
-                    onComplete: {}
-                )
-            }
+            VerantwortungsUebergabeView(
+                einsatzID: einsatzID,
+                vonEmployeeID: session.currentUserID?.uuidString ?? "",
+                onComplete: { refresh() }
+            )
         }
         .sheet(isPresented: $showSchrittErstellen) {
-            SchrittErstellenSheet(einsatz: einsatz)
+            KernelSchrittErstellenSheet(einsatzID: einsatzID) {
+                refresh()
+            }
         }
+    }
+
+    private func refresh() {
+        einsatz = KernelEinsatz.load(id: einsatzID)
+        schritte = einsatz?.schritte ?? []
     }
 
     // MARK: - Status Header
 
-    private var statusHeader: some View {
+    private func statusHeader(_ einsatz: KernelEinsatz) -> some View {
         VStack(spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(einsatz.name ?? "?")
+                    Text(einsatz.name)
                         .font(.title2.bold())
                     Text("Du bist verantwortlich")
                         .font(.subheadline)
                         .foregroundStyle(.accent)
                 }
                 Spacer()
-                // Ampel
                 let ampel = eskalation.zeitAmpel(einsatz: einsatz)
                 Image(systemName: ampel.sfSymbol)
                     .font(.title2)
                     .foregroundStyle(ampelFarbe(ampel))
             }
 
-            // Fortschrittsbalken
             VStack(spacing: 4) {
                 ProgressView(value: fortschritt)
                     .tint(einsatz.status.color)
@@ -114,7 +121,7 @@ struct VerantwortlicherDashboardView: View {
     private var schritteList: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(schritte) { schritt in
-                SchrittZeileView(schritt: schritt)
+                KernelSchrittZeileView(schritt: schritt)
             }
 
             if schritte.isEmpty {
@@ -157,16 +164,6 @@ struct VerantwortlicherDashboardView: View {
         }
     }
 
-    // MARK: - Helpers
-
-    private var currentEmployee: Employee? {
-        guard let userId = session.currentUserID else { return nil }
-        let request: NSFetchRequest<Employee> = Employee.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", userId as CVarArg)
-        request.fetchLimit = 1
-        return try? viewContext.fetch(request).first
-    }
-
     private func ampelFarbe(_ ampel: ZeitAmpel) -> Color {
         switch ampel {
         case .gruen: return .green
@@ -176,31 +173,27 @@ struct VerantwortlicherDashboardView: View {
     }
 }
 
-// MARK: - SchrittZeileView
+// MARK: - KernelSchrittZeileView
 
 @available(iOS 17.0, *)
-struct SchrittZeileView: View {
-    let schritt: Arbeitsschritt
+struct KernelSchrittZeileView: View {
+    let schritt: KernelArbeitsschritt
 
-    private var zugewiesene: [Zuordnung] {
-        schritt.zuordnungenArray
-    }
+    private var zugewiesene: [KernelZuordnung] { schritt.zuordnungen }
 
     private var maNames: String {
-        let names = zugewiesene.compactMap { $0.employee?.name }
+        let names = zugewiesene.map { $0.employeeName }
         return names.isEmpty ? "—" : names.joined(separator: ", ")
     }
 
     var body: some View {
         HStack(spacing: 10) {
-            // Status-Icon
-            Image(systemName: schritt.schrittStatus.sfSymbol)
-                .foregroundStyle(schritt.schrittStatus.color)
+            Image(systemName: schritt.status.sfSymbol)
+                .foregroundStyle(schritt.status.color)
                 .font(.title3)
 
-            // Bezeichnung + MAs
             VStack(alignment: .leading, spacing: 2) {
-                Text(schritt.bezeichnung ?? "?")
+                Text(schritt.bezeichnung)
                     .font(.subheadline.bold())
                 Text(maNames)
                     .font(.caption)
@@ -209,10 +202,9 @@ struct SchrittZeileView: View {
 
             Spacer()
 
-            // Status-Text
             Text(statusText)
                 .font(.caption)
-                .foregroundStyle(schritt.schrittStatus.color)
+                .foregroundStyle(schritt.status.color)
         }
         .padding(10)
         .background(hintergrund)
@@ -220,7 +212,7 @@ struct SchrittZeileView: View {
     }
 
     private var statusText: String {
-        switch schritt.schrittStatus {
+        switch schritt.status {
         case .offen: return "wartet"
         case .angenommen: return "angenommen"
         case .inArbeit: return "laeuft"
@@ -231,7 +223,7 @@ struct SchrittZeileView: View {
     }
 
     private var hintergrund: Color {
-        switch schritt.schrittStatus {
+        switch schritt.status {
         case .blockiert: return Color.red.opacity(0.08)
         case .erledigt, .abgenommen: return Color.green.opacity(0.05)
         default: return Color(.secondarySystemGroupedBackground)
@@ -239,11 +231,12 @@ struct SchrittZeileView: View {
     }
 }
 
-// MARK: - SchrittErstellenSheet
+// MARK: - KernelSchrittErstellenSheet
 
 @available(iOS 17.0, *)
-struct SchrittErstellenSheet: View {
-    let einsatz: Einsatz
+struct KernelSchrittErstellenSheet: View {
+    let einsatzID: String
+    let onCreated: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
@@ -260,7 +253,7 @@ struct SchrittErstellenSheet: View {
     @State private var anweisung: String = ""
     @State private var zeitvorgabe: String = ""
     @State private var level: AnweisungsLevel = .profi
-    @State private var zugewieseneMA: Set<UUID> = []
+    @State private var zugewieseneMA: Set<String> = []
 
     var body: some View {
         NavigationStack {
@@ -293,14 +286,19 @@ struct SchrittErstellenSheet: View {
 
                 Section("Mitarbeiter zuweisen") {
                     ForEach(mitarbeiter) { ma in
+                        let empID = ma.id?.uuidString ?? ""
                         Button {
-                            toggleMA(ma)
+                            if zugewieseneMA.contains(empID) {
+                                zugewieseneMA.remove(empID)
+                            } else {
+                                zugewieseneMA.insert(empID)
+                            }
                         } label: {
                             HStack {
                                 Text(ma.name ?? "?")
                                     .foregroundStyle(.primary)
                                 Spacer()
-                                if let id = ma.id, zugewieseneMA.contains(id) {
+                                if zugewieseneMA.contains(empID) {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(.accent)
                                 }
@@ -324,21 +322,12 @@ struct SchrittErstellenSheet: View {
         }
     }
 
-    private func toggleMA(_ ma: Employee) {
-        guard let id = ma.id else { return }
-        if zugewieseneMA.contains(id) {
-            zugewieseneMA.remove(id)
-        } else {
-            zugewieseneMA.insert(id)
-        }
-    }
-
     private func erstellen() {
-        let dispatcher = DispatcherService(context: viewContext)
+        let service = KernelDispatcherService()
         let userId = session.currentUserID?.uuidString ?? "SYSTEM"
 
-        let schritt = dispatcher.schrittErstellen(
-            einsatz: einsatz,
+        let schritt = service.schrittErstellen(
+            einsatzID: einsatzID,
             bezeichnung: bezeichnung.trimmingCharacters(in: .whitespaces),
             anweisung: anweisung.isEmpty ? nil : anweisung,
             zeitvorgabe: Int(zeitvorgabe) ?? 0,
@@ -346,20 +335,15 @@ struct SchrittErstellenSheet: View {
             dispatcherUserId: userId
         )
 
-        // MAs zuweisen
-        let alleMAs = mitarbeiter.filter { ma in
-            guard let id = ma.id else { return false }
-            return zugewieseneMA.contains(id)
-        }
-        for ma in alleMAs {
-            dispatcher.mitarbeiterZuweisen(
-                schritt: schritt,
-                employee: ma,
+        for empID in zugewieseneMA {
+            service.mitarbeiterZuweisen(
+                schrittID: schritt.id,
+                employeeID: empID,
                 dispatcherUserId: userId
             )
         }
 
-        try? dispatcher.speichern()
+        onCreated()
         dismiss()
     }
 }

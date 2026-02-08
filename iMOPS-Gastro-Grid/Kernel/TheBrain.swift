@@ -152,6 +152,76 @@ final class TheBrain {
         return true
     }
 
+    // MARK: - Phase 9: Sync Operations (fuer kritische Daten)
+
+    /// Synchroner Set — wartet bis das Event im Journal persistiert ist.
+    /// Fuer kritische Operationen: Statuswechsel, Verantwortungsuebergabe, Blocker.
+    /// Gibt true zurueck wenn die Persistierung erfolgreich war.
+    @discardableResult
+    func setSync(_ path: String, _ value: Any) -> Bool {
+        switch KernelValidator.validatePath(path) {
+        case .failure: return false
+        case .success: break
+        }
+
+        let userId: String = kernelQueue.sync {
+            let uid = storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
+            storage[path] = value
+            refreshMeierScore()
+            return uid
+        }
+
+        let journalOk = journal?.appendSync(type: .set, path: path, value: ValueCoder.encode(value), userId: userId) ?? false
+        auditTrail?.log(action: "SET_SYNC", key: path, userId: userId, result: journalOk ? "OK" : "JOURNAL_FAIL")
+        return journalOk
+    }
+
+    /// Flusht alle pending Journal-Writes.
+    /// Aufruf z.B. wenn App in den Background geht.
+    func flushJournal() {
+        journal?.flush()
+    }
+
+    /// Boot-Validierung: prueft Journal-Integritaet nach Rebuild.
+    func validateBootState() {
+        guard let journal = journal else {
+            print("iMOPS-BOOT: WARNUNG — Kein Journal konfiguriert!")
+            return
+        }
+
+        let health = journal.persistenceHealthCheck()
+        let keyCount = kernelQueue.sync { storage.count }
+
+        print("iMOPS-BOOT: Journal: \(health.count) Events, \(health.gaps) Luecken, letzte Seq: \(health.lastSequence)")
+        print("iMOPS-BOOT: RAM: \(keyCount) Keys nach Rebuild")
+
+        if health.gaps > 0 {
+            print("iMOPS-BOOT: WARNUNG — \(health.gaps) Sequence-Luecken im Journal (moeglicherweise Crash-Verluste)")
+            auditTrail?.log(
+                action: "BOOT_VALIDATION",
+                userId: "SYSTEM",
+                details: "Journal hat \(health.gaps) Sequence-Luecken. \(health.count) Events, \(keyCount) RAM-Keys.",
+                actorType: "system",
+                objectType: "Journal",
+                result: "WARNING"
+            )
+        } else {
+            print("iMOPS-BOOT: Journal-Integritaet OK")
+            auditTrail?.log(
+                action: "BOOT_VALIDATION",
+                userId: "SYSTEM",
+                details: "Journal OK. \(health.count) Events → \(keyCount) RAM-Keys.",
+                actorType: "system",
+                objectType: "Journal",
+                result: "OK"
+            )
+        }
+
+        if journal.failedSaveCount > 0 {
+            print("iMOPS-BOOT: WARNUNG — \(journal.failedSaveCount) fehlgeschlagene Journal-Saves in dieser Session")
+        }
+    }
+
     // MARK: - Core Commands (SET / GET / KILL)
 
     /// Der S-Befehl (Set)
@@ -342,12 +412,46 @@ final class TheBrain {
             }
         }()
 
-        // 3) Alle Events der Reihe nach anwenden (ohne doppeltes Audit)
-        for ev in filtered {
+        // Phase 9: Nach Sequence sortieren + Integritaet pruefen
+        let sorted = filtered.sorted { $0.sequenceNumber < $1.sequenceNumber }
+        var gaps = 0
+        var skippedDuplicates = 0
+        var replayErrors = 0
+        var lastSeq = -1
+        var seenSequences = Set<Int>()
+
+        // 3) Events der Reihe nach anwenden mit Validierung
+        for ev in sorted {
+            // Duplikat-Erkennung
+            if seenSequences.contains(ev.sequenceNumber) {
+                skippedDuplicates += 1
+                continue
+            }
+            seenSequences.insert(ev.sequenceNumber)
+
+            // Luecken-Erkennung
+            if lastSeq >= 0 && ev.sequenceNumber != lastSeq + 1 {
+                gaps += 1
+            }
+            lastSeq = ev.sequenceNumber
+
+            // Replay mit Fehlerbehandlung
+            let preCount = kernelQueue.sync { storage.count }
             applyEventForReplay(ev)
+            let postCount = kernelQueue.sync { storage.count }
+
+            // Bei .set muss sich der Storage veraendert oder gleich bleiben (Overwrite)
+            if ev.eventType == .set && postCount < preCount {
+                replayErrors += 1
+                print("iMOPS-REBUILD: Unerwarteter Storage-Verlust bei Event #\(ev.sequenceNumber)")
+            }
         }
 
-        print("iMOPS-KERNEL: Rebuild abgeschlossen. \(filtered.count) Events angewendet.")
+        let keyCount = kernelQueue.sync { storage.count }
+        print("iMOPS-KERNEL: Rebuild abgeschlossen. \(sorted.count) Events → \(keyCount) Keys.")
+        if gaps > 0 { print("iMOPS-KERNEL: WARNUNG — \(gaps) Sequence-Luecken erkannt.") }
+        if skippedDuplicates > 0 { print("iMOPS-KERNEL: \(skippedDuplicates) Duplikate uebersprungen.") }
+        if replayErrors > 0 { print("iMOPS-KERNEL: \(replayErrors) Replay-Fehler.") }
     }
 
     // MARK: - Time-Travel (aus iMOPS-Haccp)

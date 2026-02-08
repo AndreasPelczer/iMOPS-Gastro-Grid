@@ -35,10 +35,13 @@ struct iMOPSGastroGridApp: App {
                 if let events = brain.journal?.fetchAll(), !events.isEmpty {
                     brain.rebuildFromJournal(events)
                 }
+
+                // Phase 9: Boot-Validierung — Journal-Integritaet pruefen
+                brain.validateBootState()
             }
         }
 
-        // Phase 3: Warm-Start – aktive Aufträge in Kernel laden (Meier-Score)
+        // Phase 3: Warm-Start — aktive Auftraege in Kernel laden (Meier-Score)
         KernelBridge.shared.syncAllActiveJobs(from: ctx)
     }
 

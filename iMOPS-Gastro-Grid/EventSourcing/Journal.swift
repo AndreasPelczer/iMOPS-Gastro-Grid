@@ -6,7 +6,12 @@
 //
 //  Persistent event journal backed by SwiftData.
 //  Append-only by design: events are never modified or deleted.
-//  "Journal append asynchron (aber garantiert)."
+//
+//  Phase 9: Haertung
+//  - appendSync() fuer kritische Operationen (wartet auf Save)
+//  - Sequence-Counter nur bei erfolgreichem Save inkrementiert
+//  - flush() wartet auf alle pending Writes
+//  - persistenceHealthCheck() fuer Boot-Validierung
 //
 //  ARCHITEKTUR-REGELN:
 //  1. Kernel = Hot Path, Journal = Side Channel (kein Deadlock)
@@ -29,6 +34,9 @@ final class Journal {
     private let journalQueue = DispatchQueue(label: "imops.journal.queue", qos: .utility)
     private var sequenceCounter: Int = 0
 
+    /// Zaehlt fehlgeschlagene Saves (fuer Monitoring)
+    private(set) var failedSaveCount: Int = 0
+
     init(modelContainer: ModelContainer) {
         self.modelContainer = modelContainer
         // Sequence-Counter aus der Datenbank wiederherstellen
@@ -45,22 +53,28 @@ final class Journal {
     /// Sequence ordering is preserved by the serial queue.
     func append(type: iMOPSEventType, path: String, value: String? = nil, userId: String = "SYSTEM") {
         journalQueue.async { [self] in
-            let context = ModelContext(modelContainer)
-            let event = iMOPSEvent(
-                type: type,
-                path: path,
-                value: value,
-                userId: userId,
-                deviceId: deviceIdentifier(),
-                sequenceNumber: sequenceCounter
-            )
-
-            context.insert(event)
-            sequenceCounter += 1
-
-            // Persist immediately (Windhund-Prinzip: schnell, aber garantiert)
-            try? context.save()
+            persistEvent(type: type, path: path, value: value, userId: userId)
         }
+    }
+
+    // MARK: - Append Sync (Phase 9: fuer kritische Operationen)
+
+    /// Synchrones Append — blockiert bis das Event persistiert ist.
+    /// Nur fuer kritische Operationen verwenden (Statuswechsel, Verantwortungsuebergabe).
+    /// Gibt true zurueck wenn das Event erfolgreich persistiert wurde.
+    @discardableResult
+    func appendSync(type: iMOPSEventType, path: String, value: String? = nil, userId: String = "SYSTEM") -> Bool {
+        return journalQueue.sync {
+            persistEvent(type: type, path: path, value: value, userId: userId)
+        }
+    }
+
+    // MARK: - Flush (Phase 9: warte auf alle pending Writes)
+
+    /// Wartet bis alle pending Journal-Writes abgeschlossen sind.
+    /// Aufruf z.B. vor applicationDidEnterBackground.
+    func flush() {
+        journalQueue.sync { }
     }
 
     // MARK: - Fetch (sync – für Replay und Boot)
@@ -100,7 +114,88 @@ final class Journal {
         }
     }
 
+    // MARK: - Phase 9: Persistence Health Check
+
+    /// Prueft die Integritaet des Journals beim Boot.
+    /// Gibt (eventCount, luecken, letzteSequenz) zurueck.
+    func persistenceHealthCheck() -> (count: Int, gaps: Int, lastSequence: Int) {
+        return journalQueue.sync {
+            let context = ModelContext(modelContainer)
+            let descriptor = FetchDescriptor<iMOPSEvent>(
+                sortBy: [SortDescriptor(\.sequenceNumber, order: .forward)]
+            )
+
+            guard let events = try? context.fetch(descriptor) else {
+                return (0, 0, -1)
+            }
+
+            var gaps = 0
+            var lastSeq = -1
+
+            for event in events {
+                if lastSeq >= 0 && event.sequenceNumber != lastSeq + 1 {
+                    gaps += 1
+                }
+                lastSeq = event.sequenceNumber
+            }
+
+            return (events.count, gaps, lastSeq)
+        }
+    }
+
     // MARK: - Private
+
+    /// Kernlogik fuer Event-Persistierung (wird sowohl von append als auch appendSync aufgerufen).
+    /// Muss auf journalQueue ausgefuehrt werden.
+    /// Gibt true zurueck bei Erfolg.
+    @discardableResult
+    private func persistEvent(type: iMOPSEventType, path: String, value: String?, userId: String) -> Bool {
+        let context = ModelContext(modelContainer)
+        let seq = sequenceCounter
+        let event = iMOPSEvent(
+            type: type,
+            path: path,
+            value: value,
+            userId: userId,
+            deviceId: deviceIdentifier(),
+            sequenceNumber: seq
+        )
+
+        context.insert(event)
+
+        do {
+            try context.save()
+            // Sequence-Counter NUR bei erfolgreichem Save inkrementieren
+            sequenceCounter = seq + 1
+            return true
+        } catch {
+            // Phase 9: Fehler loggen statt verschlucken
+            print("iMOPS-JOURNAL-ERROR: Save fehlgeschlagen fuer Event #\(seq) [\(type.rawValue)] \(path): \(error.localizedDescription)")
+            failedSaveCount += 1
+
+            // Retry einmal mit frischem Context
+            let retryContext = ModelContext(modelContainer)
+            let retryEvent = iMOPSEvent(
+                type: type,
+                path: path,
+                value: value,
+                userId: userId,
+                deviceId: deviceIdentifier(),
+                sequenceNumber: seq
+            )
+            retryContext.insert(retryEvent)
+
+            do {
+                try retryContext.save()
+                sequenceCounter = seq + 1
+                print("iMOPS-JOURNAL: Retry erfolgreich fuer Event #\(seq)")
+                return true
+            } catch {
+                print("iMOPS-JOURNAL-CRITICAL: Retry ebenfalls fehlgeschlagen fuer Event #\(seq): \(error.localizedDescription)")
+                return false
+            }
+        }
+    }
 
     private static func fetchMaxSequenceNumber(from context: ModelContext) -> Int {
         var descriptor = FetchDescriptor<iMOPSEvent>(

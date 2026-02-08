@@ -322,6 +322,23 @@ struct KernelZuordnung: Identifiable {
         if let bf = blockiertFreitext { brain.set("\(p).blockiertFreitext", bf) }
     }
 
+    /// Phase 9: Synchroner Save — wartet auf Journal-Persistierung.
+    /// Fuer kritische Statuswechsel (starten, fertig, blockiert, blocker-loesen).
+    func saveSync() {
+        let brain = TheBrain.shared
+        let p = "^ZUORDNUNG.\(schrittID).\(employeeID)"
+
+        // Status ist das kritischste Feld — sync persistieren
+        brain.setSync("\(p).status", statusRaw)
+        if let az = angenommenZeit { brain.set("\(p).angenommen", az.timeIntervalSince1970) }
+        if let sz = startZeit { brain.set("\(p).start", sz.timeIntervalSince1970) }
+        if let ez = endeZeit { brain.set("\(p).ende", ez.timeIntervalSince1970) }
+        if let n = notiz { brain.set("\(p).notiz", n) }
+        if let f = nachweisFoto { brain.set("\(p).nachweisFoto", f) }
+        if let bg = blockiertGrundRaw { brain.set("\(p).blockiertGrund", bg) }
+        if let bf = blockiertFreitext { brain.set("\(p).blockiertFreitext", bf) }
+    }
+
     func delete() {
         TheBrain.shared.killTree(prefix: "^ZUORDNUNG.\(schrittID).\(employeeID)")
     }
@@ -333,7 +350,7 @@ struct KernelZuordnung: Identifiable {
         guard angenommenZeit == nil else { return }
         angenommenZeit = Date()
         if status == .offen { statusRaw = ArbeitsschrittStatus.angenommen.rawValue }
-        save()
+        saveSync()
 
         TheBrain.shared.auditTrail?.log(
             action: "SCHRITT_ANGENOMMEN",
@@ -350,7 +367,7 @@ struct KernelZuordnung: Identifiable {
         autoAnnahme(userId: userId)
         statusRaw = ArbeitsschrittStatus.inArbeit.rawValue
         if startZeit == nil { startZeit = Date() }
-        save()
+        saveSync()
 
         TheBrain.shared.auditTrail?.log(
             action: "SCHRITT_GESTARTET", userId: userId,
@@ -364,7 +381,7 @@ struct KernelZuordnung: Identifiable {
         guard status.kannWechselnZu(.erledigt) else { return false }
         statusRaw = ArbeitsschrittStatus.erledigt.rawValue
         endeZeit = Date()
-        save()
+        saveSync()
 
         TheBrain.shared.auditTrail?.log(
             action: "SCHRITT_ERLEDIGT", userId: userId,
@@ -380,7 +397,7 @@ struct KernelZuordnung: Identifiable {
         statusRaw = ArbeitsschrittStatus.blockiert.rawValue
         blockiertGrundRaw = grund.rawValue
         if grund.brauchtFreitext { blockiertFreitext = freitext }
-        save()
+        saveSync()
 
         TheBrain.shared.auditTrail?.log(
             action: "SCHRITT_BLOCKIERT", userId: userId,
@@ -396,7 +413,7 @@ struct KernelZuordnung: Identifiable {
         statusRaw = ArbeitsschrittStatus.inArbeit.rawValue
         blockiertGrundRaw = nil
         blockiertFreitext = nil
-        save()
+        saveSync()
 
         TheBrain.shared.auditTrail?.log(
             action: "BLOCKER_GELOEST", userId: userId,

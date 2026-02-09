@@ -8,6 +8,7 @@
 //  TODO bei Xcode-Projekt-Setup:
 //  - ModelContainer für SwiftData konfigurieren (TheBrain.configure())
 //  - CoreData PersistenceController bleibt vorerst für test25B-Models
+//  - Multi-Device: SyncEngine + SyncMetadata registriert
 //
 
 import SwiftUI
@@ -22,13 +23,17 @@ struct iMOPSGastroGridApp: App {
     @StateObject private var eventListVM: EventListViewModel
     @State private var session = AppSession()
 
+    // Multi-Device Phase: Sync-Infrastruktur
+    private var syncEngine: SyncEngine?
+    private var networkMonitor: NetworkMonitor?
+
     init() {
         let ctx = PersistenceController.shared.container.viewContext
         _eventListVM = StateObject(wrappedValue: EventListViewModel(context: ctx))
 
         // Phase 7 Fix: SwiftData Persistence fuer Journal + AuditTrail aktivieren
         if #available(iOS 17.0, *) {
-            if let container = try? ModelContainer(for: iMOPSEvent.self, AuditLogEntry.self) {
+            if let container = try? ModelContainer(for: iMOPSEvent.self, AuditLogEntry.self, SyncMetadata.self) {
                 brain.configure(modelContainer: container)
 
                 // State aus Journal wiederherstellen (Crash-Recovery)
@@ -38,6 +43,29 @@ struct iMOPSGastroGridApp: App {
 
                 // Phase 9: Boot-Validierung — Journal-Integritaet pruefen
                 brain.validateBootState()
+
+                // Multi-Device Phase: SyncEngine starten
+                if let journal = brain.journal {
+                    let engine = SyncEngine(
+                        modelContainer: container,
+                        journal: journal,
+                        auditTrail: brain.auditTrail
+                    )
+                    let monitor = NetworkMonitor()
+
+                    // Sync bei Reconnect triggern
+                    monitor.onReconnect = { [weak engine] in
+                        engine?.sync()
+                    }
+
+                    // AutoSync starten
+                    engine.startAutoSync()
+
+                    self.syncEngine = engine
+                    self.networkMonitor = monitor
+
+                    print("iMOPS-BOOT: Multi-Device SyncEngine gestartet.")
+                }
             }
         }
 
@@ -66,6 +94,8 @@ struct iMOPSGastroGridApp: App {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
                 brain.flushJournal()
+                // Multi-Device: Letzten Sync-Push vor Background auslösen
+                syncEngine?.sync()
             }
         }
     }

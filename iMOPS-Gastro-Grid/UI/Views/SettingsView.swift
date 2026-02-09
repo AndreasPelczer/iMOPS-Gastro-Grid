@@ -14,6 +14,10 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppSession.self) private var session
 
+    // Multi-Device Sync (optional — nil wenn nicht initialisiert)
+    var syncEngine: SyncEngine?
+    var networkMonitor: NetworkMonitor?
+
     // PIN state
     @State private var showPINAlert = false
     @State private var showPINSetup = false
@@ -94,6 +98,23 @@ struct SettingsView: View {
                     Text("English").tag("en")
                     Text("Español").tag("es")
                     Text("العربية").tag("ar")
+                }
+            }
+
+            // Multi-Device Sync
+            if #available(iOS 17.0, *) {
+                if let engine = syncEngine, let network = networkMonitor {
+                    Section("Multi-Device Sync") {
+                        NavigationLink {
+                            SyncDashboardView(engine: engine, network: network)
+                        } label: {
+                            HStack {
+                                Label("Geräte-Sync", systemImage: "arrow.triangle.2.circlepath")
+                                Spacer()
+                                SyncStatusBadge(engine: engine, network: network)
+                            }
+                        }
+                    }
                 }
             }
 

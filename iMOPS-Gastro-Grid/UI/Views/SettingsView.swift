@@ -121,6 +121,12 @@ struct SettingsView: View {
             if #available(iOS 17.0, *) {
                 Section("Feedback & Diagnose") {
                     NavigationLink {
+                        SystemDiagnosticView()
+                    } label: {
+                        Label("Systemdiagnose", systemImage: "stethoscope")
+                    }
+
+                    NavigationLink {
                         FeedbackView()
                     } label: {
                         Label("Feedback & Diagnose", systemImage: "envelope")

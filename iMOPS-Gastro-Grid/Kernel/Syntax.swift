@@ -26,6 +26,8 @@ enum BrainNamespace: String {
     case einsatz = "^EINSATZ"
     case schritt = "^SCHRITT"
     case zuordnung = "^ZUORDNUNG"
+    // Multi-Betrieb
+    case betrieb = "^BETRIEB"
 }
 
 /// BrainPath kapselt einen Global-Key.
@@ -79,6 +81,16 @@ struct BrainPath: Hashable, CustomStringConvertible {
     /// Zuordnung: Composite-Key aus Schritt-ID + User-ID
     static func zuordnung(_ schrittId: String, _ userId: String, _ field: String) -> BrainPath {
         BrainPath("\(BrainNamespace.zuordnung.rawValue).\(schrittId).\(userId).\(field)")
+    }
+
+    // MARK: - Multi-Betrieb
+
+    static func betrieb(_ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.betrieb.rawValue).\(field)")
+    }
+
+    static func betrieb(_ id: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.betrieb.rawValue).\(id).\(field)")
     }
 }
 

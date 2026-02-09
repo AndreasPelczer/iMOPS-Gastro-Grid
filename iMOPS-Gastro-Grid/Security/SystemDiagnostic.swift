@@ -305,7 +305,8 @@ enum SystemDiagnostic {
             "^SECURITY.", "^HACCP.", "^LIEFERANT.", "^CLEANING.",
             "^PEST.", "^TEMP.", "^FOOD_DEFENCE.", "^FOOD_FRAUD.",
             "^RECALL.", "^ALLERGEN.", "^RCA.",
-            "^DIAGNOSTIC."  // Unser eigener Test-Namespace
+            "^BETRIEB.",        // Multi-Betrieb-Support
+            "^DIAGNOSTIC."      // Unser eigener Test-Namespace
         ]
 
         let orphans = allKeys.filter { key in

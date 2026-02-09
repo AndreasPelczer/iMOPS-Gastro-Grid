@@ -28,7 +28,7 @@ import CloudKit
 private let ckRecordType = "iMOPSEvent"
 
 /// CloudKit Zone für iMOPS-Events (Custom Zone = Change-Token-Support)
-private let ckZoneName = "iMOPSEventZone"
+let ckZoneName = "iMOPSEventZone"
 
 /// Mapping zwischen iMOPSEvent und CloudKit CKRecord.
 /// Reine Daten-Transformation — keine Seiteneffekte, kein State.

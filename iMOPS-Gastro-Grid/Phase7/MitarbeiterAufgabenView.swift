@@ -324,7 +324,7 @@ struct KernelBlockiertSheet: View {
                                 Spacer()
                                 if ausgewaehlterGrund == grund {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.accent)
+                                        .foregroundStyle(Color.accentColor)
                                 }
                             }
                         }

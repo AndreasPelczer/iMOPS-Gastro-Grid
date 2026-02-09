@@ -51,7 +51,7 @@ struct LoginView: View {
         }
         .background(Color(.systemGroupedBackground))
         .sheet(isPresented: $showAddEmployee) {
-            AddEmployeeSheet(context: viewContext)
+            LoginAddEmployeeSheet(context: viewContext)
         }
         .sheet(isPresented: $showSetupPIN) {
             if let emp = selectedEmployee {
@@ -69,7 +69,7 @@ struct LoginView: View {
         VStack(spacing: 8) {
             Image(systemName: "fork.knife.circle.fill")
                 .font(.system(size: 60))
-                .foregroundStyle(.accent)
+                .foregroundStyle(Color.accentColor)
                 .padding(.top, 40)
 
             Text("iMOPS")
@@ -91,7 +91,7 @@ struct LoginView: View {
             LazyVGrid(columns: [
                 GridItem(.adaptive(minimum: 120, maximum: 160), spacing: 16)
             ], spacing: 16) {
-                ForEach(employees) { employee in
+                ForEach(Array(employees)) { employee in
                     UserTile(employee: employee) {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             selectedEmployee = employee
@@ -169,7 +169,7 @@ struct LoginView: View {
                 VStack(spacing: 8) {
                     Image(systemName: emp.phase7Rolle.sfSymbol)
                         .font(.system(size: 44))
-                        .foregroundStyle(.accent)
+                        .foregroundStyle(Color.accentColor)
                     Text(emp.name ?? "?")
                         .font(.title2.bold())
                     Text(emp.phase7Rolle.displayName)
@@ -352,10 +352,10 @@ private struct UserTile: View {
     }
 }
 
-// MARK: - AddEmployeeSheet
+// MARK: - LoginAddEmployeeSheet
 
 @available(iOS 17.0, *)
-private struct AddEmployeeSheet: View {
+private struct LoginAddEmployeeSheet: View {
     let context: NSManagedObjectContext
     @Environment(\.dismiss) private var dismiss
 

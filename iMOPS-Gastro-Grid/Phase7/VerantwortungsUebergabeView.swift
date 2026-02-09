@@ -120,7 +120,7 @@ struct VerantwortungsUebergabeView: View {
                             Spacer()
                             if ausgewaehlt?.id == emp.id {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.accent)
+                                    .foregroundStyle(Color.accentColor)
                             }
                         }
                     }

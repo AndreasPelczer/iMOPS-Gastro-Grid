@@ -87,8 +87,8 @@ final class SyncEngine {
 
     // MARK: - CloudKit
 
-    private let container: CKContainer
-    private let database: CKDatabase
+    private let container: CKContainer?
+    private let database: CKDatabase?
 
     // MARK: - Internal State
 
@@ -119,12 +119,19 @@ final class SyncEngine {
 
         if let id = cloudKitContainerID {
             self.container = CKContainer(identifier: id)
+            self.database = self.container?.privateCloudDatabase
         } else {
-            self.container = CKContainer.default()
+            // CKContainer.default() crasht mit NSException wenn keine
+            // CloudKit-Entitlements konfiguriert sind. Sicher abfangen.
+            self.container = nil
+            self.database = nil
         }
-        self.database = self.container.privateCloudDatabase
 
-        print("iMOPS-SYNC: SyncEngine initialisiert. Container: \(self.container.containerIdentifier ?? "default")")
+        if let cid = self.container?.containerIdentifier {
+            print("iMOPS-SYNC: SyncEngine initialisiert. Container: \(cid)")
+        } else {
+            print("iMOPS-SYNC: SyncEngine ohne CloudKit (kein Container konfiguriert). Sync deaktiviert.")
+        }
     }
 
     // MARK: - Auto-Sync Lifecycle
@@ -132,6 +139,10 @@ final class SyncEngine {
     /// Startet den automatischen Sync-Timer.
     /// Ruft sync() alle `syncInterval` Sekunden auf.
     func startAutoSync() {
+        guard database != nil else {
+            print("iMOPS-SYNC: AutoSync uebersprungen — kein CloudKit Container.")
+            return
+        }
         guard autoSyncTimer == nil else {
             print("iMOPS-SYNC: AutoSync läuft bereits.")
             return
@@ -189,6 +200,8 @@ final class SyncEngine {
     // MARK: - Core Sync Cycle
 
     private func performSyncCycle() {
+        // Guard: CloudKit verfuegbar?
+        guard database != nil else { return }
         // Guard: Kein paralleler Sync
         guard !isSyncing else {
             print("iMOPS-SYNC: Sync bereits aktiv — übersprungen.")
@@ -342,6 +355,9 @@ final class SyncEngine {
             semaphore.signal()
         }
 
+        guard let database else {
+            return .failure(NSError(domain: "iMOPS.Sync", code: -1, userInfo: [NSLocalizedDescriptionKey: "Kein CloudKit Container"]))
+        }
         database.add(operation)
         semaphore.wait()
 
@@ -418,6 +434,9 @@ final class SyncEngine {
             semaphore.signal()
         }
 
+        guard let database else {
+            return .failure(NSError(domain: "iMOPS.Sync", code: -1, userInfo: [NSLocalizedDescriptionKey: "Kein CloudKit Container"]))
+        }
         database.add(operation)
         semaphore.wait()
 
@@ -471,6 +490,10 @@ final class SyncEngine {
 
     /// Stellt sicher, dass unsere Custom Zone existiert.
     private func ensureZoneExists() {
+        guard let database else {
+            print("iMOPS-SYNC: Zone-Setup uebersprungen — kein CloudKit Container.")
+            return
+        }
         let semaphore = DispatchSemaphore(value: 0)
 
         let operation = CKModifyRecordZonesOperation(

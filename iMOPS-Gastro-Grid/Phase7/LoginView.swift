@@ -51,7 +51,7 @@ struct LoginView: View {
         }
         .background(Color(.systemGroupedBackground))
         .sheet(isPresented: $showAddEmployee) {
-            AddEmployeeSheet(context: viewContext)
+            LoginAddEmployeeSheet(context: viewContext)
         }
         .sheet(isPresented: $showSetupPIN) {
             if let emp = selectedEmployee {
@@ -352,10 +352,10 @@ private struct UserTile: View {
     }
 }
 
-// MARK: - AddEmployeeSheet
+// MARK: - LoginAddEmployeeSheet
 
 @available(iOS 17.0, *)
-private struct AddEmployeeSheet: View {
+private struct LoginAddEmployeeSheet: View {
     let context: NSManagedObjectContext
     @Environment(\.dismiss) private var dismiss
 

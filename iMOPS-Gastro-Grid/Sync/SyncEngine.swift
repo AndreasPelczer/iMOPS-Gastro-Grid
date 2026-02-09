@@ -481,7 +481,7 @@ final class SyncEngine {
         operation.modifyRecordZonesResultBlock = { result in
             switch result {
             case .success:
-                print("iMOPS-SYNC: CloudKit Zone '\(ckZoneName)' bereit.")
+                print("iMOPS-SYNC: CloudKit Zone '\(CloudKitBridge.eventZoneID.zoneName)' bereit.")
             case .failure(let error):
                 print("iMOPS-SYNC: Zone-Setup Fehler: \(error.localizedDescription)")
             }

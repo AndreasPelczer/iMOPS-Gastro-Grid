@@ -39,7 +39,7 @@ struct SyncDashboardView: View {
                     Spacer()
                     Text(network.isConnected ? network.connectionType.uppercased() : "Offline")
                         .font(.caption)
-                        .foregroundStyle(network.isConnected ? .primary : .red)
+                        .foregroundStyle(network.isConnected ? .primary : Color.red)
                 }
 
                 if let report = engine.lastReport {

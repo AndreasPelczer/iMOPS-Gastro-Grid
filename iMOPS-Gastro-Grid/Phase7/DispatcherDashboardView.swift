@@ -358,7 +358,7 @@ struct KernelEinsatzErstellenSheet: View {
                 }
 
                 Section("Verantwortlicher") {
-                    ForEach(mitarbeiter) { ma in
+                    ForEach(Array(mitarbeiter)) { ma in
                         Button {
                             verantwortlicherID = ma.id?.uuidString
                         } label: {
@@ -368,7 +368,7 @@ struct KernelEinsatzErstellenSheet: View {
                                 Spacer()
                                 if verantwortlicherID == ma.id?.uuidString {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.accent)
+                                        .foregroundStyle(Color.accentColor)
                                 }
                             }
                         }

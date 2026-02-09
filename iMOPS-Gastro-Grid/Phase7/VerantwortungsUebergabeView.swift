@@ -105,7 +105,7 @@ struct VerantwortungsUebergabeView: View {
                 Text("Keine weiteren Mitarbeiter verfuegbar")
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(verfuegbare) { emp in
+                ForEach(verfuegbare, id: \.objectID) { emp in
                     Button {
                         ausgewaehlt = emp
                     } label: {
@@ -120,7 +120,7 @@ struct VerantwortungsUebergabeView: View {
                             Spacer()
                             if ausgewaehlt?.id == emp.id {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.accent)
+                                    .foregroundStyle(Color.accentColor)
                             }
                         }
                     }

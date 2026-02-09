@@ -324,7 +324,7 @@ struct KernelBlockiertSheet: View {
                                 Spacer()
                                 if ausgewaehlterGrund == grund {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.accent)
+                                        .foregroundStyle(Color.accentColor)
                                 }
                             }
                         }
@@ -346,12 +346,16 @@ struct KernelBlockiertSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Blockieren") { blockieren() }
-                        .disabled(ausgewaehlterGrund == nil || (ausgewaehlterGrund == .sonstiges && freitext.isEmpty))
+                        .disabled(blockierenDisabled)
                         .bold()
                         .tint(.red)
                 }
             }
         }
+    }
+
+    private var blockierenDisabled: Bool {
+        ausgewaehlterGrund == nil || (ausgewaehlterGrund == .sonstiges && freitext.isEmpty)
     }
 
     private func blockieren() {

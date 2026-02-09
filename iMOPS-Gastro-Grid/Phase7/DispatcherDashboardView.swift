@@ -160,7 +160,7 @@ struct DispatcherDashboardView: View {
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
 
-            ForEach(mitarbeiter) { ma in
+            ForEach(Array(mitarbeiter)) { ma in
                 let empID = ma.id?.uuidString ?? ""
                 let zuordnungen = dispatcher.zuordnungen(fuerEmployeeID: empID)
                 let erledigte = zuordnungen.filter { $0.status == .erledigt || $0.status == .abgenommen }.count
@@ -358,7 +358,7 @@ struct KernelEinsatzErstellenSheet: View {
                 }
 
                 Section("Verantwortlicher") {
-                    ForEach(mitarbeiter) { ma in
+                    ForEach(Array(mitarbeiter)) { ma in
                         Button {
                             verantwortlicherID = ma.id?.uuidString
                         } label: {
@@ -368,7 +368,7 @@ struct KernelEinsatzErstellenSheet: View {
                                 Spacer()
                                 if verantwortlicherID == ma.id?.uuidString {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.accent)
+                                        .foregroundStyle(Color.accentColor)
                                 }
                             }
                         }

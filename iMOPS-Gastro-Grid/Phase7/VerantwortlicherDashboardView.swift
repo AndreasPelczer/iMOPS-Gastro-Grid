@@ -85,7 +85,7 @@ struct VerantwortlicherDashboardView: View {
                         .font(.title2.bold())
                     Text("Du bist verantwortlich")
                         .font(.subheadline)
-                        .foregroundStyle(.accent)
+                        .foregroundStyle(Color.accentColor)
                 }
                 Spacer()
                 let ampel = eskalation.zeitAmpel(einsatz: einsatz)
@@ -285,7 +285,7 @@ struct KernelSchrittErstellenSheet: View {
                 }
 
                 Section("Mitarbeiter zuweisen") {
-                    ForEach(mitarbeiter) { ma in
+                    ForEach(Array(mitarbeiter)) { ma in
                         let empID = ma.id?.uuidString ?? ""
                         Button {
                             if zugewieseneMA.contains(empID) {
@@ -300,7 +300,7 @@ struct KernelSchrittErstellenSheet: View {
                                 Spacer()
                                 if zugewieseneMA.contains(empID) {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.accent)
+                                        .foregroundStyle(Color.accentColor)
                                 }
                             }
                         }

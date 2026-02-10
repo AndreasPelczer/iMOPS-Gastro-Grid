@@ -1,28 +1,23 @@
-// Source: test25B (einziges Vorkommen)
-import SwiftUI
-import CoreData
+// Views/AddJobView.swift
+// Paket 1 Phase B: Brain-backed (CoreData-frei)
 
+import SwiftUI
+
+@available(iOS 17.0, *)
 struct AddJobView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var viewContext
-
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == YES")
-    )
-    private var employees: FetchedResults<Employee>
 
     @State private var viewModel: AddJobViewModel
+    @State private var mitarbeiter: [KernelEmployee] = []
 
-    init(event: Event, viewContext: NSManagedObjectContext) {
-        _viewModel = State(initialValue: AddJobViewModel(event: event, context: viewContext))
+    init(eventID: String) {
+        _viewModel = State(initialValue: AddJobViewModel(eventID: eventID))
     }
 
     var body: some View {
         NavigationStack {
             Form {
 
-                
                 // Zettelkopf
                 Section("Zettelkopf") {
                     TextField("Auftragsnummer (9779-04)", text: $viewModel.orderNumber)
@@ -49,22 +44,22 @@ struct AddJobView: View {
                     }
                 }
 
-
-                // 2) WAS IST ZU TUN? (1 Satz wie auf dem Zettel)
+                // Was ist zu tun?
                 Section("Was ist zu tun?") {
-                    TextField("z.B. Bulgur 6× Rezept – 10:30 schicken", text: $viewModel.taskSummary)
+                    TextField("z.B. Bulgur 6x Rezept - 10:30 schicken", text: $viewModel.taskSummary)
                         .font(.headline)
                 }
-                // 3) PRODUKTIONSPOSITIONEN (wie auf Papier)
+
+                // Produktionspositionen
                 Section {
                     if viewModel.lineItems.isEmpty {
-                        Text("Noch keine Positionen. Tippe auf 'Position hinzufügen'.")
+                        Text("Noch keine Positionen. Tippe auf 'Position hinzufuegen'.")
                             .foregroundStyle(.secondary)
                     }
 
                     ForEach($viewModel.lineItems) { $item in
                         VStack(alignment: .leading, spacing: 8) {
-                            TextField("Position (z.B. Bulgur, Chili, Wurst…)", text: $item.title)
+                            TextField("Position (z.B. Bulgur, Chili, Wurst...)", text: $item.title)
 
                             HStack {
                                 TextField("Menge", text: $item.amount)
@@ -79,7 +74,6 @@ struct AddJobView: View {
                             .font(.caption)
                             .buttonStyle(.bordered)
 
-
                             TextField("Notiz (z.B. 12 Min Dampf, auflockern)", text: $item.note)
                                 .foregroundStyle(.secondary)
                         }
@@ -87,7 +81,7 @@ struct AddJobView: View {
                             Button(role: .destructive) {
                                 viewModel.removeLineItem(item)
                             } label: {
-                                Label("Löschen", systemImage: "trash")
+                                Label("Loeschen", systemImage: "trash")
                             }
                         }
                     }
@@ -95,13 +89,13 @@ struct AddJobView: View {
                     Button {
                         viewModel.addLineItem()
                     } label: {
-                        Label("Position hinzufügen", systemImage: "plus.circle.fill")
+                        Label("Position hinzufuegen", systemImage: "plus.circle.fill")
                     }
                 } header: {
                     Text("Produktionsliste (Positionen)")
                 }
 
-                // 4) SOP / MODUS / TEMPLATE
+                // Modus & Vorlage
                 Section("Modus & Vorlage") {
                     Toggle("Ausbildung (Schritte abhaken)", isOn: $viewModel.trainingMode)
 
@@ -113,15 +107,15 @@ struct AddJobView: View {
                     }
                 }
 
-                // 5) ORGA (deine bestehenden Felder)
-                Section("Orga / Behälter / Auslieferung") {
-                    if employees.isEmpty {
+                // Orga
+                Section("Orga / Behaelter / Auslieferung") {
+                    if mitarbeiter.isEmpty {
                         TextField("Mitarbeiter (optional)", text: $viewModel.employeeName)
                     } else {
                         Picker("Mitarbeiter", selection: $viewModel.employeeName) {
                             Text("Nicht zugewiesen").tag("")
-                            ForEach(employees) { emp in
-                                Text(emp.name ?? "?").tag(emp.name ?? "")
+                            ForEach(mitarbeiter) { emp in
+                                Text(emp.name).tag(emp.name)
                             }
                         }
                         .pickerStyle(.menu)
@@ -141,14 +135,14 @@ struct AddJobView: View {
                     }
                     .pickerStyle(.menu)
 
-                    Picker("Behälter/Hinweis", selection: $viewModel.storageNote) {
+                    Picker("Behaelter/Hinweis", selection: $viewModel.storageNote) {
                         ForEach(viewModel.storageNotes, id: \.self) { note in
                             Text(note)
                         }
                     }
                     .pickerStyle(.menu)
 
-                    Toggle("Heiß ausliefern?", isOn: $viewModel.isHotDelivery)
+                    Toggle("Heiss ausliefern?", isOn: $viewModel.isHotDelivery)
                 }
             }
             .navigationTitle("Neuer Auftrag")
@@ -164,6 +158,9 @@ struct AddJobView: View {
                     }
                     .disabled(viewModel.isSaveButtonDisabled)
                 }
+            }
+            .onAppear {
+                mitarbeiter = KernelEmployee.loadActive()
             }
         }
     }

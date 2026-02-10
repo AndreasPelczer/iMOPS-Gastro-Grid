@@ -1,12 +1,14 @@
-// Source: test25B (einziges Vorkommen)
-import SwiftUI
-import CoreData
+// Views/EditEventView.swift
+// Paket 1 Phase B: Brain-backed (CoreData-frei)
 
+import SwiftUI
+
+@available(iOS 17.0, *)
 struct EditEventView: View {
-    @Environment(\.managedObjectContext) var viewContext
     @Environment(\.dismiss) var dismiss
-    @ObservedObject var event: Event
-    
+    let eventID: String
+    var onSaved: (() -> Void)?
+
     @State private var title: String
     @State private var notes: String
     @State private var eventNumber: String
@@ -14,10 +16,11 @@ struct EditEventView: View {
     @State private var setupTime: Date
     @State private var eventStartTime: Date
     @State private var eventEndTime: Date
-    
-    init(event: Event) {
-        self.event = event
-        _title = State(initialValue: event.title ?? "")
+
+    init(event: KernelEvent, onSaved: (() -> Void)? = nil) {
+        self.eventID = event.id
+        self.onSaved = onSaved
+        _title = State(initialValue: event.titel)
         _notes = State(initialValue: event.notes ?? "")
         _eventNumber = State(initialValue: event.eventNumber ?? "")
         _location = State(initialValue: event.location ?? "")
@@ -25,7 +28,7 @@ struct EditEventView: View {
         _eventStartTime = State(initialValue: event.eventStartTime ?? Date())
         _eventEndTime = State(initialValue: event.eventEndTime ?? Date())
     }
-    
+
     var body: some View {
         NavigationStack {
             Form {
@@ -34,12 +37,12 @@ struct EditEventView: View {
                     TextField("Eventnummer", text: $eventNumber)
                     TextField("Veranstaltungsort (Location)", text: $location)
                 }
-                
+
                 Section(header: Text("Notizen")) {
                     TextEditor(text: $notes)
                         .frame(minHeight: 80)
                 }
-                
+
                 Section(header: Text("Zeitplan")) {
                     DatePicker("Setup Beginn", selection: $setupTime)
                     DatePicker("Event Start", selection: $eventStartTime)
@@ -58,23 +61,21 @@ struct EditEventView: View {
                     .disabled(title.isEmpty)
                 }
             }
-        } // Ende NavigationView
-    } // Ende body
-    
-    private func saveChanges() {
-        event.title = title
-        event.notes = notes
-        event.eventNumber = eventNumber
-        event.location = location
-        event.setupTime = setupTime
-        event.eventStartTime = eventStartTime
-        event.eventEndTime = eventEndTime
-        
-        do {
-            try viewContext.save()
-            dismiss()
-        } catch {
-            print("Fehler beim Update: \(error)")
         }
     }
-} // Ende struct
+
+    private func saveChanges() {
+        KernelEvent.update(
+            id: eventID,
+            titel: title,
+            notes: notes,
+            eventNumber: eventNumber,
+            location: location,
+            setupTime: setupTime,
+            eventStartTime: eventStartTime,
+            eventEndTime: eventEndTime
+        )
+        onSaved?()
+        dismiss()
+    }
+}

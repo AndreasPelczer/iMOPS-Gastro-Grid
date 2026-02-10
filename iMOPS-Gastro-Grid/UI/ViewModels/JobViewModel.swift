@@ -1,68 +1,33 @@
-//
-//  test25B
-//  Source: test25B (einziges Vorkommen)
-//
-//  Created by Andreas Pelczer on 15.12.25.
-//
 // ViewModels/JobViewModel.swift
+// Paket 1 Phase B: Brain-backed statt CoreData
 
 import Foundation
-import CoreData
 import Observation
 
-// Dieses ViewModel trennt die Geschäftslogik (Timer, Statuswechsel)
-// von der Darstellung (JobRowView).
-
+@available(iOS 17.0, *)
 @Observable
 class JobViewModel {
-    private var viewContext: NSManagedObjectContext
-    var job: Auftrag // Das beobachtete Core Data Objekt
+    var jobID: String
 
-    // Timer für die UI-Aktualisierung
-    // Der Timer wird vom JobRowView über .onReceive(timer) gesteuert.
+    init(jobID: String) {
+        self.jobID = jobID
+    }
 
-    init(job: Auftrag, context: NSManagedObjectContext) {
-        self.job = job
-        self.viewContext = context
+    var job: KernelAuftrag? {
+        KernelAuftrag.load(id: jobID)
     }
 
     // MARK: - Status und Timer Logik
 
     func setStatus(_ newStatus: JobStatus) {
-
-        // 1. Speichere die verstrichene Zeit, falls der Job lief
-        // Dies geschieht JEDES MAL, wenn wir von .inProgress WEGGEHEN
-        if job.status == .inProgress, let lastStart = job.lastStartTime {
-            let elapsed = Date().timeIntervalSince(lastStart)
-            job.totalProcessingTime += elapsed
-        }
-
-        // 2. Setze den Startpunkt (Timer-Kontrolle)
-        if newStatus == .inProgress {
-            // Starte/Setze Timer fort
-            job.lastStartTime = Date()
-
-        } else {
-            // Pausiere/Stoppe Timer (bei .onHold, .pending, .completed)
-            job.lastStartTime = nil
-        }
-
-        // 3. Status setzen und Abschluss-Flag synchronisieren
-        job.status = newStatus
-        job.isCompleted = (newStatus == .completed)
-
-        saveContext()
+        KernelAuftrag.setStatus(id: jobID, newStatus)
     }
 
-    // MARK: - Datenzugriff und Formatierung (für die UI)
+    // MARK: - Datenzugriff und Formatierung
 
     func calculateCurrentTotalTime(currentDate: Date = Date()) -> TimeInterval {
-        var total = job.totalProcessingTime
-
-        if job.status == .inProgress, let lastStart = job.lastStartTime {
-            total += currentDate.timeIntervalSince(lastStart)
-        }
-        return total
+        guard let j = job else { return 0 }
+        return j.calculateCurrentTotalTime(currentDate: currentDate)
     }
 
     func formattedTime(totalSeconds: TimeInterval) -> String {
@@ -73,19 +38,9 @@ class JobViewModel {
         return String(format: "%02d:%02d:%02d", h, m, s)
     }
 
-    // MARK: - Core Data CRUD Operationen
+    // MARK: - CRUD
 
     func deleteJob() {
-        viewContext.delete(job)
-        saveContext()
-    }
-
-    private func saveContext() {
-        do {
-            try viewContext.save()
-        } catch {
-            let nsError = error as NSError
-            print("UNABLE TO SAVE CONTEXT: \(nsError), \(nsError.userInfo)")
-        }
+        KernelAuftrag.delete(id: jobID)
     }
 }

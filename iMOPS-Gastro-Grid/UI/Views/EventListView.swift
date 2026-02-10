@@ -1,31 +1,20 @@
-// Source: test25B (einziges Vorkommen)
-// EventListView.swift
+// Views/EventListView.swift
+// Paket 1 Phase B: Brain-backed (CoreData-frei)
 
 import SwiftUI
-import CoreData // CoreData ist nötig für Event Typ
 
+@available(iOS 17.0, *)
 struct EventListView: View {
-    // 1. Nimmt die Liste von Events direkt entgegen (muss nicht @Published sein)
-    @Binding var events: [Event]
-    
-    // 2. Nimmt die Lösch-Funktion entgegen
-    let onDelete: (IndexSet) -> Void
-
-    // 3. DateFormatter kopieren, um die Abhängigkeit zu reduzieren
-    private let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .short
-        formatter.timeStyle = .none
-        return formatter
-    }()
+    @Binding var events: [KernelEvent]
 
     var body: some View {
-        ForEach(events) { event in
-            NavigationLink(destination: EventDetailView(event: event)) {
-                // KORREKTUR: Aufruf der dedizierten Zeilen-View
-                EventRowView(event: event) // <--- RUFT DIE NEUE VIEW AUF
+        List {
+            ForEach(events) { event in
+                NavigationLink(destination: EventDetailView(eventID: event.id)) {
+                    EventRowView(event: event)
+                }
             }
         }
-        .onDelete(perform: onDelete)
+        .listStyle(.plain)
     }
 }

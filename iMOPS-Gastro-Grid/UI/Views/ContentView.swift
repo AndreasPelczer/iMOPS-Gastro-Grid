@@ -1,96 +1,76 @@
-// Source: test25B (einziges Vorkommen)
 // Views/ContentView.swift
+// Paket 1 Phase B: Brain-backed (CoreData-frei)
 
 import SwiftUI
-import CoreData
 
-// MARK: - Haupt-View
-
+@available(iOS 17.0, *)
 struct ContentView: View {
-    
     @EnvironmentObject var eventListVM: EventListViewModel
-    @Environment(\.managedObjectContext) private var viewContext
-    @State private var selectedFilter: EventFilter = .upcoming
-    @State private var showingAddEventSheet = false // Korrekt hinzugefügt
-    
-    // DateFormatter, um Compiler-Probleme in der View zu vermeiden
-    private let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .short
-        formatter.timeStyle = .none
-        return formatter
-        
-    }()
-    
+    @State private var selectedFilter: EventFilter = .all
+    @State private var showAddEvent = false
+
     var body: some View {
-        List {
-            Section {
-                // DER FILTER IST HIER: EventFilterPicker ist in der ersten Section
-                EventFilterPicker(selectedFilter: $selectedFilter)
-            }
+        NavigationStack {
+            VStack(spacing: 0) {
+                // Filter Picker
+                Picker("Filter", selection: $selectedFilter) {
+                    ForEach(EventFilter.allCases) { filter in
+                        Text(filter.rawValue).tag(filter)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .onChange(of: selectedFilter) { _, _ in
+                    eventListVM.applyFilter(filter: selectedFilter)
+                }
 
-            Section {
-                // Aufruf der ausgelagerten View
-                EventListView(
-                    events: $eventListVM.events,
-                    onDelete: deleteEvents
-                )
-            }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                EditButton()
-            }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    DemoSeeder.seedIfNeeded(into: viewContext)
-                } label: {
-                    Label("Demo", systemImage: "wand.and.stars")
+                // Event Liste
+                if eventListVM.events.isEmpty {
+                    VStack(spacing: 16) {
+                        Spacer()
+                        Image(systemName: "calendar.badge.plus")
+                            .font(.system(size: 48))
+                            .foregroundStyle(.secondary)
+                        Text("Noch keine Events")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                        Text("Erstelle dein erstes Event, um loszulegen.")
+                            .font(.subheadline)
+                            .foregroundStyle(.tertiary)
+                        Button {
+                            showAddEvent = true
+                        } label: {
+                            Label("Event erstellen", systemImage: "plus")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Spacer()
+                    }
+                } else {
+                    EventListView(events: $eventListVM.events)
                 }
             }
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: { showingAddEventSheet = true }) {
-                    Label("Add Event", systemImage: "plus.circle.fill")
+            .navigationTitle("Events")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showAddEvent = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
                 }
             }
-        }
-        
-        .sheet(isPresented: $showingAddEventSheet) {
-            AddEventView()
-                .environment(\.managedObjectContext, viewContext) // Context muss übergeben werden
-        }
-        
-        // Listener für den Filter
-        .onChange(of: selectedFilter) { _, newFilter in
-            withAnimation {
-                eventListVM.applyFilter(filter: newFilter)
+            .sheet(isPresented: $showAddEvent) {
+                AddEventView {
+                    eventListVM.refresh()
+                }
             }
-        }
-        .onAppear {
-            DebugSeeder.seedIfNeeded(context: viewContext)
-            eventListVM.applyFilter(filter: selectedFilter)
-        }
-
-    }
-    
-    // KORREKTE POSITION für Methoden
-    private func deleteEvents(offsets: IndexSet) {
-        eventListVM.deleteEvents(offsets: offsets)
-    }
-    
-    
-    
-    // MARK: - Preview
-    
-    struct ContentView_Previews: PreviewProvider {
-        static var previews: some View {
-            let persistenceController = PersistenceController.preview
-            
-            // Simuliere die Environment-Objekte für die Preview
-            ContentView()
-                .environment(\.managedObjectContext, persistenceController.container.viewContext)
-                .environmentObject(EventListViewModel(context: persistenceController.container.viewContext))
+            .onAppear {
+                eventListVM.applyFilter(filter: selectedFilter)
+            }
+            .refreshable {
+                eventListVM.applyFilter(filter: selectedFilter)
+            }
         }
     }
 }

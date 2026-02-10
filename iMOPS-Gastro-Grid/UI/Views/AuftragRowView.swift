@@ -1,10 +1,11 @@
-// Source: test25B (einziges Vorkommen)
-import SwiftUI
-import CoreData
+// Views/AuftragRowView.swift
+// Paket 1 Phase B: Brain-backed (CoreData-frei)
 
+import SwiftUI
+
+@available(iOS 17.0, *)
 struct AuftragRowView: View {
-    @Environment(\.managedObjectContext) private var ctx
-    @ObservedObject var auftrag: Auftrag
+    let auftrag: KernelAuftrag
     var onChanged: () -> Void
 
     // Extras lesen (Zettelkopf, Positionen, SOP)
@@ -25,7 +26,7 @@ struct AuftragRowView: View {
 
     // Zettel-Headline: "Was ist zu tun?"
     private var whatToDoText: String {
-        if let d = auftrag.processingDetails, !d.isEmpty { return d }
+        if !auftrag.processingDetails.isEmpty { return auftrag.processingDetails }
         if let first = extras.lineItems.first?.title, !first.isEmpty { return first }
         return "Auftrag"
     }
@@ -68,7 +69,7 @@ struct AuftragRowView: View {
                         }
                     }
 
-                    // 2) Zettel-Kopf: Nummer • Station • Deadline • Personen
+                    // 2) Zettel-Kopf: Nummer . Station . Deadline . Personen
                     zettelMetaLine
                 }
 
@@ -103,7 +104,7 @@ struct AuftragRowView: View {
                 .frame(height: 6)
             }
 
-            // 4) Quick Actions (optional)
+            // 4) Quick Actions
             HStack(spacing: 10) {
                 Button { setStatus(.inProgress) } label: {
                     Image(systemName: "play.fill").frame(width: 34, height: 30)
@@ -143,7 +144,7 @@ struct AuftragRowView: View {
             Button("Fertig") { setStatus(.completed) }
             Divider()
             Button(role: .destructive) { delete() } label: {
-                Label("Löschen", systemImage: "trash")
+                Label("Loeschen", systemImage: "trash")
             }
         }
     }
@@ -186,23 +187,12 @@ struct AuftragRowView: View {
     // MARK: - Actions
 
     private func setStatus(_ s: AuftragStatus) {
-        KernelBridge.shared.syncStatus(auftrag, newStatus: s)
-        auftrag.status = s
-        save()
+        KernelAuftrag.setStatus(id: auftrag.id, s)
+        onChanged()
     }
 
     private func delete() {
-        KernelBridge.shared.removeJob(auftrag)
-        ctx.delete(auftrag)
-        save()
-    }
-
-    private func save() {
-        do {
-            try ctx.save()
-            onChanged()
-        } catch {
-            print("❌ Save Fehler: \(error)")
-        }
+        KernelAuftrag.delete(id: auftrag.id)
+        onChanged()
     }
 }

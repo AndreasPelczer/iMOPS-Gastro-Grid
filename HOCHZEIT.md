@@ -12,7 +12,7 @@ Stand: 10. Februar 2026 | Analyse: Claude für Andreas Pelczer
 | **Bugfix** | eventID-Verknüpfung + Rollen-Routing | ✅ ERLEDIGT |
 | **Paket 2** | Testabdeckung kritische Pfade | ✅ ERLEDIGT (3 Wellen, 156 Tests) |
 | **Paket 3** | SyncEngine Belastungsprobe | ✅ ERLEDIGT (4 Stufen, 22 Tests) |
-| **Paket 1** | CoreData eliminieren | 🔄 Phase A+B erledigt |
+| **Paket 1** | CoreData eliminieren | 🔄 Phase A+B erledigt, Phase A erweitert (alle Views) |
 
 ---
 

@@ -1,12 +1,13 @@
-// Source: test25B (einziges Vorkommen)
-import SwiftUI
-import CoreData
+// Views/AddEventView.swift
+// Paket 1 Phase B: Brain-backed (CoreData-frei)
 
+import SwiftUI
+
+@available(iOS 17.0, *)
 struct AddEventView: View {
-    @Environment(\.managedObjectContext) var viewContext
     @Environment(\.dismiss) var dismiss
-    
-    // --- Initialisierungs-Helfer ---
+    var onCreated: (() -> Void)?
+
     private static func nextFullHour() -> Date {
         let calendar = Calendar.current
         var components = calendar.dateComponents([.year, .month, .day, .hour], from: Date())
@@ -15,7 +16,7 @@ struct AddEventView: View {
         }
         return calendar.date(from: components) ?? Date()
     }
-    
+
     @State private var title: String = ""
     @State private var notes: String = ""
     @State private var eventNumber: String = ""
@@ -23,7 +24,11 @@ struct AddEventView: View {
     @State private var eventStartTime: Date = nextFullHour()
     @State private var setupTime: Date = nextFullHour().addingTimeInterval(-3600)
     @State private var eventEndTime: Date = nextFullHour().addingTimeInterval(3600 * 3)
-    
+
+    init(onCreated: (() -> Void)? = nil) {
+        self.onCreated = onCreated
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -32,14 +37,14 @@ struct AddEventView: View {
                     TextField("Eventnummer", text: $eventNumber)
                     TextField("Veranstaltungsort (Location)", text: $location)
                 }
-                
+
                 Section(header: Text("Notizen")) {
                     TextEditor(text: $notes)
                         .frame(minHeight: 80)
                         .border(Color.gray.opacity(0.3), width: 1)
                         .cornerRadius(5)
                 }
-                
+
                 Section(header: Text("Zeitplan")) {
                     DatePicker("Setup Beginn", selection: $setupTime, displayedComponents: [.date, .hourAndMinute])
                     DatePicker("Event Start", selection: $eventStartTime, displayedComponents: [.date, .hourAndMinute])
@@ -58,25 +63,20 @@ struct AddEventView: View {
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-        } // Ende NavigationView
-    } // Ende body
-    
-    private func saveEvent() {
-        let newEvent = Event(context: viewContext)
-        newEvent.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        newEvent.notes = notes
-        newEvent.eventNumber = eventNumber
-        newEvent.location = location
-        newEvent.eventStartTime = eventStartTime
-        newEvent.setupTime = setupTime
-        newEvent.eventEndTime = eventEndTime
-        newEvent.timeStamp = Date()
-        
-        do {
-            try viewContext.save()
-            dismiss()
-        } catch {
-            print("Fehler beim Speichern: \(error.localizedDescription)")
         }
     }
-} // Ende struct
+
+    private func saveEvent() {
+        KernelEvent.create(
+            titel: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            notes: notes,
+            eventNumber: eventNumber,
+            location: location,
+            setupTime: setupTime,
+            eventStartTime: eventStartTime,
+            eventEndTime: eventEndTime
+        )
+        onCreated?()
+        dismiss()
+    }
+}

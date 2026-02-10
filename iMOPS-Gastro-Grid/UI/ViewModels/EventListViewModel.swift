@@ -1,101 +1,65 @@
 // ViewModels/EventListViewModel.swift
-// Source: test25B (einziges Vorkommen)
+// Paket 1 Phase B: Brain-backed statt NSFetchedResultsController
 
 import Foundation
-import CoreData
 import SwiftUI
 
-// MARK: - EventFilter ENUM (Muss außerhalb oder vor der Klasse stehen)
+// MARK: - EventFilter ENUM
 
 enum EventFilter: String, CaseIterable, Identifiable {
     case upcoming = "Bevorstehend"
     case past = "Vergangen"
     case all = "Alle"
-    
+
     var id: String { self.rawValue }
 }
 
-// MARK: - EventListViewModel CLASS
+// MARK: - EventListViewModel CLASS (Brain-backed)
 
-class EventListViewModel: NSObject, ObservableObject, NSFetchedResultsControllerDelegate {
+@available(iOS 17.0, *)
+class EventListViewModel: ObservableObject {
 
-    // MARK: - Properties
-    @Published var events: [Event] = []
-    private let viewContext: NSManagedObjectContext
-    private var fetchedResultsController: NSFetchedResultsController<Event>!
+    @Published var events: [KernelEvent] = []
 
-    // MARK: - Initializer
-
-    init(context: NSManagedObjectContext) {
-        self.viewContext = context
-        super.init()
-        setupFetchedResultsController()
+    init() {
+        refresh()
     }
 
-    // MARK: - Setup
-
-    private func setupFetchedResultsController() {
-        // HINWEIS: request muss innerhalb der Funktion definiert werden
-        let request: NSFetchRequest<Event> = Event.fetchRequest() 
-
-        // KORRIGIERT: Nur EINE Definition des Sortier-Descriptors, String-basiert für Stabilität
-        let dateSort = NSSortDescriptor(key: "eventStartTime", ascending: true)
-        request.sortDescriptors = [dateSort]
-
-        fetchedResultsController = NSFetchedResultsController(
-            fetchRequest: request,
-            managedObjectContext: viewContext,
-            sectionNameKeyPath: nil,
-            cacheName: nil
-        )
-        fetchedResultsController.delegate = self
-
-        do {
-            try fetchedResultsController.performFetch()
-            if let fetchedEvents = fetchedResultsController.fetchedObjects {
-                self.events = self.prioritizeEvents(fetchedEvents)
-            }
-        } catch {
-            print("❌ Fehler beim initialen Fetch: \(error.localizedDescription)")
-        }
+    /// Legacy init fuer Kompatibilitaet (context wird ignoriert)
+    convenience init(context: Any) {
+        self.init()
     }
-    
-    // MARK: - Filter Logik (HINWEIS: Jetzt KORREKT innerhalb der Klasse!)
+
+    // MARK: - Refresh from Brain
+
+    func refresh() {
+        events = prioritizeEvents(KernelEvent.loadAll())
+    }
+
+    // MARK: - Filter Logik
 
     func applyFilter(filter: EventFilter) {
         let now = Date()
-        var predicate: NSPredicate? = NSPredicate(format: "eventNumber != nil")
-        
+        var allEvents = KernelEvent.loadAll()
+
         switch filter {
         case .upcoming:
-            let upcomingPredicate = NSPredicate(format: "eventStartTime >= %@", now as NSDate)
-            predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [predicate!, upcomingPredicate])
+            allEvents = allEvents.filter { ($0.eventStartTime ?? .distantPast) >= now }
         case .past:
-            let pastPredicate = NSPredicate(format: "eventStartTime < %@", now as NSDate)
-            predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [predicate!, pastPredicate])
+            allEvents = allEvents.filter { ($0.eventStartTime ?? .distantPast) < now }
         case .all:
-            predicate = NSPredicate(format: "eventNumber != nil")
+            break
         }
-        
-        fetchedResultsController.fetchRequest.predicate = predicate
-        
-        do {
-            try fetchedResultsController.performFetch()
-            if let fetchedEvents = fetchedResultsController.fetchedObjects {
-                self.events = self.prioritizeEvents(fetchedEvents)
-            }
-        } catch {
-            print("❌ Fehler beim Filter-Fetch: \(error.localizedDescription)")
-        }
-    }
 
+        events = prioritizeEvents(allEvents)
+    }
 
     // MARK: - Priorisierungslogik
 
-    private func prioritizeEvents(_ fetchedEvents: [Event]) -> [Event] {
-        return fetchedEvents.sorted { (eventA: Event, eventB: Event) -> Bool in
-            let isActiveA = hasActiveJobs(event: eventA)
-            let isActiveB = hasActiveJobs(event: eventB)
+    private func prioritizeEvents(_ fetchedEvents: [KernelEvent]) -> [KernelEvent] {
+        fetchedEvents.sorted { eventA, eventB in
+            let isActiveA = eventA.hasActiveJobs()
+            let isActiveB = eventB.hasActiveJobs()
 
             if isActiveA != isActiveB {
                 return isActiveA
@@ -104,41 +68,18 @@ class EventListViewModel: NSObject, ObservableObject, NSFetchedResultsController
         }
     }
 
-    func hasActiveJobs(event: Event) -> Bool {
-        guard let jobs = event.jobs as? Set<Auftrag> else { return false }
-        return jobs.contains { job in
-            // HINWEIS: job.status muss ein String-Enum oder eine Comparable Property sein
-            return job.status == .inProgress || job.status == .pending || job.status == .onHold
-        }
-    }
-
-    // MARK: - Öffentliche CRUD Funktionen
+    // MARK: - CRUD
 
     func deleteEvents(offsets: IndexSet) {
         withAnimation {
-            offsets.map { events[$0] }.forEach { viewContext.delete($0) }
-            saveContext()
-        }
-    }
-
-    // MARK: - NSFetchedResultsControllerDelegate
-
-    func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
-        if let fetchedEvents = controller.fetchedObjects as? [Event] {
-            DispatchQueue.main.async {
-                self.events = self.prioritizeEvents(fetchedEvents)
+            for index in offsets {
+                let event = events[index]
+                for job in event.loadJobs() {
+                    KernelAuftrag.delete(id: job.id)
+                }
+                KernelEvent.delete(id: event.id)
             }
-        }
-    }
-
-    // MARK: - Core Data Helper
-
-    private func saveContext() {
-        do {
-            try viewContext.save()
-        } catch {
-            let nsError = error as NSError
-            print("❌ Fehler beim Speichern im EventListViewModel: \(nsError.localizedDescription)")
+            events.remove(atOffsets: offsets)
         }
     }
 }

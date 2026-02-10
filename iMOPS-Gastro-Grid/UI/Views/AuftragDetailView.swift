@@ -1,9 +1,7 @@
 // Views/AuftragDetailView.swift
-// Paket 1 Phase B: Brain-backed (CoreData-frei fuer Job-Daten)
-// CoreData bleibt NUR fuer Knowledge-Subviews (CDProduct, CDLexikonEntry)
+// Paket 1 Phase A: Komplett CoreData-frei (Kernel statt CDProduct/CDLexikonEntry).
 
 import SwiftUI
-import CoreData
 
 // MARK: - Master = AuftragExtrasPayload
 typealias JobExtrasPayload = AuftragExtrasPayload
@@ -11,7 +9,6 @@ typealias JobExtrasPayload = AuftragExtrasPayload
 // MARK: - AuftragDetailView
 @available(iOS 17.0, *)
 struct AuftragDetailView: View {
-    @Environment(\.managedObjectContext) private var ctx
     let jobID: String
 
     @State private var job: KernelAuftrag?
@@ -79,7 +76,6 @@ struct AuftragDetailView: View {
                     recalcAllergens()
                 }
             )
-            .environment(\.managedObjectContext, ctx)
         }
     }
 
@@ -414,10 +410,8 @@ struct AuftragDetailView: View {
             }
 
             PinnedProductsSection(productIDs: extras.pinnedProductIDs)
-                .environment(\.managedObjectContext, ctx)
 
             PinnedLexikonSection(codes: extras.pinnedLexikonCodes)
-                .environment(\.managedObjectContext, ctx)
 
             Text("Pins sind Quick-Links (Produkte/Lexikon), die zur SOP gehoeren.")
                 .font(.caption)
@@ -460,17 +454,15 @@ struct AuftragDetailView: View {
         }
     }
 
-    // MARK: - Allergen-Aggregation aus gepinnten Produkten (CoreData fuer CDProduct)
+    // MARK: - Allergen-Aggregation aus gepinnten Produkten (Kernel-native)
 
     private func recalcAllergens() {
-        let req: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
-        req.predicate = NSPredicate(format: "id IN %@", extras.pinnedProductIDs)
-        let products = (try? ctx.fetch(req)) ?? []
+        let productMap = KernelProduct.loadByIDs(extras.pinnedProductIDs)
 
         var allCodes = Set<String>()
-        for p in products {
-            if let codes = p.allergene {
-                codes.split(separator: ",").forEach {
+        for (_, p) in productMap {
+            if !p.allergene.isEmpty {
+                p.allergene.split(separator: ",").forEach {
                     allCodes.insert(String($0).trimmingCharacters(in: .whitespaces))
                 }
             }

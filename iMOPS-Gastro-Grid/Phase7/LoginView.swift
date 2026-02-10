@@ -3,32 +3,17 @@
 //  iMOPS-Gastro-Grid
 //
 //  Phase 7.0: Login-Screen mit User-Kacheln + PIN-Eingabe
-//
-//  ┌─────────────────────────────────┐
-//  │  Wer bist du?                   │
-//  │                                 │
-//  │  [Peter]  [Anna]  [Max]  [+]    │
-//  │                                 │
-//  │  PIN: [____]                    │
-//  └─────────────────────────────────┘
+//  Paket 1 Phase A: CoreData-frei (KernelEmployee statt @FetchRequest<Employee>).
 //
 
 import SwiftUI
-import CoreData
 
 @available(iOS 17.0, *)
 struct LoginView: View {
-    @Environment(\.managedObjectContext) private var viewContext
     @Environment(AppSession.self) private var session
 
-    @FetchRequest(
-        entity: Employee.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == YES")
-    )
-    private var employees: FetchedResults<Employee>
-
-    @State private var selectedEmployee: Employee?
+    @State private var employees: [KernelEmployee] = []
+    @State private var selectedEmployee: KernelEmployee?
     @State private var pinInput: String = ""
     @State private var showError: Bool = false
     @State private var errorMessage: String = ""
@@ -51,16 +36,23 @@ struct LoginView: View {
         }
         .background(Color(.systemGroupedBackground))
         .sheet(isPresented: $showAddEmployee) {
-            LoginAddEmployeeSheet(context: viewContext)
+            LoginAddEmployeeSheet {
+                reloadEmployees()
+            }
         }
         .sheet(isPresented: $showSetupPIN) {
             if let emp = selectedEmployee {
-                SetupPINSheet(employee: emp, context: viewContext) {
+                SetupPINSheet(employee: emp) {
                     // Nach PIN-Setup direkt einloggen
                     performLogin(emp)
                 }
             }
         }
+        .onAppear { reloadEmployees() }
+    }
+
+    private func reloadEmployees() {
+        employees = KernelEmployee.loadActive()
     }
 
     // MARK: - Header
@@ -91,7 +83,7 @@ struct LoginView: View {
             LazyVGrid(columns: [
                 GridItem(.adaptive(minimum: 120, maximum: 160), spacing: 16)
             ], spacing: 16) {
-                ForEach(Array(employees)) { employee in
+                ForEach(employees) { employee in
                     UserTile(employee: employee) {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             selectedEmployee = employee
@@ -167,12 +159,12 @@ struct LoginView: View {
 
             if let emp = selectedEmployee {
                 VStack(spacing: 8) {
-                    Image(systemName: emp.phase7Rolle.sfSymbol)
+                    Image(systemName: emp.rolle.sfSymbol)
                         .font(.system(size: 44))
                         .foregroundStyle(Color.accentColor)
-                    Text(emp.name ?? "?")
+                    Text(emp.name)
                         .font(.title2.bold())
-                    Text(emp.phase7Rolle.displayName)
+                    Text(emp.rolleDisplayName)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -227,13 +219,11 @@ struct LoginView: View {
                 }
             }
             HStack(spacing: 16) {
-                // Leerer Platz links
                 Color.clear
                     .frame(width: 72, height: 52)
 
                 pinButton("0")
 
-                // Loeschen
                 Button {
                     if !pinInput.isEmpty {
                         pinInput.removeLast()
@@ -277,10 +267,9 @@ struct LoginView: View {
             errorMessage = "Falsche PIN"
             pinInput = ""
 
-            // Fehlgeschlagenen Login loggen
             TheBrain.shared.auditTrail?.log(
                 action: "LOGIN_FAILED",
-                userId: emp.id?.uuidString ?? "?",
+                userId: emp.id,
                 details: "PIN falsch",
                 actorType: "user",
                 result: "DENIED"
@@ -288,13 +277,12 @@ struct LoginView: View {
         }
     }
 
-    private func performLogin(_ emp: Employee) {
-        guard let uid = emp.id else { return }
-        emp.syncToTheBrain()
+    private func performLogin(_ emp: KernelEmployee) {
+        guard let uid = UUID(uuidString: emp.id) else { return }
         session.login(
             employeeID: uid,
-            name: emp.name ?? "?",
-            rolle: emp.phase7Rolle
+            name: emp.name,
+            rolle: emp.rolle
         )
     }
 }
@@ -303,7 +291,7 @@ struct LoginView: View {
 
 @available(iOS 17.0, *)
 private struct UserTile: View {
-    let employee: Employee
+    let employee: KernelEmployee
     let onTap: () -> Void
 
     var body: some View {
@@ -313,16 +301,16 @@ private struct UserTile: View {
                     Circle()
                         .fill(rolleColor.opacity(0.15))
                         .frame(width: 56, height: 56)
-                    Text(initialen)
+                    Text(employee.initialen)
                         .font(.title2.bold())
                         .foregroundStyle(rolleColor)
                 }
 
-                Text(employee.name ?? "?")
+                Text(employee.name)
                     .font(.subheadline.bold())
                     .lineLimit(1)
 
-                Text(employee.phase7Rolle.displayName)
+                Text(employee.rolleDisplayName)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -333,17 +321,8 @@ private struct UserTile: View {
         .buttonStyle(.plain)
     }
 
-    private var initialen: String {
-        guard let name = employee.name else { return "?" }
-        let parts = name.split(separator: " ")
-        if parts.count >= 2 {
-            return String(parts[0].prefix(1) + parts[1].prefix(1)).uppercased()
-        }
-        return String(name.prefix(2)).uppercased()
-    }
-
     private var rolleColor: Color {
-        switch employee.phase7Rolle {
+        switch employee.rolle {
         case .mitarbeiter: return .blue
         case .schichtleiter: return .orange
         case .dispatcher: return .purple
@@ -356,8 +335,8 @@ private struct UserTile: View {
 
 @available(iOS 17.0, *)
 private struct LoginAddEmployeeSheet: View {
-    let context: NSManagedObjectContext
     @Environment(\.dismiss) private var dismiss
+    var onSaved: () -> Void
 
     @State private var name: String = ""
     @State private var rolle: Rolle = .mitarbeiter
@@ -399,28 +378,12 @@ private struct LoginAddEmployeeSheet: View {
     }
 
     private func createEmployee() {
-        let emp = Employee(context: context)
-        emp.id = UUID()
-        emp.name = name.trimmingCharacters(in: .whitespaces)
-        emp.rolle = rolle.stringValue
-        emp.isActive = true
-        emp.setPIN(pin)
-
-        do {
-            try context.save()
-            emp.syncToTheBrain()
-
-            TheBrain.shared.auditTrail?.log(
-                action: "EMPLOYEE_CREATED",
-                userId: emp.id?.uuidString ?? "SYSTEM",
-                details: "Name: \(emp.name ?? "?"), Rolle: \(rolle.displayName)",
-                actorType: "system",
-                result: "OK"
-            )
-        } catch {
-            print("iMOPS-ERROR: Employee erstellen fehlgeschlagen: \(error)")
-        }
-
+        KernelEmployee.create(
+            name: name.trimmingCharacters(in: .whitespaces),
+            rolle: rolle,
+            pin: pin
+        )
+        onSaved()
         dismiss()
     }
 }
@@ -429,8 +392,7 @@ private struct LoginAddEmployeeSheet: View {
 
 @available(iOS 17.0, *)
 private struct SetupPINSheet: View {
-    let employee: Employee
-    let context: NSManagedObjectContext
+    let employee: KernelEmployee
     let onComplete: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -442,7 +404,7 @@ private struct SetupPINSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("PIN fuer \(employee.name ?? "?") einrichten")
+                    Text("PIN fuer \(employee.name) einrichten")
                         .font(.headline)
                 }
                 Section("Neue PIN (4 Ziffern)") {
@@ -480,12 +442,7 @@ private struct SetupPINSheet: View {
             return
         }
         employee.setPIN(pin)
-        do {
-            try context.save()
-            dismiss()
-            onComplete()
-        } catch {
-            print("iMOPS-ERROR: PIN speichern fehlgeschlagen: \(error)")
-        }
+        dismiss()
+        onComplete()
     }
 }

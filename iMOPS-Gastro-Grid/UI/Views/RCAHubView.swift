@@ -10,12 +10,11 @@
 //
 
 import SwiftUI
-import CoreData
 
 // MARK: - RCA Hub (Hauptansicht)
+// Paket 1 Phase A: CoreData-frei (KernelEvent statt @FetchRequest<Event>).
 
 struct RCAHubView: View {
-    @Environment(\.managedObjectContext) private var ctx
     private var store = RCAStore.shared
 
     @State private var showCamera = false
@@ -68,7 +67,6 @@ struct RCAHubView: View {
                 RCAAnnotationSheet(image: img) {
                     capturedImage = nil
                 }
-                .environment(\.managedObjectContext, ctx)
             }
         }
         .onChange(of: capturedImage) {
@@ -285,21 +283,21 @@ struct RCADetailView: View {
 
 struct RCAAnnotationSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var ctx
     let image: UIImage
     var onDone: () -> Void
 
     @State private var note: String = ""
-    @State private var selectedEvent: Event?
+    @State private var selectedEventID: String?
     @State private var selectedTags: Set<String> = []
 
-    private let availableTags = ["HACCP", "Temperatur", "Hygiene", "Abweichung", "Schulung", "Qualität"]
+    private let availableTags = ["HACCP", "Temperatur", "Hygiene", "Abweichung", "Schulung", "Qualitaet"]
 
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Event.eventStartTime, ascending: false)],
-        animation: .default
-    )
-    private var events: FetchedResults<Event>
+    // Kernel-native: KernelEvent statt @FetchRequest<Event>
+    private var events: [KernelEvent] {
+        KernelEvent.loadAll().sorted {
+            ($0.eventStartTime ?? .distantPast) > ($1.eventStartTime ?? .distantPast)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -346,14 +344,14 @@ struct RCAAnnotationSheet: View {
                         }
                     }
 
-                    // Event-Zuordnung
+                    // Event-Zuordnung (Kernel-native)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Event zuordnen").font(.headline)
 
-                        Picker("Event", selection: $selectedEvent) {
-                            Text("Kein Event").tag(nil as Event?)
-                            ForEach(events, id: \.objectID) { event in
-                                Text(event.title ?? "Event").tag(event as Event?)
+                        Picker("Event", selection: $selectedEventID) {
+                            Text("Kein Event").tag(nil as String?)
+                            ForEach(events) { event in
+                                Text(event.titel).tag(event.id as String?)
                             }
                         }
                         .pickerStyle(.menu)
@@ -369,11 +367,13 @@ struct RCAAnnotationSheet: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Speichern") {
+                        let selectedEvent = events.first(where: { $0.id == selectedEventID })
                         _ = RCAStore.shared.addEntry(
                             image: image,
                             note: note,
                             tags: Array(selectedTags),
-                            event: selectedEvent
+                            eventID: selectedEventID,
+                            eventTitle: selectedEvent?.titel
                         )
                         onDone()
                         dismiss()

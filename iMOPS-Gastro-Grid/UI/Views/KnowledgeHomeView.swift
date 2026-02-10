@@ -1,14 +1,10 @@
-// Source: test25B (einziges Vorkommen)
+// Paket 1 Phase A: CoreData-frei (Kernel statt CDProduct/CDLexikonEntry).
 //
 //  KnowledgeHomeView.swift
-//  test25B
+//  iMOPS-Gastro-Grid
 //
-//  Created by Andreas Pelczer on 13.01.26.
-//
-
 
 import SwiftUI
-import CoreData
 
 /// Modernes Knowledge-Home: Produkte + Lexikon, Suche, schöner Look (iOS 15 kompatibel).
 struct KnowledgeHomeView: View {
@@ -17,8 +13,6 @@ struct KnowledgeHomeView: View {
         case lexikon = "Lexikon"
         var id: String { rawValue }
     }
-
-    @Environment(\.managedObjectContext) private var context
 
     @State private var mode: Mode = .products
     @State private var searchText: String = ""
@@ -64,16 +58,10 @@ struct KnowledgeHomeView: View {
                 }
             }
         }
-        .onAppear {
-            print("📍 KnowledgeHomeView erschienen -> starte ImportIfNeeded")
-            KnowledgeImporter.importIfNeeded(into: context)
-        }
     }
 }
 
 private struct CategoryBar: View {
-    @Environment(\.managedObjectContext) private var context
-
     let mode: KnowledgeHomeView.Mode
     let searchText: String
     @Binding var selectedCategory: String
@@ -104,33 +92,15 @@ private struct CategoryBar: View {
         }
     }
 
-    /// Lädt Kategorien (simpel + robust) aus Core Data.
+    /// Laedt Kategorien aus Kernel (Brain).
     private func refreshCategories() {
         var set = Set<String>()
         set.insert("Alle")
 
         if mode == .products {
-            let req: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
-            req.fetchBatchSize = 500
-            req.returnsObjectsAsFaults = true
-            req.includesPropertyValues = true
-
-            if let result = try? context.fetch(req) {
-                for p in result {
-                    if let c = p.category, !c.isEmpty { set.insert(c) }
-                }
-            }
+            KernelProduct.categories().forEach { set.insert($0) }
         } else {
-            let req: NSFetchRequest<CDLexikonEntry> = CDLexikonEntry.fetchRequest()
-            req.fetchBatchSize = 500
-            req.returnsObjectsAsFaults = true
-            req.includesPropertyValues = true
-
-            if let result = try? context.fetch(req) {
-                for e in result {
-                    if let c = e.kategorie, !c.isEmpty { set.insert(c) }
-                }
-            }
+            KernelLexikonEntry.categories().forEach { set.insert($0) }
         }
 
         categories = Array(set).sorted { a, b in

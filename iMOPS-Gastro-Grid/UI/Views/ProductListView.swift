@@ -1,31 +1,15 @@
-// Source: test25B (einziges Vorkommen)
+// Paket 1 Phase A: CoreData-frei (KernelProduct statt @FetchRequest<CDProduct>).
 import SwiftUI
-import CoreData
 
 struct ProductListView: View {
-    @Environment(\.managedObjectContext) private var ctx
-
-    @FetchRequest private var products: FetchedResults<CDProduct>
-
     private let searchText: String
     private let category: String
+    private var products: [KernelProduct]
 
     init(searchText: String, category: String) {
         self.searchText = searchText
         self.category = category
-
-        let predicate = ProductListView.makePredicate(searchText: searchText, category: category)
-
-        let request: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
-        request.sortDescriptors = [
-            NSSortDescriptor(keyPath: \CDProduct.category, ascending: true),
-            NSSortDescriptor(keyPath: \CDProduct.name, ascending: true)
-        ]
-        request.predicate = predicate
-        request.fetchBatchSize = 80
-        request.returnsObjectsAsFaults = true
-
-        _products = FetchRequest(fetchRequest: request, animation: .default)
+        self.products = KernelProduct.search(text: searchText, category: category)
     }
 
     var body: some View {
@@ -33,7 +17,6 @@ struct ProductListView: View {
             .scrollContentBackground(.hidden)
     }
 
-    // ✅ ausgelagert, damit wir nicht doppeln müssen
     private var listBody: some View {
         List {
             if products.isEmpty {
@@ -51,7 +34,7 @@ struct ProductListView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 16))
 
-                ForEach(products, id: \.objectID) { product in
+                ForEach(products) { product in
                     NavigationLink(destination: ProductKnowledgeDetailView(product: product)) {
                         ProductKnowledgeRow(product: product)
                     }
@@ -61,9 +44,9 @@ struct ProductListView: View {
                     .listRowInsets(EdgeInsets())
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
-                            deleteProduct(product)
+                            KernelProduct.delete(id: product.id)
                         } label: {
-                            Label("Löschen", systemImage: "trash")
+                            Label("Loeschen", systemImage: "trash")
                         }
                     }
                 }
@@ -72,29 +55,5 @@ struct ProductListView: View {
         .listStyle(.plain)
         .background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
         .padding(.top, 6)
-    }
-
-    private func deleteProduct(_ product: CDProduct) {
-        ctx.delete(product)
-        do { try ctx.save() } catch { print("Produkt löschen Fehler: \(error)") }
-    }
-
-    private static func makePredicate(searchText: String, category: String) -> NSPredicate? {
-        var preds: [NSPredicate] = []
-
-        if category != "Alle" {
-            preds.append(NSPredicate(format: "category == %@", category))
-        }
-
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !q.isEmpty {
-            preds.append(
-                NSPredicate(format: "(name CONTAINS[cd] %@) OR (category CONTAINS[cd] %@) OR (dataSource CONTAINS[cd] %@)",
-                            q, q, q)
-            )
-        }
-
-        if preds.isEmpty { return nil }
-        return NSCompoundPredicate(andPredicateWithSubpredicates: preds)
     }
 }

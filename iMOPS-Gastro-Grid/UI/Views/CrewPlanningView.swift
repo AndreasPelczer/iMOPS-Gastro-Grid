@@ -1,35 +1,18 @@
-// Source: test25B (einziges Vorkommen)
+// Paket 1 Phase A: CoreData-frei (KernelEmployee statt @FetchRequest<Employee>).
 //
 //  CrewPlanningView.swift
-//  test25B
+//  iMOPS-Gastro-Grid
 //
-//  Created by Andreas Pelczer on 12.01.26.
-//
-//  Phase 5: Crew-Tab – Mitarbeiter verwalten + Auslastung sehen
+//  Phase 5: Crew-Tab - Mitarbeiter verwalten + Auslastung sehen
 //
 
 import SwiftUI
-import CoreData
 
 // MARK: - Crew Planning (Hauptansicht)
 
 struct CrewPlanningView: View {
-    @Environment(\.managedObjectContext) private var ctx
-
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == YES"),
-        animation: .default
-    )
-    private var activeEmployees: FetchedResults<Employee>
-
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == NO"),
-        animation: .default
-    )
-    private var inactiveEmployees: FetchedResults<Employee>
-
+    @State private var activeEmployees: [KernelEmployee] = []
+    @State private var inactiveEmployees: [KernelEmployee] = []
     @State private var showAddSheet = false
     @State private var showInactive = false
 
@@ -51,9 +34,16 @@ struct CrewPlanningView: View {
             }
         }
         .sheet(isPresented: $showAddSheet) {
-            AddEmployeeSheet()
-                .environment(\.managedObjectContext, ctx)
+            AddEmployeeSheet {
+                reloadEmployees()
+            }
         }
+        .onAppear { reloadEmployees() }
+    }
+
+    private func reloadEmployees() {
+        activeEmployees = KernelEmployee.loadActive()
+        inactiveEmployees = KernelEmployee.loadInactive()
     }
 
     // MARK: - Empty State
@@ -67,7 +57,7 @@ struct CrewPlanningView: View {
             Text("Keine Mitarbeiter")
                 .font(.title3.bold())
 
-            Text("Lege dein Team an, um Aufträge gezielt\nzuweisen und die Auslastung zu sehen.")
+            Text("Lege dein Team an, um Auftraege gezielt\nzuweisen und die Auslastung zu sehen.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 32)
@@ -88,8 +78,7 @@ struct CrewPlanningView: View {
             // Auslastungs-Header
             if !activeEmployees.isEmpty {
                 Section {
-                    CrewLoadSummary()
-                        .environment(\.managedObjectContext, ctx)
+                    CrewLoadSummary(employees: activeEmployees)
                 }
             }
 
@@ -97,7 +86,9 @@ struct CrewPlanningView: View {
             Section("Aktiv (\(activeEmployees.count))") {
                 ForEach(activeEmployees) { emp in
                     NavigationLink {
-                        EmployeeDetailView(employee: emp)
+                        EmployeeDetailView(employee: emp) {
+                            reloadEmployees()
+                        }
                     } label: {
                         EmployeeRowView(employee: emp)
                     }
@@ -105,9 +96,9 @@ struct CrewPlanningView: View {
                 .onDelete { offsets in
                     for idx in offsets {
                         let emp = activeEmployees[idx]
-                        emp.isActive = false
-                        try? ctx.save()
+                        KernelEmployee.setActive(id: emp.id, active: false)
                     }
+                    reloadEmployees()
                 }
             }
 
@@ -121,8 +112,8 @@ struct CrewPlanningView: View {
                                     .opacity(0.6)
                                 Spacer()
                                 Button("Aktivieren") {
-                                    emp.isActive = true
-                                    try? ctx.save()
+                                    KernelEmployee.setActive(id: emp.id, active: true)
+                                    reloadEmployees()
                                 }
                                 .font(.caption)
                                 .buttonStyle(.bordered)
@@ -130,9 +121,9 @@ struct CrewPlanningView: View {
                         }
                         .onDelete { offsets in
                             for idx in offsets {
-                                ctx.delete(inactiveEmployees[idx])
+                                KernelEmployee.delete(id: inactiveEmployees[idx].id)
                             }
-                            try? ctx.save()
+                            reloadEmployees()
                         }
                     }
                 }
@@ -145,42 +136,31 @@ struct CrewPlanningView: View {
 // MARK: - Employee Row
 
 struct EmployeeRowView: View {
-    @ObservedObject var employee: Employee
-    @Environment(\.managedObjectContext) private var ctx
-
-    private var openJobCount: Int {
-        let name = employee.name ?? ""
-        guard !name.isEmpty else { return 0 }
-        let req: NSFetchRequest<Auftrag> = Auftrag.fetchRequest()
-        req.predicate = NSPredicate(format: "employeeName == %@ AND isCompleted == NO", name)
-        return (try? ctx.count(for: req)) ?? 0
-    }
+    let employee: KernelEmployee
 
     var body: some View {
         HStack(spacing: 12) {
             // Avatar
             ZStack {
                 Circle()
-                    .fill(employee.isActive ? Color.accentColor.opacity(0.15) : Color(.systemGray5))
+                    .fill(employee.aktiv ? Color.accentColor.opacity(0.15) : Color(.systemGray5))
                     .frame(width: 44, height: 44)
-                Text(initials)
+                Text(employee.initialen)
                     .font(.headline)
-                    .foregroundStyle(employee.isActive ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(employee.aktiv ? Color.accentColor : Color.secondary)
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(employee.name ?? "Unbenannt")
+                Text(employee.name.isEmpty ? "Unbenannt" : employee.name)
                     .font(.body.weight(.medium))
 
                 HStack(spacing: 8) {
-                    if let rolle = employee.rolle, !rolle.isEmpty {
-                        Text(rolle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(employee.rolleDisplayName)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
 
-                    if openJobCount > 0 {
-                        Label("\(openJobCount) offen", systemImage: "tray.full")
+                    if employee.openJobCount > 0 {
+                        Label("\(employee.openJobCount) offen", systemImage: "tray.full")
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
@@ -188,28 +168,20 @@ struct EmployeeRowView: View {
             }
         }
     }
-
-    private var initials: String {
-        let parts = (employee.name ?? "?").split(separator: " ")
-        if parts.count >= 2 {
-            return "\(parts[0].prefix(1))\(parts[1].prefix(1))".uppercased()
-        }
-        return String((employee.name ?? "?").prefix(2)).uppercased()
-    }
 }
 
 // MARK: - Add Employee Sheet
 
 struct AddEmployeeSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var ctx
+    var onSaved: () -> Void
 
     @State private var name: String = ""
     @State private var rolle: String = ""
     @State private var telefon: String = ""
     @State private var notiz: String = ""
 
-    private let rollenVorschlaege = ["Koch", "Beistand", "Azubi", "Servicekraft", "Küchenchef", "Spüle", "Logistik"]
+    private let rollenVorschlaege = ["Koch", "Beistand", "Azubi", "Servicekraft", "Kuechenchef", "Spuele", "Logistik"]
 
     var body: some View {
         NavigationStack {
@@ -231,7 +203,7 @@ struct AddEmployeeSheet: View {
                 }
 
                 Section("Notiz") {
-                    TextField("Optional: Allergien, Einschränkungen, etc.", text: $notiz, axis: .vertical)
+                    TextField("Optional: Allergien, Einschraenkungen, etc.", text: $notiz, axis: .vertical)
                         .lineLimit(2...4)
                 }
             }
@@ -251,14 +223,13 @@ struct AddEmployeeSheet: View {
     }
 
     private func saveAndDismiss() {
-        let emp = Employee(context: ctx)
-        emp.id = UUID()
-        emp.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        emp.rolle = rolle
-        emp.telefon = telefon
-        emp.notiz = notiz
-        emp.isActive = true
-        do { try ctx.save() } catch { print("Employee save Fehler: \(error)") }
+        KernelEmployee.create(
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            rolle: .mitarbeiter,
+            telefon: telefon,
+            notiz: notiz
+        )
+        onSaved()
         dismiss()
     }
 }
@@ -266,36 +237,26 @@ struct AddEmployeeSheet: View {
 // MARK: - Employee Detail
 
 struct EmployeeDetailView: View {
-    @Environment(\.managedObjectContext) private var ctx
-    @ObservedObject var employee: Employee
+    let employee: KernelEmployee
+    var onChanged: () -> Void
 
     @State private var isEditing = false
     @State private var editName: String = ""
     @State private var editRolle: String = ""
     @State private var editTelefon: String = ""
     @State private var editNotiz: String = ""
-    @State private var employeeJobs: [Auftrag] = []
+    @State private var openJobs: [KernelAuftrag] = []
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-
-                // Profil-Card
                 profilCard
-
-                // Offene Aufträge
-                if !employeeJobs.isEmpty {
-                    jobsCard
-                }
-
-                // Notiz
-                if !(employee.notiz ?? "").isEmpty || isEditing {
-                    notizCard
-                }
+                if !openJobs.isEmpty { jobsCard }
+                if !employee.notiz.isEmpty || isEditing { notizCard }
             }
             .padding()
         }
-        .navigationTitle(employee.name ?? "Mitarbeiter")
+        .navigationTitle(employee.name.isEmpty ? "Mitarbeiter" : employee.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -306,7 +267,7 @@ struct EmployeeDetailView: View {
         }
         .onAppear {
             loadFields()
-            loadOpenJobs()
+            openJobs = employee.loadOpenJobs()
         }
     }
 
@@ -315,12 +276,11 @@ struct EmployeeDetailView: View {
     private var profilCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                // Avatar groß
                 ZStack {
                     Circle()
                         .fill(Color.accentColor.opacity(0.15))
                         .frame(width: 64, height: 64)
-                    Text(initials)
+                    Text(employee.initialen)
                         .font(.title.bold())
                         .foregroundStyle(Color.accentColor)
                 }
@@ -331,7 +291,7 @@ struct EmployeeDetailView: View {
                             .font(.title2.bold())
                             .textFieldStyle(.roundedBorder)
                     } else {
-                        Text(employee.name ?? "")
+                        Text(employee.name)
                             .font(.title2.bold())
                     }
 
@@ -339,8 +299,8 @@ struct EmployeeDetailView: View {
                         TextField("Rolle", text: $editRolle)
                             .font(.subheadline)
                             .textFieldStyle(.roundedBorder)
-                    } else if let rolle = employee.rolle, !rolle.isEmpty {
-                        Text(rolle)
+                    } else {
+                        Text(employee.rolleDisplayName)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -351,17 +311,16 @@ struct EmployeeDetailView: View {
                 TextField("Telefon", text: $editTelefon)
                     .textFieldStyle(.roundedBorder)
                     .keyboardType(.phonePad)
-            } else if let tel = employee.telefon, !tel.isEmpty {
-                Label(tel, systemImage: "phone.fill")
+            } else if !employee.telefon.isEmpty {
+                Label(employee.telefon, systemImage: "phone.fill")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
-            // Stats
             HStack(spacing: 16) {
-                statBadge(label: "Offen", count: employeeJobs.count, color: .orange)
-                statBadge(label: "Status", text: employee.isActive ? "Aktiv" : "Inaktiv",
-                         color: employee.isActive ? .green : .gray)
+                statBadge(label: "Offen", count: openJobs.count, color: .orange)
+                statBadge(label: "Status", text: employee.aktiv ? "Aktiv" : "Inaktiv",
+                         color: employee.aktiv ? .green : .gray)
             }
         }
         .padding()
@@ -373,34 +332,29 @@ struct EmployeeDetailView: View {
 
     private var jobsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Offene Aufträge (\(employeeJobs.count))")
+            Text("Offene Auftraege (\(openJobs.count))")
                 .font(.headline)
 
-            ForEach(employeeJobs, id: \.objectID) { job in
-                NavigationLink {
-                    AuftragDetailView(job: job)
-                } label: {
-                    HStack(spacing: 10) {
-                        Circle()
-                            .fill(job.status.color)
-                            .frame(width: 10, height: 10)
+            ForEach(openJobs) { job in
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(job.statusColor)
+                        .frame(width: 10, height: 10)
 
-                        Text(job.processingDetails ?? "Auftrag")
-                            .font(.subheadline)
-                            .lineLimit(1)
+                    Text(job.title.isEmpty ? "Auftrag" : job.title)
+                        .font(.subheadline)
+                        .lineLimit(1)
 
-                        Spacer()
+                    Spacer()
 
-                        Text(job.status.displayName)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 10)
-                    .background(.thinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    Text(job.jobStatus.displayName)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 10)
+                .background(.thinMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
         }
         .padding()
@@ -422,7 +376,7 @@ struct EmployeeDetailView: View {
                     .background(Color(.systemGray6))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             } else {
-                Text(employee.notiz ?? "")
+                Text(employee.notiz)
                     .font(.body)
                     .foregroundStyle(.secondary)
             }
@@ -464,28 +418,11 @@ struct EmployeeDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
-    private var initials: String {
-        let parts = (employee.name ?? "?").split(separator: " ")
-        if parts.count >= 2 {
-            return "\(parts[0].prefix(1))\(parts[1].prefix(1))".uppercased()
-        }
-        return String((employee.name ?? "?").prefix(2)).uppercased()
-    }
-
-    private func loadOpenJobs() {
-        let name = employee.name ?? ""
-        guard !name.isEmpty else { employeeJobs = []; return }
-        let req: NSFetchRequest<Auftrag> = Auftrag.fetchRequest()
-        req.predicate = NSPredicate(format: "employeeName == %@ AND isCompleted == NO", name)
-        req.sortDescriptors = [NSSortDescriptor(keyPath: \Auftrag.statusRawValue, ascending: true)]
-        employeeJobs = (try? ctx.fetch(req)) ?? []
-    }
-
     private func loadFields() {
-        editName = employee.name ?? ""
-        editRolle = employee.rolle ?? ""
-        editTelefon = employee.telefon ?? ""
-        editNotiz = employee.notiz ?? ""
+        editName = employee.name
+        editRolle = employee.rolleDisplayName
+        editTelefon = employee.telefon
+        editNotiz = employee.notiz
     }
 
     private func startEditing() {
@@ -494,34 +431,35 @@ struct EmployeeDetailView: View {
     }
 
     private func saveChanges() {
-        employee.name = editName.trimmingCharacters(in: .whitespacesAndNewlines)
-        employee.rolle = editRolle
-        employee.telefon = editTelefon
-        employee.notiz = editNotiz
-        do { try ctx.save() } catch { print("Employee save Fehler: \(error)") }
+        KernelEmployee.update(
+            id: employee.id,
+            name: editName.trimmingCharacters(in: .whitespacesAndNewlines),
+            rolle: editRolle,
+            telefon: editTelefon,
+            notiz: editNotiz
+        )
         isEditing = false
+        onChanged()
     }
 }
 
-// MARK: - Crew Load Summary (Auslastungs-Überblick)
+// MARK: - Crew Load Summary (Auslastungs-Ueberblick)
 
 struct CrewLoadSummary: View {
-    @Environment(\.managedObjectContext) private var ctx
-
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == YES")
-    )
-    private var employees: FetchedResults<Employee>
+    let employees: [KernelEmployee]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Brigade-Auslastung", systemImage: "chart.bar.fill")
                 .font(.headline)
 
-            let data = loadData()
+            let data = employees.compactMap { emp -> LoadItem? in
+                guard !emp.name.isEmpty else { return nil }
+                return LoadItem(name: emp.name, count: emp.openJobCount)
+            }
+
             if data.isEmpty {
-                Text("Noch keine Aufträge zugewiesen.")
+                Text("Noch keine Auftraege zugewiesen.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -557,15 +495,5 @@ struct CrewLoadSummary: View {
     private struct LoadItem {
         let name: String
         let count: Int
-    }
-
-    private func loadData() -> [LoadItem] {
-        employees.compactMap { emp -> LoadItem? in
-            guard let name = emp.name, !name.isEmpty else { return nil }
-            let req: NSFetchRequest<Auftrag> = Auftrag.fetchRequest()
-            req.predicate = NSPredicate(format: "employeeName == %@ AND isCompleted == NO", name)
-            let count = (try? ctx.count(for: req)) ?? 0
-            return LoadItem(name: name, count: count)
-        }
     }
 }

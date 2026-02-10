@@ -1,17 +1,16 @@
-// Source: test25B (einziges Vorkommen)
+// Paket 1 Phase A: CoreData-frei (KernelAuftrag statt Auftrag).
 import SwiftUI
-import CoreData
 
 struct JobHelpSheet: View {
-    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
 
-    @ObservedObject var job: Auftrag
+    let jobID: String
     var onSaved: () -> Void
 
     @State private var issueType: IssueType = .unclear
     @State private var message: String = ""
     @State private var markOnHold: Bool = true
+    @State private var existingNote: String = ""
 
     enum IssueType: String, CaseIterable, Identifiable {
         case unclear = "Unklar"
@@ -56,9 +55,11 @@ struct JobHelpSheet: View {
             }
         }
         .onAppear {
-            // falls storageNote bei dir Pflicht ist: besser vorfüllen statt leer lassen
-            if let existing = job.storageNote, !existing.isEmpty, message.isEmpty {
-                message = existing
+            if let job = KernelAuftrag.load(id: jobID) {
+                existingNote = job.storageNote
+                if !existingNote.isEmpty && message.isEmpty {
+                    message = existingNote
+                }
             }
         }
     }
@@ -67,22 +68,15 @@ struct JobHelpSheet: View {
         let stamp = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .short)
         let prefix = "HILFE (\(issueType.rawValue)) – \(stamp): "
 
-        let existing = job.storageNote ?? ""
-        let newText = (existing.isEmpty ? "" : existing + "\n") + prefix + message
+        let newText = (existingNote.isEmpty ? "" : existingNote + "\n") + prefix + message
 
-        // In deinem Log steht: storageNote is a required value -> also immer setzen!
-        job.storageNote = newText
+        KernelAuftrag.update(id: jobID, storageNote: newText)
 
         if markOnHold {
-            job.status = .onHold
+            KernelAuftrag.setStatus(id: jobID, .onHold)
         }
 
-        do {
-            try viewContext.save()
-            onSaved()
-            dismiss()
-        } catch {
-            print("❌ JobHelpSheet save error:", error)
-        }
+        onSaved()
+        dismiss()
     }
 }

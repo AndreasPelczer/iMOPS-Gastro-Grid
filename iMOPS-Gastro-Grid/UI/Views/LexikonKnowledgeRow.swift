@@ -1,17 +1,8 @@
-// Source: test25B (einziges Vorkommen)
-//
-//  LexikonKnowledgeRow.swift
-//  test25B
-//
-//  Created by Andreas Pelczer on 13.01.26.
-//
-
-
+// Paket 1 Phase A: CoreData-frei (KernelLexikonEntry statt CDLexikonEntry).
 import SwiftUI
-import CoreData
 
 struct LexikonKnowledgeRow: View {
-    @ObservedObject var entry: CDLexikonEntry
+    let entry: KernelLexikonEntry
 
     var body: some View {
         HStack(spacing: 12) {
@@ -25,17 +16,17 @@ struct LexikonKnowledgeRow: View {
             .frame(width: 44, height: 44)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(entry.name ?? "Unbenannt")
+                Text(entry.name.isEmpty ? "Unbenannt" : entry.name)
                     .font(.headline)
                     .foregroundColor(.primary)
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    if let code = entry.code, !code.isEmpty {
-                        Badge(text: code, systemImage: "number")
+                    if !entry.code.isEmpty {
+                        Badge(text: entry.code, systemImage: "number")
                     }
-                    if let kat = entry.kategorie, !kat.isEmpty {
-                        Badge(text: kat, systemImage: "folder.fill")
+                    if !entry.kategorie.isEmpty {
+                        Badge(text: entry.kategorie, systemImage: "folder.fill")
                     }
                 }
             }

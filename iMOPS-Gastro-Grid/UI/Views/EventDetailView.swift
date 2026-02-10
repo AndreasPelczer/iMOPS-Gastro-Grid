@@ -1,9 +1,6 @@
 // Views/EventDetailView.swift
-// Paket 1 Phase B: Brain-backed (CoreData-frei fuer Event/Auftrag-Daten)
-// Knowledge-Pins (CDProduct/CDLexikonEntry) bleiben auf CoreData.
-
+// Paket 1 Phase A: Komplett CoreData-frei (Kernel statt CoreData-Entities).
 import SwiftUI
-import CoreData
 
 // MARK: - Helpers: Extras JSON (Checkliste + Knowledge Pins)
 
@@ -32,9 +29,6 @@ enum JobFilter: String, CaseIterable, Identifiable {
 // -------------------------------------------------------------
 @available(iOS 17.0, *)
 struct EventDetailView: View {
-    // CoreData Context nur fuer Knowledge-Pins (CDProduct/CDLexikonEntry)
-    @Environment(\.managedObjectContext) private var viewContext
-
     let eventID: String
 
     @State private var event: KernelEvent?
@@ -131,7 +125,6 @@ struct EventDetailView: View {
                     KernelEvent.saveExtras(id: eventID, extras)
                 }
             )
-            .environment(\.managedObjectContext, viewContext)
         }
     }
 
@@ -419,7 +412,7 @@ struct EventDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    // MARK: - KNOWLEDGE CARD (bleibt CoreData: CDProduct/CDLexikonEntry)
+    // MARK: - KNOWLEDGE CARD (Kernel-native)
     private var knowledgeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -435,10 +428,8 @@ struct EventDetailView: View {
             }
 
             PinnedProductsSection(productIDs: extras.pinnedProductIDs)
-                .environment(\.managedObjectContext, viewContext)
 
             PinnedLexikonSection(codes: extras.pinnedLexikonCodes)
-                .environment(\.managedObjectContext, viewContext)
 
             Text("Tipp: Pinne Produkte und Lexikon-Eintraege fuer schnellen Zugriff.")
                 .font(.caption)
@@ -535,18 +526,17 @@ struct KernelEventTimelineBar: View {
 }
 
 // -------------------------------------------------------------
-// MARK: - KNOWLEDGE SHEET & DETAILS (bleibt CoreData)
+// MARK: - KNOWLEDGE SHEET & DETAILS (Kernel-native)
 // -------------------------------------------------------------
 
 struct KnowledgePinSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var ctx
     @Binding var pinnedProductIDs: [String]
     @Binding var pinnedLexikonCodes: [String]
     var onSave: () -> Void
     @State private var searchText: String = ""
-    @State private var foundProducts: [CDProduct] = []
-    @State private var foundLexikon: [CDLexikonEntry] = []
+    @State private var foundProducts: [KernelProduct] = []
+    @State private var foundLexikon: [KernelLexikonEntry] = []
 
     var body: some View {
         NavigationStack {
@@ -558,15 +548,15 @@ struct KnowledgePinSheet: View {
                 List {
                     if !foundProducts.isEmpty {
                         Section("Produkte") {
-                            ForEach(foundProducts, id: \.objectID) { p in
+                            ForEach(foundProducts) { p in
                                 HStack {
                                     VStack(alignment: .leading) {
-                                        Text(p.name ?? "Produkt")
-                                        Text(p.category ?? "").font(.caption).foregroundStyle(.secondary)
+                                        Text(p.name.isEmpty ? "Produkt" : p.name)
+                                        Text(p.kategorie).font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
                                     Button { pinProduct(p) } label: {
-                                        Image(systemName: pinnedProductIDs.contains(p.id ?? "") ? "pin.fill" : "pin")
+                                        Image(systemName: pinnedProductIDs.contains(p.id) ? "pin.fill" : "pin")
                                     }.buttonStyle(.plain)
                                 }
                             }
@@ -574,15 +564,15 @@ struct KnowledgePinSheet: View {
                     }
                     if !foundLexikon.isEmpty {
                         Section("Lexikon") {
-                            ForEach(foundLexikon, id: \.objectID) { e in
+                            ForEach(foundLexikon) { e in
                                 HStack {
                                     VStack(alignment: .leading) {
-                                        Text(e.name ?? "Eintrag")
-                                        Text(e.kategorie ?? "").font(.caption).foregroundStyle(.secondary)
+                                        Text(e.name.isEmpty ? "Eintrag" : e.name)
+                                        Text(e.kategorie).font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
                                     Button { pinLexikon(e) } label: {
-                                        Image(systemName: pinnedLexikonCodes.contains(e.code ?? "") ? "pin.fill" : "pin")
+                                        Image(systemName: pinnedLexikonCodes.contains(e.code) ? "pin.fill" : "pin")
                                     }.buttonStyle(.plain)
                                 }
                             }
@@ -601,37 +591,35 @@ struct KnowledgePinSheet: View {
 
     private func runSearch() {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pReq: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
-        if !q.isEmpty { pReq.predicate = NSPredicate(format: "name CONTAINS[cd] %@", q) }
-        pReq.fetchLimit = 20
-        let lReq: NSFetchRequest<CDLexikonEntry> = CDLexikonEntry.fetchRequest()
-        if !q.isEmpty { lReq.predicate = NSPredicate(format: "name CONTAINS[cd] %@", q) }
-        lReq.fetchLimit = 20
-        do { foundProducts = try ctx.fetch(pReq); foundLexikon = try ctx.fetch(lReq) } catch { }
+        if q.isEmpty {
+            foundProducts = Array(KernelProduct.loadAll().prefix(20))
+            foundLexikon = Array(KernelLexikonEntry.loadAll().prefix(20))
+        } else {
+            foundProducts = Array(KernelProduct.search(text: q, category: "Alle").prefix(20))
+            foundLexikon = Array(KernelLexikonEntry.search(text: q, category: "Alle").prefix(20))
+        }
     }
 
-    private func pinProduct(_ p: CDProduct) {
-        guard let id = p.id else { return }
-        if pinnedProductIDs.contains(id) { pinnedProductIDs.removeAll { $0 == id } } else { pinnedProductIDs.append(id) }
+    private func pinProduct(_ p: KernelProduct) {
+        if pinnedProductIDs.contains(p.id) { pinnedProductIDs.removeAll { $0 == p.id } } else { pinnedProductIDs.append(p.id) }
     }
 
-    private func pinLexikon(_ e: CDLexikonEntry) {
-        guard let code = e.code else { return }
-        if pinnedLexikonCodes.contains(code) { pinnedLexikonCodes.removeAll { $0 == code } } else { pinnedLexikonCodes.append(code) }
+    private func pinLexikon(_ e: KernelLexikonEntry) {
+        if pinnedLexikonCodes.contains(e.code) { pinnedLexikonCodes.removeAll { $0 == e.code } } else { pinnedLexikonCodes.append(e.code) }
     }
 }
 
 private struct ProductPinnedDetailView: View {
-    @ObservedObject var product: CDProduct
+    let product: KernelProduct
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading) {
-                    Text(product.name ?? "").font(.title2.bold())
-                    Text(product.category ?? "").foregroundStyle(.secondary)
+                    Text(product.name).font(.title2.bold())
+                    Text(product.kategorie).foregroundStyle(.secondary)
                 }.padding().background(.ultraThinMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
 
-                if let b = product.beschreibung { infoCard(title: "Beschreibung", text: b) }
+                if !product.beschreibung.isEmpty { infoCard(title: "Beschreibung", text: product.beschreibung) }
             }.padding()
         }
     }
@@ -644,16 +632,16 @@ private struct ProductPinnedDetailView: View {
 }
 
 private struct LexikonPinnedDetailView: View {
-    @ObservedObject var entry: CDLexikonEntry
+    let entry: KernelLexikonEntry
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading) {
-                    Text(entry.name ?? "").font(.title2.bold())
-                    Text(entry.kategorie ?? "").foregroundStyle(.secondary)
+                    Text(entry.name).font(.title2.bold())
+                    Text(entry.kategorie).foregroundStyle(.secondary)
                 }.padding().background(.ultraThinMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
 
-                if let b = entry.beschreibung { infoCard(title: "Beschreibung", text: b) }
+                if !entry.beschreibung.isEmpty { infoCard(title: "Beschreibung", text: entry.beschreibung) }
             }.padding()
         }
     }

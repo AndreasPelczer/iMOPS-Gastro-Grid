@@ -8,7 +8,7 @@
 //  Laedt alle Employees + Events + Auftraege aus CoreData in den Brain,
 //  damit Kernel-native Views sofort Daten haben.
 //
-//  Phase A: Employees + Events (Basis-Felder)
+//  Phase A: Employees + Events (Basis-Felder) + Produkte + Lexikon
 //  Phase B: Alle Event-Felder + Alle Auftrag-Felder
 //
 //  Langfristig (Phase C): Dieser Code wird entfernt, wenn
@@ -134,11 +134,112 @@ enum BootLoader {
         print("iMOPS-BOOT: \(jobs.count) Auftraege/Jobs in Brain geladen (Phase B).")
     }
 
-    /// Vollstaendiger Boot-Sync: Employees + Events + Jobs.
+    // MARK: - Phase A: Stammdaten Sync (Produkte + Lexikon)
+
+    /// Alle Produkte aus CoreData in den Brain laden.
+    /// Schreibt ^PRODUKT.{id}.* + ^ZUTAT.{productID}.{index}.*
+    static func syncProducts(context: NSManagedObjectContext) {
+        let req: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
+        guard let products = try? context.fetch(req) else {
+            print("iMOPS-BOOT: Product-Sync fehlgeschlagen (Fetch error)")
+            return
+        }
+
+        let brain = TheBrain.shared
+        for product in products {
+            guard let id = product.id, !id.isEmpty else { continue }
+
+            // Bereits im Brain? Skip
+            if let _: String = brain.get("^PRODUKT.\(id).name") { continue }
+
+            brain.set("^PRODUKT.\(id).name", product.name ?? "")
+            brain.set("^PRODUKT.\(id).beschreibung", product.beschreibung ?? "")
+            brain.set("^PRODUKT.\(id).kategorie", product.category ?? "")
+            brain.set("^PRODUKT.\(id).allergene", product.allergene ?? "")
+            brain.set("^PRODUKT.\(id).zusatzstoffe", product.zusatzstoffe ?? "")
+            brain.set("^PRODUKT.\(id).algorithmus", product.algorithmusText ?? "")
+            brain.set("^PRODUKT.\(id).kcal", product.kcal ?? "")
+            brain.set("^PRODUKT.\(id).fett", product.fett ?? "")
+            brain.set("^PRODUKT.\(id).zucker", product.zucker ?? "")
+            brain.set("^PRODUKT.\(id).portionen", product.portionen ?? "")
+            brain.set("^PRODUKT.\(id).stockQuantity", product.stockQuantity)
+            brain.set("^PRODUKT.\(id).stockUnit", product.stockUnit ?? "Stk.")
+            brain.set("^PRODUKT.\(id).dataSource", product.dataSource ?? "")
+
+            // Zutaten (1:N)
+            if let ingredients = product.ingredients as? Set<CDIngredient> {
+                let sorted = ingredients.sorted { ($0.name ?? "") < ($1.name ?? "") }
+                for (idx, ing) in sorted.enumerated() {
+                    let p = "^ZUTAT.\(id).\(idx)"
+                    brain.set("\(p).name", ing.name ?? "")
+                    brain.set("\(p).menge", ing.menge ?? "")
+                    brain.set("\(p).einheit", ing.einheit ?? "")
+                }
+            }
+        }
+
+        print("iMOPS-BOOT: \(products.count) Produkte in Brain geladen (Phase A).")
+    }
+
+    /// Alle Lexikon-Eintraege aus CoreData in den Brain laden.
+    /// Schreibt ^LEXIKON.{id}.name, .code, .kategorie, .beschreibung, .details
+    static func syncLexikon(context: NSManagedObjectContext) {
+        let req: NSFetchRequest<CDLexikonEntry> = CDLexikonEntry.fetchRequest()
+        guard let entries = try? context.fetch(req) else {
+            print("iMOPS-BOOT: Lexikon-Sync fehlgeschlagen (Fetch error)")
+            return
+        }
+
+        let brain = TheBrain.shared
+        for entry in entries {
+            // ID aus Code oder ObjectID
+            let id: String
+            if let code = entry.code, !code.isEmpty {
+                id = code
+            } else {
+                id = entry.objectID.uriRepresentation().lastPathComponent
+            }
+
+            // Bereits im Brain? Skip
+            if let _: String = brain.get("^LEXIKON.\(id).name") { continue }
+
+            brain.set("^LEXIKON.\(id).name", entry.name ?? "")
+            brain.set("^LEXIKON.\(id).code", entry.code ?? "")
+            brain.set("^LEXIKON.\(id).kategorie", entry.kategorie ?? "")
+            brain.set("^LEXIKON.\(id).beschreibung", entry.beschreibung ?? "")
+            brain.set("^LEXIKON.\(id).details", entry.details ?? "")
+        }
+
+        print("iMOPS-BOOT: \(entries.count) Lexikon-Eintraege in Brain geladen (Phase A).")
+    }
+
+    // MARK: - Phase A: Employee erweitert (PIN + Telefon + Notiz)
+
+    /// Erweiterte Employee-Felder in Brain laden (fuer LoginView + CrewPlanningView).
+    /// Ergaenzt syncEmployees() um pinHash, telefon, notiz.
+    static func syncEmployeesExtended(context: NSManagedObjectContext) {
+        let req: NSFetchRequest<Employee> = Employee.fetchRequest()
+        guard let employees = try? context.fetch(req) else { return }
+
+        let brain = TheBrain.shared
+        for emp in employees {
+            guard let uid = emp.id?.uuidString else { continue }
+            if let ph = emp.pinHash { brain.set("^USER.\(uid).pinHash", ph) }
+            if let t = emp.telefon { brain.set("^USER.\(uid).telefon", t) }
+            if let n = emp.notiz { brain.set("^USER.\(uid).notiz", n) }
+        }
+
+        print("iMOPS-BOOT: Employee erweiterte Felder geladen (PIN, Telefon, Notiz).")
+    }
+
+    /// Vollstaendiger Boot-Sync: Employees + Events + Jobs + Stammdaten.
     /// Aufrufen nach rebuildFromJournal(), vor UI-Start.
     static func warmUp(context: NSManagedObjectContext) {
         syncEmployees(context: context)
+        syncEmployeesExtended(context: context)
         syncEvents(context: context)
         syncJobs(context: context)
+        syncProducts(context: context)
+        syncLexikon(context: context)
     }
 }

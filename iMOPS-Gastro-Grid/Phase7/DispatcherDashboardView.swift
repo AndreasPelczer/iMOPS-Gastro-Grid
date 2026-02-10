@@ -338,6 +338,13 @@ struct KernelEinsatzErstellenSheet: View {
     )
     private var mitarbeiter: FetchedResults<Employee>
 
+    @FetchRequest(
+        entity: Event.entity(),
+        sortDescriptors: [NSSortDescriptor(keyPath: \Event.startTime, ascending: false)]
+    )
+    private var events: FetchedResults<Event>
+
+    @State private var selectedEventID: String?
     @State private var name: String = ""
     @State private var bereich: String = ""
     @State private var start: Date = Date()
@@ -347,6 +354,31 @@ struct KernelEinsatzErstellenSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Event") {
+                    ForEach(Array(events)) { event in
+                        Button {
+                            selectedEventID = event.objectID.uriRepresentation().lastPathComponent
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(event.title ?? event.name ?? "?")
+                                        .foregroundStyle(.primary)
+                                    if let kunde = event.kunde, !kunde.isEmpty {
+                                        Text(kunde)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                if selectedEventID == event.objectID.uriRepresentation().lastPathComponent {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(Color.accentColor)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Section("Einsatz") {
                     TextField("z.B. Mise en Place", text: $name)
                     TextField("Bereich (optional)", text: $bereich)
@@ -395,6 +427,7 @@ struct KernelEinsatzErstellenSheet: View {
         let userId = session.currentUserID?.uuidString ?? "SYSTEM"
 
         service.einsatzErstellen(
+            eventID: selectedEventID,
             name: name.trimmingCharacters(in: .whitespaces),
             bereich: bereich.isEmpty ? nil : bereich,
             start: start,

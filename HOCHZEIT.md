@@ -11,7 +11,7 @@ Stand: 10. Februar 2026 | Analyse: Claude für Andreas Pelczer
 |-------|-------------|--------|
 | **Bugfix** | eventID-Verknüpfung + Rollen-Routing | ✅ ERLEDIGT |
 | **Paket 2** | Testabdeckung kritische Pfade | ✅ ERLEDIGT (3 Wellen, 156 Tests) |
-| **Paket 3** | SyncEngine Belastungsprobe | ⬜ OFFEN |
+| **Paket 3** | SyncEngine Belastungsprobe | ✅ ERLEDIGT (4 Stufen, 22 Tests) |
 | **Paket 1** | CoreData eliminieren | ⬜ OFFEN |
 
 ---
@@ -88,11 +88,14 @@ Erst absichern, dann umbauen.
 | KernelStatusManagerTests | 28 | ✅ |
 | PRPStoreExtendedTests (6 Stores) | 24 | ✅ |
 
-### Paket 3: SyncEngine Belastungsprobe
-- Stufe 1: Determinismus-Beweis (globalOrder-Konvergenz)
-- Stufe 2: Conflict-Resolution unter Last (5 Geräte)
-- Stufe 3: Offline-Recovery (7 Tage offline, dann Sync)
-- Stufe 4: Sequenz-Integrität (Hash-Chain nach Sync)
+### Paket 3: SyncEngine Belastungsprobe (SyncStressTests.swift)
+
+| Stufe | Beschreibung | Tests | Status |
+|-------|-------------|-------|--------|
+| Stufe 1 | Determinismus-Beweis (50 Events, 5 Geräte, 100 Iterationen) | 3 | ✅ |
+| Stufe 2 | Conflict-Resolution unter Last (5+ Geräte, 100 Events, HACCP) | 4 | ✅ |
+| Stufe 3 | Offline-Recovery (7 Tage, 200 Events, HACCP-Seal-Schutz) | 4 | ✅ |
+| Stufe 4 | Sequenz-Integrität (Duplikate, Lücken, Hash-Chain, 500er Rebuild) | 11 | ✅ |
 
 ### Paket 1: CoreData eliminieren
 - Phase A: Kernel-First (Views lesen aus TheBrain statt CoreData)

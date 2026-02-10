@@ -13,13 +13,11 @@
 //
 
 import SwiftUI
-import CoreData
 
 @available(iOS 17.0, *)
 struct VerantwortlicherDashboardView: View {
     let einsatzID: String
 
-    @Environment(\.managedObjectContext) private var viewContext
     @Environment(AppSession.self) private var session
 
     @State private var einsatz: KernelEinsatz?
@@ -238,17 +236,10 @@ struct KernelSchrittErstellenSheet: View {
     let einsatzID: String
     let onCreated: () -> Void
 
-    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSession.self) private var session
 
-    @FetchRequest(
-        entity: Employee.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == YES")
-    )
-    private var mitarbeiter: FetchedResults<Employee>
-
+    @State private var mitarbeiter: [KernelEmployee] = []
     @State private var bezeichnung: String = ""
     @State private var anweisung: String = ""
     @State private var zeitvorgabe: String = ""
@@ -285,20 +276,19 @@ struct KernelSchrittErstellenSheet: View {
                 }
 
                 Section("Mitarbeiter zuweisen") {
-                    ForEach(Array(mitarbeiter)) { ma in
-                        let empID = ma.id?.uuidString ?? ""
+                    ForEach(mitarbeiter) { ma in
                         Button {
-                            if zugewieseneMA.contains(empID) {
-                                zugewieseneMA.remove(empID)
+                            if zugewieseneMA.contains(ma.id) {
+                                zugewieseneMA.remove(ma.id)
                             } else {
-                                zugewieseneMA.insert(empID)
+                                zugewieseneMA.insert(ma.id)
                             }
                         } label: {
                             HStack {
-                                Text(ma.name ?? "?")
+                                Text(ma.name)
                                     .foregroundStyle(.primary)
                                 Spacer()
-                                if zugewieseneMA.contains(empID) {
+                                if zugewieseneMA.contains(ma.id) {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(Color.accentColor)
                                 }
@@ -318,6 +308,9 @@ struct KernelSchrittErstellenSheet: View {
                         .disabled(bezeichnung.trimmingCharacters(in: .whitespaces).isEmpty)
                         .bold()
                 }
+            }
+            .onAppear {
+                mitarbeiter = KernelEmployee.loadActive()
             }
         }
     }

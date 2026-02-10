@@ -12,7 +12,7 @@ Stand: 10. Februar 2026 | Analyse: Claude für Andreas Pelczer
 | **Bugfix** | eventID-Verknüpfung + Rollen-Routing | ✅ ERLEDIGT |
 | **Paket 2** | Testabdeckung kritische Pfade | ✅ ERLEDIGT (3 Wellen, 156 Tests) |
 | **Paket 3** | SyncEngine Belastungsprobe | ✅ ERLEDIGT (4 Stufen, 22 Tests) |
-| **Paket 1** | CoreData eliminieren | ⬜ OFFEN |
+| **Paket 1** | CoreData eliminieren | 🔄 Phase A erledigt |
 
 ---
 
@@ -98,9 +98,34 @@ Erst absichern, dann umbauen.
 | Stufe 4 | Sequenz-Integrität (Duplikate, Lücken, Hash-Chain, 500er Rebuild) | 11 | ✅ |
 
 ### Paket 1: CoreData eliminieren
-- Phase A: Kernel-First (Views lesen aus TheBrain statt CoreData)
-- Phase B: CoreData als Archiv (Entflechtung, Daten-Migration)
-- Phase C: CoreData entfernen (0 Imports)
+
+#### Phase A — Kernel-First (Views lesen aus TheBrain statt CoreData) ✅
+
+| Aktion | Dateien | Status |
+|--------|---------|--------|
+| KernelEmployee erstellt | `Kernel/KernelEmployee.swift` | ✅ |
+| KernelEvent erstellt | `Kernel/KernelEvent.swift` | ✅ |
+| BootLoader erstellt | `Kernel/BootLoader.swift` | ✅ |
+| BootLoader in App-Start | `App/iMOPSGastroGridApp.swift` | ✅ |
+| DispatcherDashboardView (CoreData-frei) | `Phase7/DispatcherDashboardView.swift` | ✅ |
+| KernelEinsatzErstellenSheet (CoreData-frei) | `Phase7/DispatcherDashboardView.swift` | ✅ |
+| VerantwortlicherDashboardView (CoreData-frei) | `Phase7/VerantwortlicherDashboardView.swift` | ✅ |
+| KernelSchrittErstellenSheet (CoreData-frei) | `Phase7/VerantwortlicherDashboardView.swift` | ✅ |
+| VerantwortungsUebergabeView (CoreData-frei) | `Phase7/VerantwortungsUebergabeView.swift` | ✅ |
+
+**Ergebnis Phase A**: 3 Phase 7 Views + 2 Sheets komplett von CoreData befreit.
+`import CoreData` entfernt, `@FetchRequest` → `KernelEmployee.loadActive()` / `KernelEvent.loadAll()`.
+LoginView + CrewPlanningView bleiben auf CoreData (PIN-Sicherheit + CRUD).
+
+#### Phase B — CoreData als Archiv (Entflechtung, Daten-Migration)
+- Views: AddJobView, ContentView, EventListView, etc.
+- ViewModels: AddJobViewModel, EventListViewModel, JobViewModel
+- Erfordert Kernel-native Auftrag-CRUD
+
+#### Phase C — CoreData entfernen (0 Imports)
+- Persistence/ Verzeichnis entfernen
+- KernelBridge eliminieren
+- Alle `import CoreData` entfernen
 
 ---
 
@@ -111,6 +136,9 @@ Erst absichern, dann umbauen.
 |-------|-------|
 | `Kernel/TheBrain.swift` | Single Source of Truth, In-Memory State |
 | `Kernel/KernelBridge.swift` | CoreData → Kernel Brücke (TODO: eliminieren) |
+| `Kernel/KernelEmployee.swift` | Kernel-native Employee (Paket 1) |
+| `Kernel/KernelEvent.swift` | Kernel-native Event/Auftrag (Paket 1) |
+| `Kernel/BootLoader.swift` | Boot-Zeit CoreData→Brain Sync (Paket 1) |
 | `EventSourcing/Journal.swift` | Event-Persistenz (SwiftData) |
 | `EventSourcing/Replayer.swift` | Crash-Recovery via Event-Replay |
 | `Sync/SyncEngine.swift` | Multi-Device CloudKit Sync |
@@ -130,6 +158,7 @@ Erst absichern, dann umbauen.
 ^ZUORDNUNG.{s}.{e}.*— Mitarbeiter-Zuweisungen
 ^USER.{id}.*        — Benutzer/Session
 ^TEMPERATUR.*       — CCP-Monitoring
+^AUFTRAG.{id}.*     — Events/Aufträge (Büro-Daten)
 ^NAV.*              — Navigation/aktiver User
 ```
 

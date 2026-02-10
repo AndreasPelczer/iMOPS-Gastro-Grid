@@ -1,0 +1,140 @@
+# iMOPS Hochzeitsanalyse
+
+**Kernel (Motor) + Gastro-Grid (Auto)**
+Stand: 10. Februar 2026 | Analyse: Claude für Andreas Pelczer
+
+---
+
+## Status-Übersicht
+
+| Paket | Beschreibung | Status |
+|-------|-------------|--------|
+| **Bugfix** | eventID-Verknüpfung + Rollen-Routing | ✅ ERLEDIGT |
+| **Paket 2** | Testabdeckung kritische Pfade | 🔄 IN ARBEIT |
+| **Paket 3** | SyncEngine Belastungsprobe | ⬜ OFFEN |
+| **Paket 1** | CoreData eliminieren | ⬜ OFFEN |
+
+---
+
+## Erledigte Bugfixes
+
+### Fix 1 — Einsatz-Event-Verknüpfung (PR merged)
+- **Problem**: `KernelEinsatzErstellenSheet` hat `eventID` nie an `einsatzErstellen()` übergeben
+- **Lösung**: Event-Picker im Sheet + `eventID: selectedEventID` übergeben
+- **Dateien**: `DispatcherDashboardView.swift`
+
+### Fix 2 — Rollenbasiertes Routing (PR merged)
+- **Problem**: "Zu erledigen"-Tab zeigte immer `ContentView()` — auch für Crew
+- **Lösung**: Crew/Schichtleiter → `MitarbeiterAufgabenView`, Dispatcher/Director → `ContentView`
+- **Dateien**: `RootTabView.swift` (Sidebar + TabView)
+
+### Fix 3 — Brücke (war bereits implementiert)
+- `KernelZuordnung.loadForEmployee(employeeID:)` in `MitarbeiterAufgabenView` funktionierte bereits
+- Wurde durch Fix 2 erreichbar gemacht
+
+---
+
+## Architektur-Analyse
+
+### Die Metapher
+- **Kernel (TheBrain)** = Motor: MUMPS-Global-inspirierter In-Memory State-Engine
+- **Gastro-Grid** = Auto: SwiftUI-App mit ~164 Swift-Dateien, ~24.500 Zeilen
+
+### Drei kritische Probleme
+
+#### 1. Doppel-Persistenz (CoreData + SwiftData)
+- 51 Dateien importieren CoreData, 20 Dateien nutzen SwiftData
+- Einweg-Sync: CoreData → Kernel (kein Rückweg)
+- KernelBridge manuell aufgerufen, kein Auto-Sync
+
+#### 2. Testabdeckung (12%)
+- 6 Test-Dateien, 118 Tests für 164 Source-Dateien
+- Boot-Pfad (KernelBridge + Journal + Replayer): 0 Tests
+- SyncEngine + ConflictResolver: 0 Tests
+
+#### 3. Multi-Device Sync (ungetestet)
+- SyncEngine (605 Zeilen), ConflictResolver (146 Zeilen): 0 Tests
+- Clock-Skew, Offline-Recovery, Rebuild-Atomarität: ungeklärt
+
+---
+
+## Umsetzungsplan
+
+### Reihenfolge (nicht verhandelbar)
+```
+Paket 2 (Tests) → Paket 3 (Sync-Härte) → Paket 1 (Migration)
+Erst absichern, dann umbauen.
+```
+
+### Paket 2: Testabdeckung
+
+#### Welle 1 — Fundament (Boot-Pfad)
+| Test-Datei | Tests | Status |
+|-----------|-------|--------|
+| KernelBridgeTests | 15 | ✅ |
+| JournalTests | 15 | ✅ |
+| ReplayerTests | 16 | ✅ |
+
+#### Welle 2 — Sync
+| Test-Datei | Tests | Status |
+|-----------|-------|--------|
+| ConflictResolverTests | ~10 | ⬜ |
+| SyncEngineTests | ~10 | ⬜ |
+
+#### Welle 3 — Dispatcher + PRP
+| Test-Datei | Tests | Status |
+|-----------|-------|--------|
+| KernelDispatcherServiceTests | ~12 | ⬜ |
+| KernelStatusManagerTests | ~8 | ⬜ |
+| PRP-Store-Tests (6 Stores) | ~24 | ⬜ |
+
+### Paket 3: SyncEngine Belastungsprobe
+- Stufe 1: Determinismus-Beweis (globalOrder-Konvergenz)
+- Stufe 2: Conflict-Resolution unter Last (5 Geräte)
+- Stufe 3: Offline-Recovery (7 Tage offline, dann Sync)
+- Stufe 4: Sequenz-Integrität (Hash-Chain nach Sync)
+
+### Paket 1: CoreData eliminieren
+- Phase A: Kernel-First (Views lesen aus TheBrain statt CoreData)
+- Phase B: CoreData als Archiv (Entflechtung, Daten-Migration)
+- Phase C: CoreData entfernen (0 Imports)
+
+---
+
+## Technische Referenzen
+
+### Schlüsseldateien
+| Datei | Rolle |
+|-------|-------|
+| `Kernel/TheBrain.swift` | Single Source of Truth, In-Memory State |
+| `Kernel/KernelBridge.swift` | CoreData → Kernel Brücke (TODO: eliminieren) |
+| `EventSourcing/Journal.swift` | Event-Persistenz (SwiftData) |
+| `EventSourcing/Replayer.swift` | Crash-Recovery via Event-Replay |
+| `Sync/SyncEngine.swift` | Multi-Device CloudKit Sync |
+| `Sync/ConflictResolver.swift` | LWW + Protected Paths |
+| `Security/AuditTrail.swift` | Blockchain-artige Hash-Chain |
+| `Phase7/KernelDispatcherService.swift` | Einsatz/Schritt/Zuordnung CRUD |
+| `Phase7/DispatcherDashboardView.swift` | Dispatcher-UI |
+| `Phase7/MitarbeiterAufgabenView.swift` | Crew-Aufgaben-UI |
+| `UI/Views/RootTabView.swift` | Rollen-Routing |
+
+### Kernel-Namespaces
+```
+^TASK.{id}.*        — Produktionsaufträge
+^ARCHIVE.{id}.*     — Abgeschlossene/archivierte Tasks
+^EINSATZ.{id}.*     — Einsätze (mit .auftrag = eventID)
+^SCHRITT.{id}.*     — Arbeitsschritte
+^ZUORDNUNG.{s}.{e}.*— Mitarbeiter-Zuweisungen
+^USER.{id}.*        — Benutzer/Session
+^TEMPERATUR.*       — CCP-Monitoring
+^NAV.*              — Navigation/aktiver User
+```
+
+### Datenmodell-Kette
+```
+Event → Einsatz → Arbeitsschritt → Zuordnung → Employee
+  │        │           │               │
+  │   ^EINSATZ.auftrag │        ^ZUORDNUNG.{s}.{e}
+  │                ^SCHRITT.einsatz
+  └── CoreData (objectID.lastPathComponent)
+```

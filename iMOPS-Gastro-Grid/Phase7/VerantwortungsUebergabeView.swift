@@ -7,9 +7,10 @@
 //  Ein Einsatz hat IMMER genau einen Verantwortlichen.
 //  Uebergabe = explizite Aktion mit Stand-Uebersicht + Notiz + Audit-Trail.
 //
+//  Paket 1 Phase A: CoreData-frei (KernelEmployee statt @FetchRequest)
+//
 
 import SwiftUI
-import CoreData
 
 @available(iOS 17.0, *)
 struct VerantwortungsUebergabeView: View {
@@ -17,26 +18,19 @@ struct VerantwortungsUebergabeView: View {
     let vonEmployeeID: String
     let onComplete: () -> Void
 
-    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSession.self) private var session
 
-    @FetchRequest(
-        entity: Employee.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == YES")
-    )
-    private var alleMitarbeiter: FetchedResults<Employee>
-
-    @State private var ausgewaehlt: Employee?
+    @State private var alleMitarbeiter: [KernelEmployee] = []
+    @State private var ausgewaehlt: KernelEmployee?
     @State private var notiz: String = ""
 
     // MARK: - Computed
 
     private var einsatz: KernelEinsatz? { KernelEinsatz.load(id: einsatzID) }
 
-    private var verfuegbare: [Employee] {
-        alleMitarbeiter.filter { $0.id?.uuidString != vonEmployeeID }
+    private var verfuegbare: [KernelEmployee] {
+        alleMitarbeiter.filter { $0.id != vonEmployeeID }
     }
 
     private var vonName: String {
@@ -76,6 +70,9 @@ struct VerantwortungsUebergabeView: View {
                         .bold()
                 }
             }
+            .onAppear {
+                alleMitarbeiter = KernelEmployee.loadActive()
+            }
         }
     }
 
@@ -111,9 +108,9 @@ struct VerantwortungsUebergabeView: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(emp.name ?? "?")
+                                Text(emp.name)
                                     .foregroundStyle(.primary)
-                                Text(emp.phase7Rolle.displayName)
+                                Text(emp.rolle.displayName)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -143,7 +140,8 @@ struct VerantwortungsUebergabeView: View {
     // MARK: - Uebergabe
 
     private func uebergeben() {
-        guard let ziel = ausgewaehlt, let zielID = ziel.id?.uuidString else { return }
+        guard let ziel = ausgewaehlt else { return }
+        let zielID = ziel.id
         let userId = session.currentUserID?.uuidString ?? "?"
         let brain = TheBrain.shared
 
@@ -168,7 +166,7 @@ struct VerantwortungsUebergabeView: View {
         brain.auditTrail?.log(
             action: "VERANTWORTUNG_UEBERGEBEN",
             userId: userId,
-            details: "Einsatz: \(einsatz?.name ?? "?"), Von: \(vonName) → An: \(ziel.name ?? "?"), Stand: \(erledigteSchritte)/\(gesamtSchritte), Blocker: \(offeneBlocker)\(notiz.isEmpty ? "" : ", Notiz: \(notiz)")",
+            details: "Einsatz: \(einsatz?.name ?? "?"), Von: \(vonName) → An: \(ziel.name), Stand: \(erledigteSchritte)/\(gesamtSchritte), Blocker: \(offeneBlocker)\(notiz.isEmpty ? "" : ", Notiz: \(notiz)")",
             actorType: "user",
             objectType: "Einsatz",
             objectId: einsatzID,

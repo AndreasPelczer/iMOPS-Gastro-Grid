@@ -11,20 +11,12 @@
 //
 
 import SwiftUI
-import CoreData
 
 @available(iOS 17.0, *)
 struct DispatcherDashboardView: View {
-    @Environment(\.managedObjectContext) private var viewContext
     @Environment(AppSession.self) private var session
 
-    @FetchRequest(
-        entity: Employee.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == YES")
-    )
-    private var mitarbeiter: FetchedResults<Employee>
-
+    @State private var mitarbeiter: [KernelEmployee] = []
     @State private var einsaetze: [KernelEinsatz] = []
     @State private var blocker: [KernelZuordnung] = []
     @State private var showCreateEinsatz = false
@@ -62,6 +54,7 @@ struct DispatcherDashboardView: View {
     }
 
     private func refresh() {
+        mitarbeiter = KernelEmployee.loadActive()
         einsaetze = dispatcher.alleEinsaetze()
         blocker = dispatcher.offeneBlocker()
     }
@@ -160,9 +153,8 @@ struct DispatcherDashboardView: View {
                 .font(.caption.bold())
                 .foregroundStyle(.secondary)
 
-            ForEach(Array(mitarbeiter)) { ma in
-                let empID = ma.id?.uuidString ?? ""
-                let zuordnungen = dispatcher.zuordnungen(fuerEmployeeID: empID)
+            ForEach(mitarbeiter) { ma in
+                let zuordnungen = dispatcher.zuordnungen(fuerEmployeeID: ma.id)
                 let erledigte = zuordnungen.filter { $0.status == .erledigt || $0.status == .abgenommen }.count
                 let gesamt = zuordnungen.count
 
@@ -171,13 +163,13 @@ struct DispatcherDashboardView: View {
                         Circle()
                             .fill(teamFarbe(ma).opacity(0.15))
                             .frame(width: 36, height: 36)
-                        Text(initialen(ma))
+                        Text(ma.initialen)
                             .font(.caption.bold())
                             .foregroundStyle(teamFarbe(ma))
                     }
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(ma.name ?? "?")
+                        Text(ma.name)
                             .font(.subheadline.bold())
                         if gesamt > 0 {
                             Text("\(erledigte)/\(gesamt) Schritte")
@@ -205,17 +197,8 @@ struct DispatcherDashboardView: View {
 
     // MARK: - Helpers
 
-    private func initialen(_ emp: Employee) -> String {
-        guard let name = emp.name else { return "?" }
-        let parts = name.split(separator: " ")
-        if parts.count >= 2 {
-            return String(parts[0].prefix(1) + parts[1].prefix(1)).uppercased()
-        }
-        return String(name.prefix(2)).uppercased()
-    }
-
-    private func teamFarbe(_ emp: Employee) -> Color {
-        switch emp.phase7Rolle {
+    private func teamFarbe(_ emp: KernelEmployee) -> Color {
+        switch emp.rolle {
         case .mitarbeiter: return .blue
         case .schichtleiter: return .orange
         case .dispatcher: return .purple
@@ -327,23 +310,11 @@ private struct StatBadge: View {
 struct KernelEinsatzErstellenSheet: View {
     let onCreated: () -> Void
 
-    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSession.self) private var session
 
-    @FetchRequest(
-        entity: Employee.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Employee.name, ascending: true)],
-        predicate: NSPredicate(format: "isActive == YES")
-    )
-    private var mitarbeiter: FetchedResults<Employee>
-
-    @FetchRequest(
-        entity: Event.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Event.startTime, ascending: false)]
-    )
-    private var events: FetchedResults<Event>
-
+    @State private var events: [KernelEvent] = []
+    @State private var mitarbeiter: [KernelEmployee] = []
     @State private var selectedEventID: String?
     @State private var name: String = ""
     @State private var bereich: String = ""
@@ -355,22 +326,22 @@ struct KernelEinsatzErstellenSheet: View {
         NavigationStack {
             Form {
                 Section("Event") {
-                    ForEach(Array(events)) { event in
+                    ForEach(events) { event in
                         Button {
-                            selectedEventID = event.objectID.uriRepresentation().lastPathComponent
+                            selectedEventID = event.id
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(event.title ?? event.name ?? "?")
+                                    Text(event.titel)
                                         .foregroundStyle(.primary)
-                                    if let kunde = event.kunde, !kunde.isEmpty {
-                                        Text(kunde)
+                                    if !event.kunde.isEmpty {
+                                        Text(event.kunde)
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }
                                 }
                                 Spacer()
-                                if selectedEventID == event.objectID.uriRepresentation().lastPathComponent {
+                                if selectedEventID == event.id {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(Color.accentColor)
                                 }
@@ -390,15 +361,15 @@ struct KernelEinsatzErstellenSheet: View {
                 }
 
                 Section("Verantwortlicher") {
-                    ForEach(Array(mitarbeiter)) { ma in
+                    ForEach(mitarbeiter) { ma in
                         Button {
-                            verantwortlicherID = ma.id?.uuidString
+                            verantwortlicherID = ma.id
                         } label: {
                             HStack {
-                                Text(ma.name ?? "?")
+                                Text(ma.name)
                                     .foregroundStyle(.primary)
                                 Spacer()
-                                if verantwortlicherID == ma.id?.uuidString {
+                                if verantwortlicherID == ma.id {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(Color.accentColor)
                                 }
@@ -418,6 +389,10 @@ struct KernelEinsatzErstellenSheet: View {
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                         .bold()
                 }
+            }
+            .onAppear {
+                events = KernelEvent.loadAll()
+                mitarbeiter = KernelEmployee.loadActive()
             }
         }
     }

@@ -71,6 +71,12 @@ struct iMOPSGastroGridApp: App {
 
         // Phase 3: Warm-Start — aktive Auftraege in Kernel laden (Meier-Score)
         KernelBridge.shared.syncAllActiveJobs(from: ctx)
+
+        // Paket 1 Phase A: Alle Employees + Events in Brain laden
+        // Damit Kernel-native Views (Dispatcher, Verantwortlicher, Uebergabe) sofort Daten haben.
+        if #available(iOS 17.0, *) {
+            BootLoader.warmUp(context: ctx)
+        }
     }
 
     // Phase 9: Journal flushen wenn App in Background geht

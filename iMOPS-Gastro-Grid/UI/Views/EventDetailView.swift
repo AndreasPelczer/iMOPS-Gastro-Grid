@@ -1,9 +1,8 @@
-// Source: test25B (einziges Vorkommen)
+// Views/EventDetailView.swift
+// Paket 1 Phase A: Komplett CoreData-frei (Kernel statt CoreData-Entities).
 import SwiftUI
-import CoreData
 
 // MARK: - Helpers: Extras JSON (Checkliste + Knowledge Pins)
-// Wir speichern Zusatzdaten im Event.extras als JSON, damit wir KEIN neues CoreData Entity brauchen.
 
 struct EventExtrasPayload: Codable {
     var checklist: [EventChecklistItem] = []
@@ -17,20 +16,23 @@ struct EventChecklistItem: Codable, Identifiable, Equatable {
     var isDone: Bool = false
 }
 
+// MARK: - Filter fuer Jobs
 
-// MARK: - Filter für Jobs (bleibt kompatibel)
 enum JobFilter: String, CaseIterable, Identifiable {
-    case open = "Offene Aufträge"
-    case all = "Alle Aufträge"
+    case open = "Offene Auftraege"
+    case all = "Alle Auftraege"
     var id: String { rawValue }
 }
 
 // -------------------------------------------------------------
-// MARK: - HAUPT VIEW: EventDetailView (MODERN + CHECKLIST + KNOWLEDGE)
+// MARK: - HAUPT VIEW: EventDetailView (Brain-backed)
 // -------------------------------------------------------------
+@available(iOS 17.0, *)
 struct EventDetailView: View {
-    @Environment(\.managedObjectContext) private var viewContext
-    @ObservedObject var event: Event
+    let eventID: String
+
+    @State private var event: KernelEvent?
+    @State private var jobs: [KernelAuftrag] = []
 
     // Sheets
     @State private var showingEditSheet = false
@@ -46,23 +48,17 @@ struct EventDetailView: View {
     // Neue Checklist-Eingabe
     @State private var newStepText: String = ""
 
-    // Refresh Trigger (wenn JobSheet schließen etc.)
-    @State private var refreshID = UUID()
-
     // MARK: Jobs: gefiltert + sortiert
-    private var filteredJobs: [Auftrag] {
-        _ = refreshID
-
-        guard let jobsSet = event.jobs,
-              var allJobs = jobsSet.allObjects as? [Auftrag] else { return [] }
+    private var filteredJobs: [KernelAuftrag] {
+        var result = jobs
 
         if selectedJobFilter == .open {
-            allJobs = allJobs.filter { !$0.isCompleted }
+            result = result.filter { !$0.isCompleted }
         }
 
-        return allJobs.sorted { a, b in
+        return result.sorted { a, b in
             if a.isCompleted != b.isCompleted { return !a.isCompleted }
-            return (a.employeeName ?? "") < (b.employeeName ?? "")
+            return a.employeeName < b.employeeName
         }
     }
 
@@ -70,41 +66,33 @@ struct EventDetailView: View {
     private var checklistDoneCount: Int {
         extras.checklist.filter { $0.isDone }.count
     }
-
     private var checklistTotalCount: Int {
         extras.checklist.count
     }
-
     private var checklistProgress: Double {
         guard checklistTotalCount > 0 else { return 0 }
         return Double(checklistDoneCount) / Double(checklistTotalCount)
     }
 
-
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-
-                // 0) MEIER-SCORE (Phase 3: Kognitive Last)
-                meierScoreCard
-
-                // 1) HEADER / STATUS / TIMES
-                headerCard
-
-                // 2) CHECKLISTE (Schritte abhaken)
-                checklistCard
-
-                // 3) AUFTRÄGE
-                jobsCard
-
-                // 4) WISSEN (Pins: Produkt + Lexikon)
-                knowledgeCard
-
-                Spacer(minLength: 8)
+            if let event = event {
+                VStack(alignment: .leading, spacing: 18) {
+                    meierScoreCard
+                    headerCard(event)
+                    checklistCard
+                    jobsCard
+                    knowledgeCard
+                    Spacer(minLength: 8)
+                }
+                .padding()
+            } else {
+                Text("Event nicht gefunden")
+                    .foregroundStyle(.secondary)
+                    .padding()
             }
-            .padding()
         }
-        .navigationTitle(event.title ?? "Event")
+        .navigationTitle(event?.titel ?? "Event")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
@@ -119,39 +107,41 @@ struct EventDetailView: View {
                 }
             }
         }
-        .onAppear {
-            extras = loadExtras()
+        .onAppear { refresh() }
+        .refreshable { refresh() }
+        .sheet(isPresented: $showingEditSheet, onDismiss: { refresh() }) {
+            if let event = event {
+                EditEventView(event: event, onSaved: { refresh() })
+            }
         }
-        .sheet(isPresented: $showingEditSheet, onDismiss: {
-            refreshID = UUID()
-        }) {
-            EditEventView(event: event)
+        .sheet(isPresented: $showingAddJobSheet, onDismiss: { refresh() }) {
+            AddJobView(eventID: eventID)
         }
-        .sheet(isPresented: $showingAddJobSheet, onDismiss: {
-            refreshID = UUID()
-        }) {
-            AddJobView(event: event, viewContext: viewContext)
-        }
-        .sheet(isPresented: $showingKnowledgeSheet, onDismiss: {
-            extras = loadExtras()
-        }) {
+        .sheet(isPresented: $showingKnowledgeSheet, onDismiss: { refresh() }) {
             KnowledgePinSheet(
                 pinnedProductIDs: $extras.pinnedProductIDs,
                 pinnedLexikonCodes: $extras.pinnedLexikonCodes,
                 onSave: {
-                    saveExtras(extras)
+                    KernelEvent.saveExtras(id: eventID, extras)
                 }
             )
-            .environment(\.managedObjectContext, viewContext)
+        }
+    }
+
+    private func refresh() {
+        event = KernelEvent.load(id: eventID)
+        jobs = KernelAuftrag.loadForEvent(eventID: eventID)
+        if let event = event {
+            extras = event.extrasPayload
         }
     }
 
     // MARK: - HEADER CARD
-    private var headerCard: some View {
+    private func headerCard(_ event: KernelEvent) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(event.title ?? "Unbenanntes Event")
+                    Text(event.titel)
                         .font(.title2.bold())
 
                     HStack(spacing: 10) {
@@ -160,7 +150,6 @@ struct EventDetailView: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
-
                         if let loc = event.location, !loc.isEmpty {
                             Label(loc, systemImage: "mappin.and.ellipse")
                                 .font(.footnote)
@@ -191,7 +180,7 @@ struct EventDetailView: View {
                 if let end = event.eventEndTime {
                     timeRow(icon: "clock.badge.checkmark", title: "Ende", date: end, color: .green)
                 }
-                EventTimelineBar(event: event)
+                KernelEventTimelineBar(event: event)
             }
 
             if let notes = event.notes, !notes.isEmpty {
@@ -224,7 +213,7 @@ struct EventDetailView: View {
         }
     }
 
-    // MARK: - MEIER-SCORE CARD (Phase 3: Kognitive Last)
+    // MARK: - MEIER-SCORE CARD
     private var meierScoreCard: some View {
         let brain = TheBrain.shared
         let score = brain.meierScore
@@ -250,7 +239,6 @@ struct EventDetailView: View {
             .gaugeStyle(.linearCapacity)
             .tint(color)
 
-            // Mini-Historie (letzte 10 Punkte)
             let recent = Array(brain.scoreHistory.suffix(10))
             if recent.count > 1 {
                 HStack(alignment: .bottom, spacing: 3) {
@@ -263,9 +251,8 @@ struct EventDetailView: View {
                 .frame(height: 40)
             }
 
-            // Aktive Tasks Zähler
             let activeCount = filteredJobs.filter { !$0.isCompleted }.count
-            Text("\(activeCount) aktive Aufträge im Kernel")
+            Text("\(activeCount) aktive Auftraege im Kernel")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -278,7 +265,7 @@ struct EventDetailView: View {
     private var checklistCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("✅ Schritte / Checkliste")
+                Text("Schritte / Checkliste")
                     .font(.headline)
                 Spacer()
 
@@ -286,13 +273,13 @@ struct EventDetailView: View {
                     ForEach(AuftragTemplate.allCases) { tpl in
                         Button("Vorlage: \(tpl.rawValue)") {
                             extras.checklist.append(contentsOf: tpl.steps.map { EventChecklistItem(title: $0) })
-                            saveExtras(extras)
+                            KernelEvent.saveExtras(id: eventID, extras)
                         }
                     }
                     Divider()
                     Button(role: .destructive) {
                         extras.checklist.removeAll()
-                        saveExtras(extras)
+                        KernelEvent.saveExtras(id: eventID, extras)
                     } label: {
                         Label("Checkliste leeren", systemImage: "trash")
                     }
@@ -302,7 +289,7 @@ struct EventDetailView: View {
             }
 
             HStack(spacing: 10) {
-                TextField("Neuer Schritt…", text: $newStepText)
+                TextField("Neuer Schritt...", text: $newStepText)
                     .textFieldStyle(.roundedBorder)
 
                 Button {
@@ -318,9 +305,7 @@ struct EventDetailView: View {
                 Text("\(checklistDoneCount)/\(checklistTotalCount) erledigt")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-
                 Spacer()
-
                 ProgressView(value: checklistProgress)
                     .frame(width: 140)
             }
@@ -344,7 +329,7 @@ struct EventDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    private func checklistRow(_ item: EventChecklistItem) -> some View{
+    private func checklistRow(_ item: EventChecklistItem) -> some View {
         HStack(spacing: 12) {
             Button {
                 toggleChecklist(itemID: item.id)
@@ -377,12 +362,12 @@ struct EventDetailView: View {
     private var jobsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("🛠️ Aufträge (\(filteredJobs.count))")
+                Text("Auftraege (\(filteredJobs.count))")
                     .font(.headline)
                 Spacer()
 
                 Menu {
-                    Picker("Filter Aufträge", selection: $selectedJobFilter) {
+                    Picker("Filter Auftraege", selection: $selectedJobFilter) {
                         ForEach(JobFilter.allCases) { filter in
                             Text(filter.rawValue).tag(filter)
                         }
@@ -400,18 +385,18 @@ struct EventDetailView: View {
             }
 
             if filteredJobs.isEmpty {
-                Text("Keine Aufträge gefunden.")
+                Text("Keine Auftraege gefunden.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.top, 2)
             } else {
                 VStack(spacing: 10) {
-                    ForEach(filteredJobs, id: \.objectID) { job in
+                    ForEach(filteredJobs) { job in
                         NavigationLink {
-                            AuftragDetailView(job: job)
+                            AuftragDetailView(jobID: job.id)
                         } label: {
                             AuftragRowView(auftrag: job) {
-                                refreshID = UUID()
+                                refresh()
                             }
                             .padding(12)
                             .background(Color(.systemBackground))
@@ -419,23 +404,19 @@ struct EventDetailView: View {
                             .shadow(radius: 1, y: 1)
                         }
                     }
-
-
-
                 }
             }
         }
         .padding()
         .background(Color(.secondarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .id(refreshID)
     }
 
-    // MARK: - KNOWLEDGE CARD
+    // MARK: - KNOWLEDGE CARD (Kernel-native)
     private var knowledgeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("📚 Wissen (Pins)")
+                Text("Wissen (Pins)")
                     .font(.headline)
                 Spacer()
                 Button {
@@ -446,14 +427,11 @@ struct EventDetailView: View {
                 }
             }
 
-            // HINWEIS: Diese Views müssen in einer anderen Datei definiert sein
             PinnedProductsSection(productIDs: extras.pinnedProductIDs)
-                .environment(\.managedObjectContext, viewContext)
 
             PinnedLexikonSection(codes: extras.pinnedLexikonCodes)
-                .environment(\.managedObjectContext, viewContext)
 
-            Text("Tipp: Pinne Produkte und Lexikon-Einträge für schnellen Zugriff.")
+            Text("Tipp: Pinne Produkte und Lexikon-Eintraege fuer schnellen Zugriff.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.top, 2)
@@ -463,28 +441,6 @@ struct EventDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    // MARK: - Extras Load/Save
-    private func loadExtras() -> EventExtrasPayload {
-        guard let s = event.extras, let data = s.data(using: .utf8) else {
-            return EventExtrasPayload()
-        }
-        do {
-            return try JSONDecoder().decode(EventExtrasPayload.self, from: data)
-        } catch {
-            return EventExtrasPayload()
-        }
-    }
-
-    private func saveExtras(_ payload: EventExtrasPayload) {
-        do {
-            let data = try JSONEncoder().encode(payload)
-            event.extras = String(data: data, encoding: .utf8)
-            try viewContext.save()
-        } catch {
-            print("❌ Fehler beim Speichern der Extras: \(error)")
-        }
-    }
-
     // MARK: - Checklist Actions
 
     private func addChecklistItem(title: String) {
@@ -492,62 +448,73 @@ struct EventDetailView: View {
         guard !t.isEmpty else { return }
         extras.checklist.append(EventChecklistItem(title: t))
         newStepText = ""
-        saveExtras(extras)
+        KernelEvent.saveExtras(id: eventID, extras)
     }
 
     private func toggleChecklist(itemID: String) {
         guard let idx = extras.checklist.firstIndex(where: { $0.id == itemID }) else { return }
         extras.checklist[idx].isDone.toggle()
-        saveExtras(extras)
+        KernelEvent.saveExtras(id: eventID, extras)
     }
 
     private func deleteChecklist(itemID: String) {
         extras.checklist.removeAll { $0.id == itemID }
-        saveExtras(extras)
+        KernelEvent.saveExtras(id: eventID, extras)
     }
-
-
-    // Templates werden jetzt direkt aus AuftragTemplate.allCases im Menü geladen
 }
 
 // -------------------------------------------------------------
-// MARK: - ZEIT-FORTSCHRITT HELPERS
+// MARK: - ZEIT-FORTSCHRITT (Brain-backed)
 // -------------------------------------------------------------
-struct EventTimeProgress {
-    let event: Event
+@available(iOS 17.0, *)
+struct KernelEventTimeProgress {
+    let setupTime: Date?
+    let eventEndTime: Date?
+
     var progressRatio: Double {
-        guard let setupTime = event.setupTime, let endTime = event.eventEndTime, setupTime < endTime else { return 0.0 }
+        guard let setupTime = setupTime, let endTime = eventEndTime, setupTime < endTime else { return 0.0 }
         let totalDuration = endTime.timeIntervalSince(setupTime)
         let elapsedTime = Date().timeIntervalSince(setupTime)
         return min(1.0, max(0.0, elapsedTime / totalDuration))
     }
+
     var statusText: String {
-        guard let setupTime = event.setupTime, let endTime = event.eventEndTime else { return "Zeit unvollständig" }
+        guard let setupTime = setupTime, let endTime = eventEndTime else { return "Zeit unvollstaendig" }
         let now = Date()
         if now < setupTime { return "Geplant" }
         if now >= endTime { return "Beendet" }
         return "Im Gange (\(Int(progressRatio * 100))%)"
     }
+
     var progressColor: Color {
         let now = Date()
-        if let setupTime = event.setupTime, now < setupTime { return .blue }
+        if let setupTime = setupTime, now < setupTime { return .blue }
         return progressRatio >= 1.0 ? .green : .orange
     }
 }
 
-struct EventTimelineBar: View {
-    @ObservedObject var event: Event
+@available(iOS 17.0, *)
+struct KernelEventTimelineBar: View {
+    let event: KernelEvent
     @State private var now = Date()
     let timer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
-    var progressData: EventTimeProgress { EventTimeProgress(event: event) }
+
+    private var progressData: KernelEventTimeProgress {
+        KernelEventTimeProgress(setupTime: event.setupTime, eventEndTime: event.eventEndTime)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Event-Status: \(progressData.statusText)").font(.caption).foregroundColor(.secondary)
+            Text("Event-Status: \(progressData.statusText)")
+                .font(.caption)
+                .foregroundColor(.secondary)
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 6).fill(Color(.systemGray5)).frame(height: 10)
-                    RoundedRectangle(cornerRadius: 6).fill(progressData.progressColor)
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color(.systemGray5))
+                        .frame(height: 10)
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(progressData.progressColor)
                         .frame(width: geometry.size.width * CGFloat(progressData.progressRatio), height: 10)
                         .animation(.linear, value: progressData.progressRatio)
                 }
@@ -559,38 +526,37 @@ struct EventTimelineBar: View {
 }
 
 // -------------------------------------------------------------
-// MARK: - KNOWLEDGE SHEET & DETAILS
+// MARK: - KNOWLEDGE SHEET & DETAILS (Kernel-native)
 // -------------------------------------------------------------
 
 struct KnowledgePinSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.managedObjectContext) private var ctx
     @Binding var pinnedProductIDs: [String]
     @Binding var pinnedLexikonCodes: [String]
     var onSave: () -> Void
     @State private var searchText: String = ""
-    @State private var foundProducts: [CDProduct] = []
-    @State private var foundLexikon: [CDLexikonEntry] = []
+    @State private var foundProducts: [KernelProduct] = []
+    @State private var foundLexikon: [KernelLexikonEntry] = []
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
-                TextField("Suchen…", text: $searchText)
+                TextField("Suchen...", text: $searchText)
                     .textFieldStyle(.roundedBorder).padding(.horizontal)
                     .onChange(of: searchText) { runSearch() }
 
                 List {
                     if !foundProducts.isEmpty {
                         Section("Produkte") {
-                            ForEach(foundProducts, id: \.objectID) { p in
+                            ForEach(foundProducts) { p in
                                 HStack {
                                     VStack(alignment: .leading) {
-                                        Text(p.name ?? "Produkt")
-                                        Text(p.category ?? "").font(.caption).foregroundStyle(.secondary)
+                                        Text(p.name.isEmpty ? "Produkt" : p.name)
+                                        Text(p.kategorie).font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
                                     Button { pinProduct(p) } label: {
-                                        Image(systemName: pinnedProductIDs.contains(p.id ?? "") ? "pin.fill" : "pin")
+                                        Image(systemName: pinnedProductIDs.contains(p.id) ? "pin.fill" : "pin")
                                     }.buttonStyle(.plain)
                                 }
                             }
@@ -598,15 +564,15 @@ struct KnowledgePinSheet: View {
                     }
                     if !foundLexikon.isEmpty {
                         Section("Lexikon") {
-                            ForEach(foundLexikon, id: \.objectID) { e in
+                            ForEach(foundLexikon) { e in
                                 HStack {
                                     VStack(alignment: .leading) {
-                                        Text(e.name ?? "Eintrag")
-                                        Text(e.kategorie ?? "").font(.caption).foregroundStyle(.secondary)
+                                        Text(e.name.isEmpty ? "Eintrag" : e.name)
+                                        Text(e.kategorie).font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
                                     Button { pinLexikon(e) } label: {
-                                        Image(systemName: pinnedLexikonCodes.contains(e.code ?? "") ? "pin.fill" : "pin")
+                                        Image(systemName: pinnedLexikonCodes.contains(e.code) ? "pin.fill" : "pin")
                                     }.buttonStyle(.plain)
                                 }
                             }
@@ -616,7 +582,7 @@ struct KnowledgePinSheet: View {
             }
             .navigationTitle("Wissen pinnen")
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) { Button("Schließen") { onSave(); dismiss() } }
+                ToolbarItem(placement: .navigationBarLeading) { Button("Schliessen") { onSave(); dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Speichern") { onSave(); dismiss() } }
             }
             .onAppear { runSearch() }
@@ -625,37 +591,35 @@ struct KnowledgePinSheet: View {
 
     private func runSearch() {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pReq: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
-        if !q.isEmpty { pReq.predicate = NSPredicate(format: "name CONTAINS[cd] %@", q) }
-        pReq.fetchLimit = 20
-        let lReq: NSFetchRequest<CDLexikonEntry> = CDLexikonEntry.fetchRequest()
-        if !q.isEmpty { lReq.predicate = NSPredicate(format: "name CONTAINS[cd] %@", q) }
-        lReq.fetchLimit = 20
-        do { foundProducts = try ctx.fetch(pReq); foundLexikon = try ctx.fetch(lReq) } catch { }
+        if q.isEmpty {
+            foundProducts = Array(KernelProduct.loadAll().prefix(20))
+            foundLexikon = Array(KernelLexikonEntry.loadAll().prefix(20))
+        } else {
+            foundProducts = Array(KernelProduct.search(text: q, category: "Alle").prefix(20))
+            foundLexikon = Array(KernelLexikonEntry.search(text: q, category: "Alle").prefix(20))
+        }
     }
 
-    private func pinProduct(_ p: CDProduct) {
-        guard let id = p.id else { return }
-        if pinnedProductIDs.contains(id) { pinnedProductIDs.removeAll { $0 == id } } else { pinnedProductIDs.append(id) }
+    private func pinProduct(_ p: KernelProduct) {
+        if pinnedProductIDs.contains(p.id) { pinnedProductIDs.removeAll { $0 == p.id } } else { pinnedProductIDs.append(p.id) }
     }
 
-    private func pinLexikon(_ e: CDLexikonEntry) {
-        guard let code = e.code else { return }
-        if pinnedLexikonCodes.contains(code) { pinnedLexikonCodes.removeAll { $0 == code } } else { pinnedLexikonCodes.append(code) }
+    private func pinLexikon(_ e: KernelLexikonEntry) {
+        if pinnedLexikonCodes.contains(e.code) { pinnedLexikonCodes.removeAll { $0 == e.code } } else { pinnedLexikonCodes.append(e.code) }
     }
 }
 
 private struct ProductPinnedDetailView: View {
-    @ObservedObject var product: CDProduct
+    let product: KernelProduct
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading) {
-                    Text(product.name ?? "").font(.title2.bold())
-                    Text(product.category ?? "").foregroundStyle(.secondary)
+                    Text(product.name).font(.title2.bold())
+                    Text(product.kategorie).foregroundStyle(.secondary)
                 }.padding().background(.ultraThinMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
-                
-                if let b = product.beschreibung { infoCard(title: "Beschreibung", text: b) }
+
+                if !product.beschreibung.isEmpty { infoCard(title: "Beschreibung", text: product.beschreibung) }
             }.padding()
         }
     }
@@ -668,16 +632,16 @@ private struct ProductPinnedDetailView: View {
 }
 
 private struct LexikonPinnedDetailView: View {
-    @ObservedObject var entry: CDLexikonEntry
+    let entry: KernelLexikonEntry
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading) {
-                    Text(entry.name ?? "").font(.title2.bold())
-                    Text(entry.kategorie ?? "").foregroundStyle(.secondary)
+                    Text(entry.name).font(.title2.bold())
+                    Text(entry.kategorie).foregroundStyle(.secondary)
                 }.padding().background(.ultraThinMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
-                
-                if let b = entry.beschreibung { infoCard(title: "Beschreibung", text: b) }
+
+                if !entry.beschreibung.isEmpty { infoCard(title: "Beschreibung", text: entry.beschreibung) }
             }.padding()
         }
     }

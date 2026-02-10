@@ -12,7 +12,7 @@ Stand: 10. Februar 2026 | Analyse: Claude für Andreas Pelczer
 | **Bugfix** | eventID-Verknüpfung + Rollen-Routing | ✅ ERLEDIGT |
 | **Paket 2** | Testabdeckung kritische Pfade | ✅ ERLEDIGT (3 Wellen, 156 Tests) |
 | **Paket 3** | SyncEngine Belastungsprobe | ✅ ERLEDIGT (4 Stufen, 22 Tests) |
-| **Paket 1** | CoreData eliminieren | 🔄 Phase A erledigt |
+| **Paket 1** | CoreData eliminieren | 🔄 Phase A+B erledigt |
 
 ---
 
@@ -117,10 +117,34 @@ Erst absichern, dann umbauen.
 `import CoreData` entfernt, `@FetchRequest` → `KernelEmployee.loadActive()` / `KernelEvent.loadAll()`.
 LoginView + CrewPlanningView bleiben auf CoreData (PIN-Sicherheit + CRUD).
 
-#### Phase B — CoreData als Archiv (Entflechtung, Daten-Migration)
-- Views: AddJobView, ContentView, EventListView, etc.
-- ViewModels: AddJobViewModel, EventListViewModel, JobViewModel
-- Erfordert Kernel-native Auftrag-CRUD
+#### Phase B — CoreData als Archiv (Entflechtung, Daten-Migration) ✅
+
+| Aktion | Dateien | Status |
+|--------|---------|--------|
+| KernelAuftrag erstellt (Brain-native Job CRUD) | `Kernel/KernelAuftrag.swift` | ✅ |
+| KernelEvent erweitert (alle Properties + CRUD) | `Kernel/KernelEvent.swift` | ✅ |
+| BootLoader erweitert (Events + Jobs Sync) | `Kernel/BootLoader.swift` | ✅ |
+| EventListViewModel (Brain-backed) | `UI/ViewModels/EventListViewModel.swift` | ✅ |
+| AddJobViewModel (Brain-backed) | `UI/ViewModels/AddJobViewModel.swift` | ✅ |
+| JobViewModel (Brain-backed) | `UI/ViewModels/JobViewModel.swift` | ✅ |
+| JobProgressData (Brain-backed) | `UI/ViewModels/JobProgressData.swift` | ✅ |
+| ContentView (CoreData-frei) | `UI/Views/ContentView.swift` | ✅ |
+| EventListView (CoreData-frei) | `UI/Views/EventListView.swift` | ✅ |
+| EventRowView (CoreData-frei) | `UI/Views/EventRowView.swift` | ✅ |
+| AddJobView (CoreData-frei) | `UI/Views/AddJobView.swift` | ✅ |
+| AddEventView (CoreData-frei) | `UI/Views/AddEventView.swift` | ✅ |
+| EditEventView (CoreData-frei) | `UI/Views/EditEventView.swift` | ✅ |
+| EditJobView (CoreData-frei) | `UI/Views/EditJobView.swift` | ✅ |
+| EventDetailView (Brain-backed, 691→569 Zeilen) | `UI/Views/EventDetailView.swift` | ✅ |
+| AuftragDetailView (Brain-backed) | `UI/Views/AuftragDetailView.swift` | ✅ |
+| AuftragRowView (CoreData-frei) | `UI/Views/AuftragRowView.swift` | ✅ |
+
+**Ergebnis Phase B**: 17 Dateien umgebaut (1 neu, 16 modifiziert).
+- Alle Views/ViewModels lesen/schreiben via TheBrain statt CoreData
+- BootLoader synct CoreData-Daten (Employees + Events + Jobs) beim App-Start in Brain
+- Neue Daten werden nur in Brain geschrieben (Journal-Persistenz)
+- `import CoreData` bleibt nur in EventDetailView + AuftragDetailView (Knowledge-Subviews: CDProduct, CDLexikonEntry)
+- Dual-Status: `^TASK.{id}.STATUS` (Meier-Score) + `^TASK.{id}.JOB_STATUS` (UI)
 
 #### Phase C — CoreData entfernen (0 Imports)
 - Persistence/ Verzeichnis entfernen
@@ -138,6 +162,7 @@ LoginView + CrewPlanningView bleiben auf CoreData (PIN-Sicherheit + CRUD).
 | `Kernel/KernelBridge.swift` | CoreData → Kernel Brücke (TODO: eliminieren) |
 | `Kernel/KernelEmployee.swift` | Kernel-native Employee (Paket 1) |
 | `Kernel/KernelEvent.swift` | Kernel-native Event/Auftrag (Paket 1) |
+| `Kernel/KernelAuftrag.swift` | Kernel-native Job/Auftrag (Paket 1 Phase B) |
 | `Kernel/BootLoader.swift` | Boot-Zeit CoreData→Brain Sync (Paket 1) |
 | `EventSourcing/Journal.swift` | Event-Persistenz (SwiftData) |
 | `EventSourcing/Replayer.swift` | Crash-Recovery via Event-Replay |

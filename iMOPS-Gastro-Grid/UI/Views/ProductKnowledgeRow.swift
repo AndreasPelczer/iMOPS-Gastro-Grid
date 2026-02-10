@@ -1,17 +1,8 @@
-// Source: test25B (einziges Vorkommen)
-//
-//  ProductKnowledgeRow.swift
-//  test25B
-//
-//  Created by Andreas Pelczer on 13.01.26.
-//
-
-
+// Paket 1 Phase A: CoreData-frei (KernelProduct statt CDProduct).
 import SwiftUI
-import CoreData
 
 struct ProductKnowledgeRow: View {
-    @ObservedObject var product: CDProduct
+    let product: KernelProduct
 
     var body: some View {
         HStack(spacing: 12) {
@@ -26,17 +17,17 @@ struct ProductKnowledgeRow: View {
             .frame(width: 44, height: 44)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(product.name ?? "Unbenannt")
+                Text(product.name.isEmpty ? "Unbenannt" : product.name)
                     .font(.headline)
                     .foregroundColor(.primary)
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    if let cat = product.category, !cat.isEmpty {
-                        Badge(text: cat, systemImage: "tag.fill")
+                    if !product.kategorie.isEmpty {
+                        Badge(text: product.kategorie, systemImage: "tag.fill")
                     }
-                    if let src = product.dataSource, !src.isEmpty {
-                        Badge(text: src, systemImage: "bolt.fill")
+                    if !product.dataSource.isEmpty {
+                        Badge(text: product.dataSource, systemImage: "bolt.fill")
                     }
                 }
             }

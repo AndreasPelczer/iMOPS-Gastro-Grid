@@ -1,23 +1,23 @@
 //
 //  RCAStore.swift
-//  test25B
-//  Source: test25B (einziges Vorkommen)
+//  iMOPS-Gastro-Grid
 //
 //  RCA = Remote Chef Annotation
 //  Speichert Foto-Annotationen (Bild + Text + Event-Zuordnung)
 //  Bilder: Documents/RCA/*.jpg
 //  Metadaten: Documents/RCA/rca_index.json
 //
+//  Paket 1 Phase A: CoreData-frei (KernelEvent statt Event).
+//
 
 import Foundation
 import SwiftUI
-import CoreData
 
 // MARK: - Datenmodell
 
 struct RCAEntry: Codable, Identifiable, Equatable {
     var id: String = UUID().uuidString
-    var eventObjectIDURI: String?   // Event-Zuordnung (optional)
+    var eventObjectIDURI: String?   // Event-Zuordnung (optional) — Legacy + Kernel-ID
     var eventTitle: String = ""
     var note: String = ""           // Annotation-Text
     var timestamp: Date = Date()
@@ -41,18 +41,19 @@ final class RCAStore {
         rcaDir = docs.appendingPathComponent("RCA", isDirectory: true)
         indexURL = rcaDir.appendingPathComponent("rca_index.json")
 
-        // Ordner erstellen falls nötig
+        // Ordner erstellen falls noetig
         try? FileManager.default.createDirectory(at: rcaDir, withIntermediateDirectories: true)
         loadIndex()
     }
 
     // MARK: - CRUD
 
-    func addEntry(image: UIImage, note: String, tags: [String], event: Event?) -> RCAEntry {
+    /// Kernel-native: Nimmt eventID + eventTitle statt Event-NSManagedObject.
+    func addEntry(image: UIImage, note: String, tags: [String], eventID: String?, eventTitle: String?) -> RCAEntry {
         let filename = "rca_\(UUID().uuidString).jpg"
         let fileURL = rcaDir.appendingPathComponent(filename)
 
-        // Bild speichern (JPEG, 80% Qualität)
+        // Bild speichern (JPEG, 80% Qualitaet)
         if let data = image.jpegData(compressionQuality: 0.8) {
             try? data.write(to: fileURL)
         }
@@ -63,9 +64,9 @@ final class RCAStore {
             tags: tags
         )
 
-        if let event = event {
-            entry.eventObjectIDURI = event.objectID.uriRepresentation().absoluteString
-            entry.eventTitle = event.title ?? "Event"
+        if let eid = eventID {
+            entry.eventObjectIDURI = eid
+            entry.eventTitle = eventTitle ?? "Event"
         }
 
         entries.insert(entry, at: 0)
@@ -108,11 +109,10 @@ final class RCAStore {
         try? data.write(to: indexURL, options: .atomic)
     }
 
-    // MARK: - Filter
+    // MARK: - Filter (Kernel-native)
 
-    func entriesForEvent(_ event: Event) -> [RCAEntry] {
-        let uri = event.objectID.uriRepresentation().absoluteString
-        return entries.filter { $0.eventObjectIDURI == uri }
+    func entriesForEvent(id: String) -> [RCAEntry] {
+        entries.filter { $0.eventObjectIDURI == id }
     }
 
     var entriesWithoutEvent: [RCAEntry] {

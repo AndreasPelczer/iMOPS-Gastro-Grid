@@ -1,28 +1,23 @@
+// Paket 1 Phase A: CoreData-frei (Kernel statt CDProduct/CDLexikonEntry).
 //
 //  KnowledgeRow.swift
-//  test25B
-//  Source: test25B (einziges Vorkommen)
+//  iMOPS-Gastro-Grid
 //
-//  Created by Andreas Pelczer on 12.01.26.
-//
-
 
 import SwiftUI
-import CoreData
 
 struct KnowledgeRow: View {
-    @Environment(\.managedObjectContext) private var ctx
     let item: KnowledgeItem
 
     var body: some View {
         switch item {
         case .product(let id):
-            let p = (try? ctx.existingObject(with: id) as? CDProduct)
+            let p = KernelProduct.load(id: id)
             HStack {
                 RoundedRectangle(cornerRadius: 2).fill(.blue).frame(width: 4, height: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text((p?.name ?? "Produkt").uppercased()).bold()
-                    Text(p?.category ?? "").font(.caption).foregroundStyle(.secondary)
+                    Text(p?.kategorie ?? "").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(p?.dataSource ?? "")
@@ -33,7 +28,7 @@ struct KnowledgeRow: View {
             }
 
         case .lexikon(let id):
-            let e = (try? ctx.existingObject(with: id) as? CDLexikonEntry)
+            let e = KernelLexikonEntry.load(id: id)
             HStack {
                 RoundedRectangle(cornerRadius: 2).fill(.orange).frame(width: 4, height: 34)
                 VStack(alignment: .leading, spacing: 2) {

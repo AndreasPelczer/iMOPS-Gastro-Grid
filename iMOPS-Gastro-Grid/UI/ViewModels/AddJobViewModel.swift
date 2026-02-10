@@ -1,20 +1,20 @@
-// Source: test25B (einziges Vorkommen)
+// ViewModels/AddJobViewModel.swift
+// Paket 1 Phase B: Brain-backed statt CoreData
 
 import Foundation
-import CoreData
 import Observation
 
+@available(iOS 17.0, *)
 @Observable
 final class AddJobViewModel {
-    private let viewContext: NSManagedObjectContext
-    let event: Event
+    let eventID: String
 
     // MARK: - Zettelkopf (oben am Papier)
-    var orderNumber: String = ""        // 9779-04
-    var station: String = ""            // Torhaus E2
-    var deadline: Date = Date()         // Uhrzeit
+    var orderNumber: String = ""
+    var station: String = ""
+    var deadline: Date = Date()
     var hasDeadline: Bool = true
-    var persons: Int = 0                // Personen/Portionen
+    var persons: Int = 0
 
     // MARK: - Zuweisung (optional)
     var employeeName: String = ""
@@ -22,21 +22,20 @@ final class AddJobViewModel {
     // MARK: - Status
     var jobStatus: JobStatus = .pending
 
-    // MARK: - „Zettel-Body"
-    // Kurzer Auftragstext (das, was du aktuell als processingDetails nutzt)
-    var taskSummary: String = ""        // z.B. "Bulgur 6x Rezept, 10:30 schicken"
+    // MARK: - Zettel-Body
+    var taskSummary: String = ""
 
-    // Produktionspositionen (wie auf dem Zettel)
+    // Produktionspositionen
     var lineItems: [AuftragLineItem] = []
 
-    // MARK: - Behälter / Lager (deine existierenden Felder)
+    // MARK: - Behaelter / Lager
     var storageLocation: String
     var storageNote: String
     var isHotDelivery: Bool = false
 
     let storageLocations = [
-        "FischKühlhaus", "Molkerei", "Fleisch", "Bereitstelle",
-        "VorkühlerFk", "TK OG", "TK Fingerfood", "TK Logistik Nord"
+        "FischKuehlhaus", "Molkerei", "Fleisch", "Bereitstelle",
+        "VorkuehlerFk", "TK OG", "TK Fingerfood", "TK Logistik Nord"
     ]
     let storageNotes = [
         "1/1 Schwarz", "1/1 Silber", "1/2 Schwarz", "1/2 Silber",
@@ -47,10 +46,8 @@ final class AddJobViewModel {
     var trainingMode: Bool = false
     var selectedTemplate: AuftragTemplate? = nil
 
-    init(event: Event, context: NSManagedObjectContext) {
-        self.event = event
-        self.viewContext = context
-
+    init(eventID: String) {
+        self.eventID = eventID
         self.storageLocation = storageLocations.first ?? ""
         self.storageNote = storageNotes.first ?? ""
     }
@@ -65,62 +62,38 @@ final class AddJobViewModel {
     }
 
     var isSaveButtonDisabled: Bool {
-        // Minimal: ohne "Was ist zu tun?" speichern wir keinen Auftrag
         taskSummary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    // MARK: - Save
+    // MARK: - Save (Brain-native)
     func saveNewJob() -> Bool {
-        let newJob = Auftrag(context: viewContext)
-
-        // CoreData-Felder, die es bei dir gibt:
-        newJob.employeeName = employeeName
-        newJob.storageLocation = storageLocation
-        newJob.storageNote = storageNote
-        newJob.deliveryTemperature = isHotDelivery
-
-        // "Was ist zu tun?" → in processingDetails (damit Row/Listen was zeigen)
-        newJob.processingDetails = taskSummary
-
-        newJob.status = jobStatus
-        newJob.isCompleted = (jobStatus == .completed)
-        newJob.event = event
-
-        newJob.totalProcessingTime = 0.0
-        newJob.lastStartTime = nil
-
-        // Extras (Zettelkopf + Positionen + SOP)
         var extras = AuftragExtrasPayload()
         extras.trainingMode = trainingMode
         extras.orderNumber = orderNumber
         extras.station = station
         extras.persons = persons
         extras.deadline = hasDeadline ? deadline : nil
-
-        // Positionen: leere Titel rausfiltern
         extras.lineItems = lineItems.filter {
             !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
 
-        // SOP aus Template (optional)
         if let tpl = selectedTemplate {
             extras.checklist = tpl.steps.map { AuftragChecklistItem(title: $0) }
         }
 
-        newJob.extras = extras.toJSONString()
+        let extrasJSON = extras.toJSONString()
 
-        do {
-            try viewContext.save()
+        KernelAuftrag.create(
+            eventID: eventID,
+            processingDetails: taskSummary.trimmingCharacters(in: .whitespacesAndNewlines),
+            employeeName: employeeName,
+            storageLocation: storageLocation,
+            storageNote: storageNote,
+            deliveryTemperature: isHotDelivery,
+            status: jobStatus,
+            extras: extrasJSON
+        )
 
-            // Phase 3: Job im Kernel registrieren (Meier-Score)
-            MainActor.assumeIsolated {
-                KernelBridge.shared.registerJob(newJob)
-            }
-
-            return true
-        } catch {
-            print("Fehler beim Speichern des neuen Auftrags: \(error)")
-            return false
-        }
+        return true
     }
 }

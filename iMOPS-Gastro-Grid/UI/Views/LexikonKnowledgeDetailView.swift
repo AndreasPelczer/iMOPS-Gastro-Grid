@@ -1,10 +1,8 @@
-// Source: test25B (einziges Vorkommen)
+// Paket 1 Phase A: CoreData-frei (KernelLexikonEntry statt CDLexikonEntry).
 import SwiftUI
-import CoreData
 
 struct LexikonKnowledgeDetailView: View {
-    @Environment(\.managedObjectContext) private var ctx
-    @ObservedObject var entry: CDLexikonEntry
+    let entry: KernelLexikonEntry
 
     @State private var isEditing = false
     @State private var editedName: String = ""
@@ -23,7 +21,7 @@ struct LexikonKnowledgeDetailView: View {
                                 .font(.title2.bold())
                                 .textFieldStyle(.roundedBorder)
                         } else {
-                            Text(entry.name ?? "")
+                            Text(entry.name)
                                 .font(.title2.bold())
                         }
 
@@ -45,14 +43,14 @@ struct LexikonKnowledgeDetailView: View {
                         .foregroundStyle(isEditing ? .green : .blue)
                     }
 
-                    if let code = entry.code {
-                        Text(code)
+                    if !entry.code.isEmpty {
+                        Text(entry.code)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
 
-                    if let kat = entry.kategorie {
-                        Text(kat)
+                    if !entry.kategorie.isEmpty {
+                        Text(entry.kategorie)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -62,7 +60,7 @@ struct LexikonKnowledgeDetailView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16))
 
                 // BESCHREIBUNG
-                if isEditing || (entry.beschreibung != nil && !entry.beschreibung!.isEmpty) {
+                if isEditing || !entry.beschreibung.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Beschreibung")
                             .font(.headline)
@@ -74,7 +72,7 @@ struct LexikonKnowledgeDetailView: View {
                                 .background(Color(.systemGray6))
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         } else {
-                            Text(entry.beschreibung ?? "")
+                            Text(entry.beschreibung)
                                 .font(.body)
                                 .foregroundStyle(.secondary)
                         }
@@ -85,7 +83,7 @@ struct LexikonKnowledgeDetailView: View {
                 }
 
                 // DETAILS
-                if isEditing || (entry.details != nil && !entry.details!.isEmpty) {
+                if isEditing || !entry.details.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Details")
                             .font(.headline)
@@ -97,7 +95,7 @@ struct LexikonKnowledgeDetailView: View {
                                 .background(Color(.systemGray6))
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         } else {
-                            Text(entry.details ?? "")
+                            Text(entry.details)
                                 .font(.body)
                                 .foregroundStyle(.secondary)
                         }
@@ -112,24 +110,26 @@ struct LexikonKnowledgeDetailView: View {
         .navigationTitle("Lexikon")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            editedName = entry.name ?? ""
-            editedBeschreibung = entry.beschreibung ?? ""
-            editedDetails = entry.details ?? ""
+            editedName = entry.name
+            editedBeschreibung = entry.beschreibung
+            editedDetails = entry.details
         }
     }
 
     private func startEditing() {
-        editedName = entry.name ?? ""
-        editedBeschreibung = entry.beschreibung ?? ""
-        editedDetails = entry.details ?? ""
+        editedName = entry.name
+        editedBeschreibung = entry.beschreibung
+        editedDetails = entry.details
         isEditing = true
     }
 
     private func saveChanges() {
-        entry.name = editedName
-        entry.beschreibung = editedBeschreibung
-        entry.details = editedDetails
-        do { try ctx.save() } catch { print("Lexikon save Fehler: \(error)") }
+        KernelLexikonEntry.update(
+            id: entry.id,
+            name: editedName,
+            beschreibung: editedBeschreibung,
+            details: editedDetails
+        )
         isEditing = false
     }
 }

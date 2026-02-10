@@ -1,15 +1,18 @@
-// Source: test25B (einziges Vorkommen)
+// Views/AuftragDetailView.swift
+// Paket 1 Phase A: Komplett CoreData-frei (Kernel statt CDProduct/CDLexikonEntry).
+
 import SwiftUI
-import CoreData
 
 // MARK: - Master = AuftragExtrasPayload
 typealias JobExtrasPayload = AuftragExtrasPayload
 
 // MARK: - AuftragDetailView
+@available(iOS 17.0, *)
 struct AuftragDetailView: View {
-    @Environment(\.managedObjectContext) private var ctx
-    @ObservedObject var job: Auftrag
+    let jobID: String
 
+    @State private var job: KernelAuftrag?
+    @State private var isCompleted: Bool = false
     @State private var extras = JobExtrasPayload()
     @State private var newStepText: String = ""
     @State private var showingKnowledgeSheet = false
@@ -25,26 +28,34 @@ struct AuftragDetailView: View {
 
     /// Zettel-Headline: Was ist zu tun?
     private var whatToDoText: String {
-        if let d = job.processingDetails, !d.isEmpty { return d }
-        // Falls du später lineItems nutzt: erster Posten als Fallback
+        if let j = job, !j.processingDetails.isEmpty { return j.processingDetails }
         if let first = extras.lineItems.first?.title, !first.isEmpty { return first }
         return "Auftrag"
     }
 
-
     var body: some View {
+        Group {
+            if job != nil {
+                mainContent
+            } else {
+                ProgressView("Lade Auftrag...")
+            }
+        }
+        .onAppear { refresh() }
+    }
+
+    private var mainContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                jetztCard          // ✅ NEU – ganz oben
-                   productionListCard // kommt als Nächstes
-                   headerCard         // wird später weiter entschärft
-                   modeCard
-                   checklistCard
-                   knowledgeCard
-                   allergenBanner
+                jetztCard
+                productionListCard
+                headerCard
+                modeCard
+                checklistCard
+                knowledgeCard
+                allergenBanner
                 Spacer(minLength: 8)
             }
-
             .padding()
         }
         .navigationTitle(whatToDoText)
@@ -56,7 +67,6 @@ struct AuftragDetailView: View {
                 }
             }
         }
-        .onAppear { extras = loadExtras() }
         .sheet(isPresented: $showingKnowledgeSheet) {
             KnowledgePinSheet(
                 pinnedProductIDs: $extras.pinnedProductIDs,
@@ -66,7 +76,14 @@ struct AuftragDetailView: View {
                     recalcAllergens()
                 }
             )
-            .environment(\.managedObjectContext, ctx)
+        }
+    }
+
+    private func refresh() {
+        job = KernelAuftrag.load(id: jobID)
+        if let j = job {
+            isCompleted = j.isCompleted
+            extras = loadExtras()
         }
     }
 
@@ -75,8 +92,8 @@ struct AuftragDetailView: View {
     private var progressCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(job.isCompleted ? "Fertig" : "Offen",
-                      systemImage: job.isCompleted ? "checkmark.seal.fill" : "clock")
+                Label(isCompleted ? "Fertig" : "Offen",
+                      systemImage: isCompleted ? "checkmark.seal.fill" : "clock")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
@@ -97,6 +114,7 @@ struct AuftragDetailView: View {
         .background(Color(.secondarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
+
     private var jetztCard: some View {
         VStack(alignment: .leading, spacing: 12) {
 
@@ -107,13 +125,11 @@ struct AuftragDetailView: View {
             Text(whatToDoText)
                 .font(.title2.weight(.bold))
                 .lineLimit(3)
-            
 
-
-            // Ausbildungsmodus: nächster Schritt
+            // Ausbildungsmodus: naechster Schritt
             if extras.trainingMode,
                let next = nextOpenStepTitle,
-               !job.isCompleted {
+               !isCompleted {
 
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.right.circle.fill")
@@ -166,16 +182,16 @@ struct AuftragDetailView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                if let emp = job.employeeName, !emp.isEmpty {
-                    Label(emp, systemImage: "person.fill")
+                if let j = job, !j.employeeName.isEmpty {
+                    Label(j.employeeName, systemImage: "person.fill")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
 
-            // 3) Optional: Ausbildungsmodus "Jetzt" Hinweis (aber kurz)
-            if extras.trainingMode, let next = nextOpenStepTitle, !job.isCompleted {
-                Text("➡️ Jetzt: \(next)")
+            // 3) Ausbildungsmodus "Jetzt" Hinweis
+            if extras.trainingMode, let next = nextOpenStepTitle, !isCompleted {
+                Text("Jetzt: \(next)")
                     .font(.subheadline.weight(.semibold))
                     .padding(.top, 2)
             }
@@ -185,12 +201,9 @@ struct AuftragDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    
-
-
     private var modeCard: some View {
         HStack {
-            Text(extras.trainingMode ? "🎓 Ausbildung" : "🧑‍🍳 Profi")
+            Text(extras.trainingMode ? "Ausbildung" : "Profi")
                 .font(.headline)
 
             Spacer()
@@ -205,12 +218,12 @@ struct AuftragDetailView: View {
         .background(Color(.secondarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
-    
+
     private var productionListCard: some View {
         VStack(alignment: .leading, spacing: 12) {
 
             HStack {
-                Text("📦 Produktionsliste")
+                Text("Produktionsliste")
                     .font(.headline)
 
                 Spacer()
@@ -261,13 +274,12 @@ struct AuftragDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-
     private var checklistCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("✅ MEP / Schritte / SOP").font(.headline)
+                Text("MEP / Schritte / SOP").font(.headline)
                 Spacer()
-                
+
                     Menu {
                         ForEach(AuftragTemplate.allCases) { tpl in
                             Button("Vorlage: \(tpl.rawValue)") {
@@ -279,7 +291,7 @@ struct AuftragDetailView: View {
 
                         Button(role: .destructive) {
                             extras.checklist.removeAll()
-                            job.isCompleted = false
+                            updateIsCompleted(false)
                             saveExtras(extras)
                         } label: {
                             Label("Leeren", systemImage: "trash")
@@ -288,13 +300,11 @@ struct AuftragDetailView: View {
                     } label: {
                         Image(systemName: "wand.and.stars")
                     }
-
-                  
             }
 
             if extras.trainingMode {
                 HStack(spacing: 10) {
-                    TextField("Neuer Schritt…", text: $newStepText)
+                    TextField("Neuer Schritt...", text: $newStepText)
                         .textFieldStyle(.roundedBorder)
 
                     Button { addStep(newStepText) } label: {
@@ -304,7 +314,7 @@ struct AuftragDetailView: View {
                 }
 
                 if extras.checklist.isEmpty {
-                    Text("Noch keine Schritte. Nutze eine Vorlage oder füge Schritte hinzu.")
+                    Text("Noch keine Schritte. Nutze eine Vorlage oder fuege Schritte hinzu.")
                         .foregroundStyle(.secondary)
                         .font(.subheadline)
                 } else {
@@ -317,8 +327,8 @@ struct AuftragDetailView: View {
             } else {
                 HStack(spacing: 10) {
                     Button { markJobCompleted() } label: {
-                        Label(job.isCompleted ? "Auftrag ist fertig" : "Auftrag fertig",
-                              systemImage: job.isCompleted ? "checkmark.seal.fill" : "checkmark.circle.fill")
+                        Label(isCompleted ? "Auftrag ist fertig" : "Auftrag fertig",
+                              systemImage: isCompleted ? "checkmark.seal.fill" : "checkmark.circle.fill")
                             .font(.headline)
                     }
                     .buttonStyle(.borderedProminent)
@@ -327,7 +337,7 @@ struct AuftragDetailView: View {
                         Label("Reset", systemImage: "arrow.counterclockwise")
                     }
                     .buttonStyle(.bordered)
-                    .disabled(!job.isCompleted)
+                    .disabled(!isCompleted)
                 }
 
                 if extras.checklist.isEmpty {
@@ -392,7 +402,7 @@ struct AuftragDetailView: View {
     private var knowledgeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("📚 Wissen (pro Auftrag)").font(.headline)
+                Text("Wissen (pro Auftrag)").font(.headline)
                 Spacer()
                 Button { showingKnowledgeSheet = true } label: {
                     Image(systemName: "pin.fill")
@@ -400,12 +410,10 @@ struct AuftragDetailView: View {
             }
 
             PinnedProductsSection(productIDs: extras.pinnedProductIDs)
-                .environment(\.managedObjectContext, ctx)
 
             PinnedLexikonSection(codes: extras.pinnedLexikonCodes)
-                .environment(\.managedObjectContext, ctx)
 
-            Text("Pins sind Quick-Links (Produkte/Lexikon), die zur SOP gehören.")
+            Text("Pins sind Quick-Links (Produkte/Lexikon), die zur SOP gehoeren.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -446,17 +454,15 @@ struct AuftragDetailView: View {
         }
     }
 
-    // MARK: - Allergen-Aggregation aus gepinnten Produkten
+    // MARK: - Allergen-Aggregation aus gepinnten Produkten (Kernel-native)
 
     private func recalcAllergens() {
-        let req: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
-        req.predicate = NSPredicate(format: "id IN %@", extras.pinnedProductIDs)
-        let products = (try? ctx.fetch(req)) ?? []
+        let productMap = KernelProduct.loadByIDs(extras.pinnedProductIDs)
 
         var allCodes = Set<String>()
-        for p in products {
-            if let codes = p.allergene {
-                codes.split(separator: ",").forEach {
+        for (_, p) in productMap {
+            if !p.allergene.isEmpty {
+                p.allergene.split(separator: ",").forEach {
                     allCodes.insert(String($0).trimmingCharacters(in: .whitespaces))
                 }
             }
@@ -465,24 +471,27 @@ struct AuftragDetailView: View {
         saveExtras(extras)
 
         // Kernel-PINS synchronisieren
-        KernelBridge.shared.syncChefIQPins(job, allergens: extras.allergenSummary, nutrition: extras.nutritionSnapshot)
+        KernelAuftrag.syncChefIQPins(
+            id: jobID,
+            allergens: extras.allergenSummary,
+            nutrition: extras.nutritionSnapshot
+        )
     }
 
-    // MARK: - Data: load/save extras (Master-Typ verwenden!)
+    // MARK: - Data: load/save extras
 
     private func loadExtras() -> AuftragExtrasPayload {
-        guard let s = job.extras, let data = s.data(using: .utf8) else { return AuftragExtrasPayload() }
+        guard let s = job?.extras, let data = s.data(using: .utf8) else { return AuftragExtrasPayload() }
         return (try? JSONDecoder().decode(AuftragExtrasPayload.self, from: data)) ?? AuftragExtrasPayload()
     }
 
     private func saveExtras(_ payload: AuftragExtrasPayload) {
-        do {
-            let data = try JSONEncoder().encode(payload)
-            job.extras = String(data: data, encoding: .utf8)
-            try ctx.save()
-        } catch {
-            print("❌ Auftrag extras save error: \(error)")
-        }
+        KernelAuftrag.saveExtras(id: jobID, payload)
+    }
+
+    private func updateIsCompleted(_ value: Bool) {
+        isCompleted = value
+        TheBrain.shared.set("^TASK.\(jobID).IS_COMPLETED", value ? "true" : "false")
     }
 
     // MARK: - Checklist actions
@@ -492,7 +501,7 @@ struct AuftragDetailView: View {
         guard !t.isEmpty else { return }
         extras.checklist.append(AuftragChecklistItem(title: t))
         newStepText = ""
-        job.isCompleted = false
+        updateIsCompleted(false)
         saveExtras(extras)
     }
 
@@ -501,7 +510,7 @@ struct AuftragDetailView: View {
         extras.checklist[idx].isDone.toggle()
 
         let allDone = !extras.checklist.isEmpty && extras.checklist.allSatisfy { $0.isDone }
-        job.isCompleted = allDone
+        updateIsCompleted(allDone)
 
         saveExtras(extras)
     }
@@ -510,14 +519,14 @@ struct AuftragDetailView: View {
         extras.checklist.removeAll { $0.id == id }
 
         let allDone = !extras.checklist.isEmpty && extras.checklist.allSatisfy { $0.isDone }
-        job.isCompleted = allDone
+        updateIsCompleted(allDone)
 
         saveExtras(extras)
     }
 
     private func markJobCompleted() {
-        KernelBridge.shared.syncStatus(job, newStatus: .completed)
-        job.isCompleted = true
+        KernelAuftrag.setStatus(id: jobID, .completed)
+        updateIsCompleted(true)
         for i in extras.checklist.indices {
             extras.checklist[i].isDone = true
         }
@@ -525,7 +534,7 @@ struct AuftragDetailView: View {
     }
 
     private func resetCompletion() {
-        job.isCompleted = false
+        updateIsCompleted(false)
         for i in extras.checklist.indices {
             extras.checklist[i].isDone = false
         }
@@ -534,41 +543,6 @@ struct AuftragDetailView: View {
 
     // MARK: - Templates
 
-    private func addTemplateSetzarbeiten() {
-        let steps = [
-            "MEP: Weg & Station prüfen (Küchenbereich 2)",
-            "MEP: GN-Bleche 1/1 bereitstellen (wo genau?)",
-            "MEP: Etiketten / Stift / Klebeband bereitstellen",
-            "MEP: Handschuhe / Tücher / Reiniger checken",
-            "SOP: Ware holen (Menge + Charge prüfen)",
-            "SOP: Bleche belegen (Raster/Abstände nach Standard)",
-            "SOP: Beschriften (Datum / Uhrzeit / Allergene / Charge)",
-            "SOP: In Kühlkette zurück (Ziel-KH + Stellplatz)",
-            "SOP: Übergabe markieren (Auftrag übergabefähig)",
-            "SOP: Foto (optional) für Kontrolle/Referenz)"
-        ]
-        extras.checklist.append(contentsOf: steps.map { AuftragChecklistItem(title: $0) })
-        job.isCompleted = false
-        saveExtras(extras)
-    }
-
-    private func addTemplateSpaetzleKantine() {
-        let steps = [
-            "MEP: Pfanne/Kipper + Fett/Butter bereitstellen",
-            "MEP: GN 1/1 6,5 cm bereitstellen (Ziel: 5 cm hoch pro Blech)",
-            "MEP: Hortenwagen 15 bereitstellen & prüfen",
-            "MEP: Wege klären: Produktionsküche -> Kantine",
-            "SOP: Spätzle in Butter leicht anbraten (Standard)",
-            "SOP: Auf GN 1/1 füllen (ca. 5 cm hoch), gleichmäßig",
-            "SOP: In Hortenwagen 15 einhängen",
-            "SOP: Ziel-Temperatur prüfen (manuell dokumentieren – später automatisieren)",
-            "SOP: In Kantine bringen / Übergabe an Kantinenkoch",
-            "SOP: Spülküche Info: Kipper reinigen (später als Auto-Task)"
-        ]
-        extras.checklist.append(contentsOf: steps.map { AuftragChecklistItem(title: $0) })
-        job.isCompleted = false
-        saveExtras(extras)
-    }
     private enum TemplateInsertMode { case replace, append }
 
     private func applyTemplate(_ template: AuftragTemplate, mode: TemplateInsertMode) {
@@ -580,8 +554,7 @@ struct AuftragDetailView: View {
             extras.checklist.append(contentsOf: newItems)
         }
 
-        job.isCompleted = false
+        updateIsCompleted(false)
         saveExtras(extras)
     }
-
 }

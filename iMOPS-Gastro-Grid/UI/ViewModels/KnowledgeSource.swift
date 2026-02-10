@@ -1,14 +1,10 @@
+// Paket 1 Phase A: CoreData-frei (Kernel statt CDProduct/CDLexikonEntry).
 //
 //  KnowledgeSource.swift
-//  test25B
-//  Source: test25B (einziges Vorkommen)
+//  iMOPS-Gastro-Grid
 //
-//  Created by Andreas Pelczer on 12.01.26.
-//
-
 
 import SwiftUI
-import CoreData
 
 enum KnowledgeSource: String, CaseIterable, Identifiable {
     case alle = "Alle"
@@ -19,19 +15,18 @@ enum KnowledgeSource: String, CaseIterable, Identifiable {
 }
 
 enum KnowledgeItem: Identifiable, Hashable {
-    case product(NSManagedObjectID)
-    case lexikon(NSManagedObjectID)
+    case product(String)   // product ID
+    case lexikon(String)   // lexikon entry ID
 
-    var id: NSManagedObjectID {
+    var id: String {
         switch self {
-        case .product(let id), .lexikon(let id): return id
+        case .product(let pid): return "product-\(pid)"
+        case .lexikon(let lid): return "lexikon-\(lid)"
         }
     }
 }
 
 struct KnowledgeHubView: View {
-    @Environment(\.managedObjectContext) private var ctx
-
     @State private var source: KnowledgeSource = .alle
     @State private var searchText: String = ""
     @State private var selectedCategory: String = "Alle"
@@ -78,8 +73,6 @@ struct KnowledgeHubView: View {
         }
         .navigationTitle("Knowledge")
         .onAppear {
-            // Import nur 1x, wenn DB leer
-            KnowledgeImporter.importIfNeeded(into: ctx)
             rebuildCategories()
             refreshResults()
         }
@@ -103,93 +96,58 @@ struct KnowledgeHubView: View {
     }
 
     private func rebuildCategories() {
-        // Kategorien: DISTINCT fetch (Products.category + Lexikon.kategorie)
-        // Für MVP holen wir beide Listen klein via dictionaries.
-        // (Wenn du >100k willst: wir machen später eine eigene Category-Entity oder SQLite DISTINCT.)
-        let productCats = fetchDistinctStrings(entity: CDProduct.entity(), key: "category")
-        let lexCats = fetchDistinctStrings(entity: CDLexikonEntry.entity(), key: "kategorie")
+        let productCats = KernelProduct.categories()
+        let lexCats = KernelLexikonEntry.categories()
         categories = Array(Set(productCats + lexCats)).sorted()
     }
 
-    private func fetchDistinctStrings(entity: NSEntityDescription, key: String) -> [String] {
-        let req = NSFetchRequest<NSDictionary>()
-        req.entity = entity
-        req.resultType = .dictionaryResultType
-        req.propertiesToFetch = [key]
-        req.returnsDistinctResults = true
-
-        do {
-            let dicts = try ctx.fetch(req)
-            return dicts.compactMap { $0[key] as? String }.filter { !$0.isEmpty }
-        } catch {
-            return []
-        }
-    }
-
     private func refreshResults() {
-        // Wir fetch'en IDs (objectIDs) in sinnvoller Batchgröße.
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let cat = selectedCategory
 
-        let productIDs = fetchProductIDs(term: term, category: cat, source: source)
-        let lexIDs = fetchLexikonIDs(term: term, category: cat, source: source)
+        let productItems = fetchProductItems(term: term, category: cat, source: source)
+        let lexItems = fetchLexikonItems(term: term, category: cat, source: source)
 
-        // Merge (einfach hintereinander; später können wir sortieren)
-        results = productIDs.map { .product($0) } + lexIDs.map { .lexikon($0) }
+        results = productItems + lexItems
     }
 
-    private func fetchProductIDs(term: String, category: String, source: KnowledgeSource) -> [NSManagedObjectID] {
-        let req: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
-        req.fetchBatchSize = 80
-        req.fetchLimit = 200
-
-        var predicates: [NSPredicate] = []
+    private func fetchProductItems(term: String, category: String, source: KnowledgeSource) -> [KnowledgeItem] {
+        var products = KernelProduct.loadAll()
 
         if source != .alle {
-            predicates.append(NSPredicate(format: "dataSource == %@", source.rawValue))
+            products = products.filter { $0.dataSource == source.rawValue }
         }
         if category != "Alle" {
-            predicates.append(NSPredicate(format: "category == %@", category))
+            products = products.filter { $0.kategorie == category }
         }
         if !term.isEmpty {
-            predicates.append(NSPredicate(format: "name CONTAINS[cd] %@ OR beschreibung CONTAINS[cd] %@", term, term))
+            let q = term.lowercased()
+            products = products.filter {
+                $0.name.lowercased().contains(q) ||
+                $0.beschreibung.lowercased().contains(q)
+            }
         }
 
-        req.predicate = predicates.isEmpty ? nil : NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
-        req.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-
-        do {
-            return try ctx.fetch(req).map { $0.objectID }
-        } catch {
-            return []
-        }
+        return Array(products.prefix(200)).map { .product($0.id) }
     }
 
-    private func fetchLexikonIDs(term: String, category: String, source: KnowledgeSource) -> [NSManagedObjectID] {
-        // Lexikon ist „Hering" in deiner Semantik (Wissen), aber du willst es trotzdem über „Alle" sehen.
-        // Wenn Quelle explizit Natur/Lieferant ist, verstecken wir Lexikon.
+    private func fetchLexikonItems(term: String, category: String, source: KnowledgeSource) -> [KnowledgeItem] {
         if source == .natur || source == .lieferant { return [] }
 
-        let req: NSFetchRequest<CDLexikonEntry> = CDLexikonEntry.fetchRequest()
-        req.fetchBatchSize = 80
-        req.fetchLimit = 200
-
-        var predicates: [NSPredicate] = []
+        var entries = KernelLexikonEntry.loadAll()
 
         if category != "Alle" {
-            predicates.append(NSPredicate(format: "kategorie == %@", category))
+            entries = entries.filter { $0.kategorie == category }
         }
         if !term.isEmpty {
-            predicates.append(NSPredicate(format: "name CONTAINS[cd] %@ OR code CONTAINS[cd] %@ OR beschreibung CONTAINS[cd] %@", term, term, term))
+            let q = term.lowercased()
+            entries = entries.filter {
+                $0.name.lowercased().contains(q) ||
+                $0.code.lowercased().contains(q) ||
+                $0.beschreibung.lowercased().contains(q)
+            }
         }
 
-        req.predicate = predicates.isEmpty ? nil : NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
-        req.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
-
-        do {
-            return try ctx.fetch(req).map { $0.objectID }
-        } catch {
-            return []
-        }
+        return Array(entries.prefix(200)).map { .lexikon($0.id) }
     }
 }

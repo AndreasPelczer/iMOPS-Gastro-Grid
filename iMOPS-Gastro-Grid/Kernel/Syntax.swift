@@ -28,6 +28,10 @@ enum BrainNamespace: String {
     case zuordnung = "^ZUORDNUNG"
     // Multi-Betrieb
     case betrieb = "^BETRIEB"
+    // Phase A: Stammdaten
+    case produkt = "^PRODUKT"
+    case zutat = "^ZUTAT"
+    case lexikon = "^LEXIKON"
 }
 
 /// BrainPath kapselt einen Global-Key.
@@ -91,6 +95,20 @@ struct BrainPath: Hashable, CustomStringConvertible {
 
     static func betrieb(_ id: String, _ field: String) -> BrainPath {
         BrainPath("\(BrainNamespace.betrieb.rawValue).\(id).\(field)")
+    }
+
+    // MARK: - Phase A: Stammdaten
+
+    static func produkt(_ id: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.produkt.rawValue).\(id).\(field)")
+    }
+
+    static func zutat(_ productId: String, _ index: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.zutat.rawValue).\(productId).\(index).\(field)")
+    }
+
+    static func lexikon(_ id: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.lexikon.rawValue).\(id).\(field)")
     }
 }
 

@@ -1,17 +1,16 @@
-// Source: test25B (einziges Vorkommen)
+// Paket 1 Phase A: CoreData-frei (KernelProduct statt CDProduct).
 import SwiftUI
-import CoreData
 import SafariServices
 
 struct ProductKnowledgeDetailView: View {
-    @Environment(\.managedObjectContext) private var context
-    @ObservedObject var product: CDProduct
+    let product: KernelProduct
 
     // Edit
     @State private var isEditing = false
     @State private var editedName: String = ""
     @State private var editedDescription: String = ""
     @State private var editedAllergene: String = ""
+    @State private var currentStock: Double = 0
 
     // Browser
     @State private var activeURL: URL?
@@ -31,7 +30,7 @@ struct ProductKnowledgeDetailView: View {
                 actionRow
                     .padding(.horizontal)
 
-                if hasSafetyInfo {
+                if product.hasSafetyInfo {
                     safetyPanel
                         .padding(.horizontal)
                 }
@@ -39,17 +38,18 @@ struct ProductKnowledgeDetailView: View {
                 descriptionCard
                     .padding(.horizontal)
 
-                if !algorithmText.isEmpty {
+                if !product.algorithmusText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     algorithmCard
                         .padding(.horizontal)
                 }
 
-                if !ingredientList.isEmpty {
-                    ingredientsCard
+                let ingredients = product.ingredients
+                if !ingredients.isEmpty {
+                    ingredientsCard(ingredients)
                         .padding(.horizontal)
                 }
 
-                if hasNutrition {
+                if product.hasNutrition {
                     nutritionGrid
                         .padding(.horizontal)
                 }
@@ -57,7 +57,7 @@ struct ProductKnowledgeDetailView: View {
             .padding(.bottom, 32)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle(product.name ?? "Produkt")
+        .navigationTitle(product.name.isEmpty ? "Produkt" : product.name)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showBrowser) {
             if let url = activeURL {
@@ -66,9 +66,10 @@ struct ProductKnowledgeDetailView: View {
             }
         }
         .onAppear {
-            editedName = product.name ?? ""
-            editedDescription = product.beschreibung ?? ""
-            editedAllergene = product.allergene ?? ""
+            editedName = product.name
+            editedDescription = product.beschreibung
+            editedAllergene = product.allergene
+            currentStock = product.stockQuantity
         }
     }
 
@@ -77,7 +78,7 @@ struct ProductKnowledgeDetailView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
-                Text((product.category ?? "INFO").uppercased())
+                Text(product.kategorie.isEmpty ? "INFO" : product.kategorie.uppercased())
                     .font(.caption.bold())
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
@@ -106,13 +107,13 @@ struct ProductKnowledgeDetailView: View {
                     .font(.system(size: 28, weight: .bold))
                     .textFieldStyle(.roundedBorder)
             } else {
-                Text(product.name ?? "")
+                Text(product.name)
                     .font(.system(size: 28, weight: .bold))
                     .lineLimit(2)
             }
 
-            if let source = product.dataSource, !source.isEmpty {
-                Text(source)
+            if !product.dataSource.isEmpty {
+                Text(product.dataSource)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -148,7 +149,7 @@ struct ProductKnowledgeDetailView: View {
                         .foregroundStyle(.blue)
                     Spacer()
 
-                    Menu(product.stockUnit ?? "Einheit") {
+                    Menu(product.stockUnit.isEmpty ? "Einheit" : product.stockUnit) {
                         Button("Stk.") { updateUnit("Stk.") }
                         Button("KG") { updateUnit("KG") }
                         Button("Kisten") { updateUnit("Kisten") }
@@ -164,7 +165,7 @@ struct ProductKnowledgeDetailView: View {
                     }
                     .foregroundStyle(.blue)
 
-                    Text(String(format: "%.1f", product.stockQuantity))
+                    Text(String(format: "%.1f", currentStock))
                         .font(.title.bold())
                         .frame(minWidth: 70)
 
@@ -175,7 +176,7 @@ struct ProductKnowledgeDetailView: View {
 
                     Spacer()
 
-                    Text(product.stockUnit ?? "Stk.")
+                    Text(product.stockUnit.isEmpty ? "Stk." : product.stockUnit)
                         .font(.headline)
                         .foregroundStyle(.secondary)
                 }
@@ -215,7 +216,7 @@ struct ProductKnowledgeDetailView: View {
                         .background(Color(.systemGray6))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 } else {
-                    Text(product.beschreibung?.isEmpty == false ? (product.beschreibung ?? "") : "Keine Daten.")
+                    Text(product.beschreibung.isEmpty ? "Keine Daten." : product.beschreibung)
                         .font(.body)
                         .lineSpacing(4)
                         .foregroundStyle(.primary)
@@ -233,7 +234,7 @@ struct ProductKnowledgeDetailView: View {
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
 
-                Text(algorithmText)
+                Text(product.algorithmusText.trimmingCharacters(in: .whitespacesAndNewlines))
                     .font(.body.monospaced())
                     .lineSpacing(3)
                     .padding(10)
@@ -245,18 +246,18 @@ struct ProductKnowledgeDetailView: View {
 
     // MARK: - Zutaten / Komponenten
 
-    private var ingredientsCard: some View {
+    private func ingredientsCard(_ ingredients: [KernelIngredient]) -> some View {
         card {
             VStack(alignment: .leading, spacing: 10) {
                 Label("KOMPONENTEN", systemImage: "square.stack.3d.up")
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
 
-                ForEach(ingredientList, id: \.objectID) { ing in
+                ForEach(ingredients) { ing in
                     HStack {
-                        Text(ing.name ?? "")
+                        Text(ing.name)
                         Spacer()
-                        Text("\((ing.menge ?? "").trimmingCharacters(in: .whitespaces)) \((ing.einheit ?? "").trimmingCharacters(in: .whitespaces))")
+                        Text("\(ing.menge.trimmingCharacters(in: .whitespaces)) \(ing.einheit.trimmingCharacters(in: .whitespaces))")
                             .bold()
                             .foregroundStyle(.secondary)
                     }
@@ -293,8 +294,8 @@ struct ProductKnowledgeDetailView: View {
                         TextField("A,G,L...", text: $editedAllergene)
                             .textFieldStyle(.roundedBorder)
                     }
-                } else if let a = product.allergene, !a.isEmpty {
-                    let codes = a.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                } else if !product.allergene.isEmpty {
+                    let codes = product.allergene.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                     ForEach(codes, id: \.self) { code in
                         HStack(alignment: .top, spacing: 10) {
                             Text(code.uppercased())
@@ -307,7 +308,7 @@ struct ProductKnowledgeDetailView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(GastroLegende.explain(code: String(code)).uppercased())
                                     .font(.subheadline.bold())
-                                Text("Bitte prüfen / kennzeichnen.")
+                                Text("Bitte pruefen / kennzeichnen.")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -316,9 +317,9 @@ struct ProductKnowledgeDetailView: View {
                     }
                 }
 
-                if let z = product.zusatzstoffe, !z.isEmpty {
+                if !product.zusatzstoffe.isEmpty {
                     Divider().opacity(0.35)
-                    Text("Zusatzstoffe: \(z)")
+                    Text("Zusatzstoffe: \(product.zusatzstoffe)")
                         .font(.subheadline)
                 }
             }
@@ -333,16 +334,16 @@ struct ProductKnowledgeDetailView: View {
 
     private var nutritionGrid: some View {
         HStack(spacing: 10) {
-            nutritionItem(label: "KCAL", value: product.kcal ?? "")
-            nutritionItem(label: "FETT", value: product.fett ?? "")
-            nutritionItem(label: "ZUCKER", value: product.zucker ?? "")
+            nutritionItem(label: "KCAL", value: product.kcal)
+            nutritionItem(label: "FETT", value: product.fett)
+            nutritionItem(label: "ZUCKER", value: product.zucker)
         }
     }
 
     private func nutritionItem(label: String, value: String) -> some View {
         card(padding: 10) {
             VStack(spacing: 4) {
-                Text(value.isEmpty ? "–" : value)
+                Text(value.isEmpty ? "-" : value)
                     .font(.headline.bold())
                 Text(label)
                     .font(.caption2)
@@ -352,62 +353,35 @@ struct ProductKnowledgeDetailView: View {
         }
     }
 
-    // MARK: - Helpers / Data
-
-    private var ingredientList: [CDIngredient] {
-        let set = product.ingredients as? Set<CDIngredient> ?? []
-        return set.sorted { ($0.name ?? "") < ($1.name ?? "") }
-    }
-
-    private var algorithmText: String {
-        (product.algorithmusText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var hasSafetyInfo: Bool {
-        let a = (product.allergene ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let z = (product.zusatzstoffe ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return !a.isEmpty || !z.isEmpty
-    }
-
-    private var hasNutrition: Bool {
-        let kcal = (product.kcal ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let fett = (product.fett ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let zucker = (product.zucker ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return !kcal.isEmpty || !fett.isEmpty || !zucker.isEmpty
-    }
+    // MARK: - Actions
 
     private func startEditing() {
-        editedName = product.name ?? ""
-        editedDescription = product.beschreibung ?? ""
-        editedAllergene = product.allergene ?? ""
+        editedName = product.name
+        editedDescription = product.beschreibung
+        editedAllergene = product.allergene
         isEditing = true
     }
 
     private func saveChanges() {
-        product.name = editedName
-        product.beschreibung = editedDescription
-        product.allergene = editedAllergene.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        do { try context.save() }
-        catch { print("Save Fehler: \(error)") }
-
+        KernelProduct.updateField(id: product.id, field: "name", value: editedName)
+        KernelProduct.updateField(id: product.id, field: "beschreibung", value: editedDescription)
+        KernelProduct.updateField(id: product.id, field: "allergene", value: editedAllergene.trimmingCharacters(in: .whitespacesAndNewlines))
         isEditing = false
     }
 
     private func adjustStock(by amount: Double) {
-        product.stockQuantity = max(0, product.stockQuantity + amount)
-        do { try context.save() } catch { print("🚨 Save Fehler: \(error)") }
+        currentStock = max(0, currentStock + amount)
+        KernelProduct.updateField(id: product.id, field: "stockQuantity", value: currentStock)
     }
 
     private func updateUnit(_ newUnit: String) {
-        product.stockUnit = newUnit
-        do { try context.save() } catch { print("🚨 Save Fehler: \(error)") }
+        KernelProduct.updateField(id: product.id, field: "stockUnit", value: newUnit)
     }
 
     private enum SearchKind { case youtube, wiki, google }
 
     private func openSearch(kind: SearchKind) {
-        let name = (product.name ?? "").addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let name = product.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
         let urlString: String
 
         switch kind {
@@ -465,8 +439,8 @@ struct SafariWebView: UIViewControllerRepresentable {
 
 enum GastroLegende {
     static let allergene: [String: String] = [
-        "a": "Gluten", "b": "Krebstiere", "c": "Eier", "d": "Fisch", "e": "Erdnüsse",
-        "f": "Soja", "g": "Milch/Laktose", "h": "Nüsse", "i": "Sellerie", "j": "Senf",
+        "a": "Gluten", "b": "Krebstiere", "c": "Eier", "d": "Fisch", "e": "Erdnuesse",
+        "f": "Soja", "g": "Milch/Laktose", "h": "Nuesse", "i": "Sellerie", "j": "Senf",
         "k": "Sesam", "l": "Sulfite", "m": "Lupinen", "n": "Weichtiere"
     ]
 

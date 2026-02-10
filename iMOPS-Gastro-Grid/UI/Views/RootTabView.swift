@@ -143,7 +143,12 @@ struct RootTabView: View {
                 rollenDashboard
             }
         case .mission:
-            ContentView()
+            if #available(iOS 17.0, *),
+               session.currentRolle == .mitarbeiter || session.currentRolle == .schichtleiter {
+                MitarbeiterAufgabenView()
+            } else {
+                ContentView()
+            }
         case .crew:
             CrewPlanningView()
         case .rca:
@@ -181,11 +186,18 @@ struct RootTabView: View {
             }
 
             NavigationStack {
-                ContentView()
+                if #available(iOS 17.0, *),
+                   session.currentRolle == .mitarbeiter || session.currentRolle == .schichtleiter {
+                    MitarbeiterAufgabenView()
+                } else {
+                    ContentView()
+                }
             }
             .overlay(alignment: .bottomTrailing) {
                 if #available(iOS 17.0, *) {
-                    QuickActionFAB()
+                    if session.currentRolle != .mitarbeiter {
+                        QuickActionFAB()
+                    }
                 }
             }
             .tabItem {

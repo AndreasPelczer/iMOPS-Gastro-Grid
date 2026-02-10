@@ -10,7 +10,7 @@ Stand: 10. Februar 2026 | Analyse: Claude für Andreas Pelczer
 | Paket | Beschreibung | Status |
 |-------|-------------|--------|
 | **Bugfix** | eventID-Verknüpfung + Rollen-Routing | ✅ ERLEDIGT |
-| **Paket 2** | Testabdeckung kritische Pfade | 🔄 IN ARBEIT (Welle 1+2 fertig) |
+| **Paket 2** | Testabdeckung kritische Pfade | ✅ ERLEDIGT (3 Wellen, 156 Tests) |
 | **Paket 3** | SyncEngine Belastungsprobe | ⬜ OFFEN |
 | **Paket 1** | CoreData eliminieren | ⬜ OFFEN |
 
@@ -84,9 +84,9 @@ Erst absichern, dann umbauen.
 #### Welle 3 — Dispatcher + PRP
 | Test-Datei | Tests | Status |
 |-----------|-------|--------|
-| KernelDispatcherServiceTests | ~12 | ⬜ |
-| KernelStatusManagerTests | ~8 | ⬜ |
-| PRP-Store-Tests (6 Stores) | ~24 | ⬜ |
+| KernelDispatcherServiceTests | 20 | ✅ |
+| KernelStatusManagerTests | 28 | ✅ |
+| PRPStoreExtendedTests (6 Stores) | 24 | ✅ |
 
 ### Paket 3: SyncEngine Belastungsprobe
 - Stufe 1: Determinismus-Beweis (globalOrder-Konvergenz)

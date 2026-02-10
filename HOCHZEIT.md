@@ -10,7 +10,7 @@ Stand: 10. Februar 2026 | Analyse: Claude für Andreas Pelczer
 | Paket | Beschreibung | Status |
 |-------|-------------|--------|
 | **Bugfix** | eventID-Verknüpfung + Rollen-Routing | ✅ ERLEDIGT |
-| **Paket 2** | Testabdeckung kritische Pfade | 🔄 IN ARBEIT |
+| **Paket 2** | Testabdeckung kritische Pfade | 🔄 IN ARBEIT (Welle 1+2 fertig) |
 | **Paket 3** | SyncEngine Belastungsprobe | ⬜ OFFEN |
 | **Paket 1** | CoreData eliminieren | ⬜ OFFEN |
 
@@ -78,8 +78,8 @@ Erst absichern, dann umbauen.
 #### Welle 2 — Sync
 | Test-Datei | Tests | Status |
 |-----------|-------|--------|
-| ConflictResolverTests | ~10 | ⬜ |
-| SyncEngineTests | ~10 | ⬜ |
+| ConflictResolverTests | 22 | ✅ |
+| SyncEngineTests | 16 | ✅ |
 
 #### Welle 3 — Dispatcher + PRP
 | Test-Datei | Tests | Status |

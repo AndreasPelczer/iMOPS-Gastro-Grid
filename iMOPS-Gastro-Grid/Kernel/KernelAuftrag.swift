@@ -25,6 +25,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 @available(iOS 17.0, *)
 struct KernelAuftrag: Identifiable, Hashable {
@@ -40,6 +41,8 @@ struct KernelAuftrag: Identifiable, Hashable {
     let lastStartTime: Date?
     let extras: String?
     let eventID: String
+
+    var statusColor: Color { status.color }
 
     // MARK: - Load from Brain
 

@@ -306,7 +306,10 @@ enum SystemDiagnostic {
             "^PEST.", "^TEMP.", "^FOOD_DEFENCE.", "^FOOD_FRAUD.",
             "^RECALL.", "^ALLERGEN.", "^RCA.",
             "^BETRIEB.",        // Multi-Betrieb-Support
-            "^DIAGNOSTIC."      // Unser eigener Test-Namespace
+            "^DIAGNOSTIC.",     // Unser eigener Test-Namespace
+            "^PRODUKT.",        // Paket 1 Phase A: Kernel-native Produkte
+            "^ZUTAT.",          // Paket 1 Phase A: Zutaten (1:N zu Produkt)
+            "^LEXIKON."         // Paket 1 Phase A: Kernel-native Lexikon-Eintraege
         ]
 
         let orphans = allKeys.filter { key in

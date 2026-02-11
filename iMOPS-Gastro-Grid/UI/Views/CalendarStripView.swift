@@ -8,8 +8,8 @@ struct CalendarStripView: View {
     @Binding var selectedDate: Date?
     let eventDates: Set<DateComponents>
 
-    // 4 Wochen zurueck, 4 Wochen voraus = 63 Tage
-    private let dayRange = -28...28
+    // 6 Monate zurueck, 12 Monate voraus
+    private let dayRange = -180...365
     private let calendar = Calendar.current
     private let today = Calendar.current.startOfDay(for: Date())
 

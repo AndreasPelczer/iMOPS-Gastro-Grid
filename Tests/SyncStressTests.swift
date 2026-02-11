@@ -301,25 +301,39 @@ final class SyncStressTests: XCTestCase {
     func testMixedProtectedAndNormalPaths() {
         var events: [iMOPSEvent] = []
 
-        // 10 normale Events
-        for i in 0..<10 {
+        // 5 normale Pfade, je 2 Events von verschiedenen Geräten
+        for i in 0..<5 {
             events.append(makeEvent(
                 path: "^TASK.\(i).STATUS",
-                value: "S:normal-\(i)",
+                value: "S:normal-A-\(i)",
                 ts: t(Double(i) * 0.5),
-                deviceId: i % 2 == 0 ? "DEV-A" : "DEV-B",
+                deviceId: "DEV-A",
                 seq: i
+            ))
+            events.append(makeEvent(
+                path: "^TASK.\(i).STATUS",
+                value: "S:normal-B-\(i)",
+                ts: t(Double(i) * 0.5 + 0.1),
+                deviceId: "DEV-B",
+                seq: 10 + i
             ))
         }
 
-        // 10 geschützte Events
-        for i in 10..<20 {
+        // 5 geschützte Pfade, je 2 Events von verschiedenen Geräten
+        for i in 0..<5 {
             events.append(makeEvent(
-                path: "^ARCHIVE.\(i - 10).SEAL",
-                value: "S:sealed-\(i)",
-                ts: t(Double(i) * 0.5),
-                deviceId: i % 2 == 0 ? "DEV-A" : "DEV-B",
-                seq: i
+                path: "^ARCHIVE.\(i).SEAL",
+                value: "S:sealed-A-\(i)",
+                ts: t(Double(i + 5) * 0.5),
+                deviceId: "DEV-A",
+                seq: 20 + i
+            ))
+            events.append(makeEvent(
+                path: "^ARCHIVE.\(i).SEAL",
+                value: "S:sealed-B-\(i)",
+                ts: t(Double(i + 5) * 0.5 + 0.1),
+                deviceId: "DEV-B",
+                seq: 30 + i
             ))
         }
 

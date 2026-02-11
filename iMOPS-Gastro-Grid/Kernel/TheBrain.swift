@@ -393,6 +393,40 @@ final class TheBrain {
         }
     }
 
+    // MARK: - System Reset (Testzeitraum / Admin)
+
+    /// Loescht ALLE Daten aus dem RAM-Store.
+    /// Nur fuer den Testzeitraum / Admin-Reset gedacht.
+    /// Journal und AuditTrail bleiben intakt (Protokoll der Loeschung).
+    func resetAllData() {
+        let userId: String = kernelQueue.sync {
+            storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
+        }
+
+        let keyCount = kernelQueue.sync {
+            let count = storage.count
+            storage.removeAll()
+            return count
+        }
+
+        journal?.append(type: .killTree, path: "^*", value: "SYSTEM_RESET", userId: userId)
+        auditTrail?.log(
+            action: "SYSTEM_RESET",
+            userId: userId,
+            details: "\(keyCount) Keys geloescht. Kompletter System-Reset.",
+            actorType: "user",
+            objectType: "Kernel",
+            result: "OK"
+        )
+
+        DispatchQueue.main.async {
+            self.meierScore = 0
+            self.scoreHistory.removeAll()
+        }
+
+        print("iMOPS-KERNEL: SYSTEM RESET — \(keyCount) Keys geloescht.")
+    }
+
     // MARK: - Event Replay (aus iMOPS-Haccp)
 
     /// Apply a single event without generating audit/journal entries.

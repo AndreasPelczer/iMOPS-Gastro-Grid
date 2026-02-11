@@ -20,6 +20,8 @@ struct DispatcherDashboardView: View {
     @State private var einsaetze: [KernelEinsatz] = []
     @State private var blocker: [KernelZuordnung] = []
     @State private var showCreateEinsatz = false
+    @State private var einsatzToDelete: KernelEinsatz?
+    @State private var showDeleteEinsatz = false
 
     private let dispatcher = KernelDispatcherService()
     private let eskalation = KernelEskalationsService()
@@ -51,6 +53,20 @@ struct DispatcherDashboardView: View {
         }
         .onAppear { refresh() }
         .refreshable { refresh() }
+        .alert("Einsatz loeschen?", isPresented: $showDeleteEinsatz) {
+            Button("Loeschen", role: .destructive) {
+                if let einsatz = einsatzToDelete {
+                    einsatz.delete()
+                    refresh()
+                }
+                einsatzToDelete = nil
+            }
+            Button("Abbrechen", role: .cancel) {
+                einsatzToDelete = nil
+            }
+        } message: {
+            Text("Alle Schritte und Zuordnungen dieses Einsatzes werden ebenfalls geloescht.")
+        }
     }
 
     private func refresh() {
@@ -140,6 +156,14 @@ struct DispatcherDashboardView: View {
             } else {
                 ForEach(einsaetze) { einsatz in
                     KernelEinsatzKarteView(einsatz: einsatz, eskalation: eskalation)
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                einsatzToDelete = einsatz
+                                showDeleteEinsatz = true
+                            } label: {
+                                Label("Einsatz loeschen", systemImage: "trash")
+                            }
+                        }
                 }
             }
         }

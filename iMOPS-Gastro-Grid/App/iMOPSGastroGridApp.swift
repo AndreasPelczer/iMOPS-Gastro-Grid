@@ -51,9 +51,10 @@ struct iMOPSGastroGridApp: App {
                 brain.validateBootState()
 
                 // Retention: Alte Daten im Hintergrund bereinigen
+                let retentionBrain = brain
                 DispatchQueue.global(qos: .utility).async {
-                    let journalPurged = brain.journal?.purgeEventsOlderThan(days: 90) ?? 0
-                    let auditPurged = brain.auditTrail?.archiveAndPurge(olderThanDays: 365) ?? 0
+                    let journalPurged = retentionBrain.journal?.purgeEventsOlderThan(days: 90) ?? 0
+                    let auditPurged = retentionBrain.auditTrail?.archiveAndPurge(olderThanDays: 365) ?? 0
                     if journalPurged > 0 || auditPurged > 0 {
                         print("iMOPS-BOOT: Retention — \(journalPurged) Journal-Events, \(auditPurged) Audit-Eintraege bereinigt.")
                     }

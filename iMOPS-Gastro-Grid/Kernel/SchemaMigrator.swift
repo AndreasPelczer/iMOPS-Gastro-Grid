@@ -47,10 +47,7 @@ enum SchemaMigrator {
     ///     }
     /// }
     /// ```
-    private static let migrations: [Int: (TheBrain) -> Void] = [
-        // Keine Migrationen in Version 1 — das ist die Baseline.
-        // Zukuenftige Migrationen hier eintragen.
-    ]
+    private static let migrations: [Int: (TheBrain) -> Void] = [:]
 
     // MARK: - Public API
 

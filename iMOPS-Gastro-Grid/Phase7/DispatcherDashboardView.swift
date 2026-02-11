@@ -22,6 +22,7 @@ struct DispatcherDashboardView: View {
     @State private var showCreateEinsatz = false
     @State private var einsatzToDelete: KernelEinsatz?
     @State private var showDeleteEinsatz = false
+    @State private var aktuellesEvent: KernelEvent?
 
     private let dispatcher = KernelDispatcherService()
     private let eskalation = KernelEskalationsService()
@@ -30,6 +31,7 @@ struct DispatcherDashboardView: View {
         ScrollView {
             VStack(spacing: 20) {
                 headerSection
+                aktuellerEinsatzCard
                 blockerSection
                 eventsSection
                 teamSection
@@ -73,6 +75,215 @@ struct DispatcherDashboardView: View {
         mitarbeiter = KernelEmployee.loadActive()
         einsaetze = dispatcher.alleEinsaetze()
         blocker = dispatcher.offeneBlocker()
+        aktuellesEvent = ermittleAktuellesEvent()
+    }
+
+    /// Ermittelt das aktuell laufende oder naechste Event fuer heute.
+    /// Prioritaet: 1) Gerade laufend, 2) Naechstes heute, 3) nil
+    private func ermittleAktuellesEvent() -> KernelEvent? {
+        let now = Date()
+        let cal = Calendar.current
+        let alleEvents = KernelEvent.loadAll()
+
+        // Events von heute
+        let heuteEvents = alleEvents.filter { event in
+            if let start = event.eventStartTime {
+                return cal.isDateInToday(start)
+            }
+            if let setup = event.setupTime {
+                return cal.isDateInToday(setup)
+            }
+            return false
+        }
+
+        // 1) Gerade laufendes Event (Setup <= now <= Ende)
+        let laufend = heuteEvents.first { event in
+            let startZeit = event.setupTime ?? event.eventStartTime ?? .distantFuture
+            let endeZeit = event.eventEndTime ?? .distantFuture
+            return startZeit <= now && now <= endeZeit
+        }
+        if let laufend { return laufend }
+
+        // 2) Naechstes kommendes Event heute
+        let kommende = heuteEvents
+            .filter { ($0.eventStartTime ?? $0.setupTime ?? .distantPast) > now }
+            .sorted { ($0.eventStartTime ?? .distantFuture) < ($1.eventStartTime ?? .distantFuture) }
+        if let naechstes = kommende.first { return naechstes }
+
+        // 3) Letztes Event von heute (bereits vorbei)
+        return heuteEvents.last
+    }
+
+    // MARK: - Aktueller Einsatz (Hero-Card)
+
+    @ViewBuilder
+    private var aktuellerEinsatzCard: some View {
+        if let event = aktuellesEvent {
+            let extras = event.extrasPayload
+            let checkDone = extras.checklist.filter { $0.isDone }.count
+            let checkTotal = extras.checklist.count
+            let checkProgress = checkTotal > 0 ? Double(checkDone) / Double(checkTotal) : 0.0
+            let jobs = KernelAuftrag.loadForEvent(eventID: event.id)
+            let activeJobs = jobs.filter { !$0.isCompleted }.count
+            let eventBlocker = blocker.count
+            let timeProgress = KernelEventTimeProgress(
+                setupTime: event.setupTime,
+                eventEndTime: event.eventEndTime
+            )
+
+            NavigationLink(destination: EventDetailView(eventID: event.id)) {
+                VStack(alignment: .leading, spacing: 12) {
+                    // Titel-Zeile
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("AKTUELLER EINSATZ")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white.opacity(0.7))
+                            Text(event.titel)
+                                .font(.title3.bold())
+                                .foregroundStyle(.white)
+                                .lineLimit(2)
+                        }
+                        Spacer()
+                        if let nr = event.eventNumber, !nr.isEmpty {
+                            Text(nr)
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.7))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(.white.opacity(0.15))
+                                .clipShape(Capsule())
+                        }
+                    }
+
+                    // Progress Bar
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProgressView(value: timeProgress.progressRatio)
+                            .tint(.white)
+                        HStack {
+                            Text(timeProgress.statusText)
+                                .font(.caption2)
+                                .foregroundStyle(.white.opacity(0.8))
+                            Spacer()
+                            if let end = event.eventEndTime {
+                                let remaining = end.timeIntervalSince(Date())
+                                if remaining > 0 {
+                                    Text("Noch \(Int(remaining / 60)) Min")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(.white)
+                                }
+                            }
+                        }
+                    }
+
+                    Divider().overlay(.white.opacity(0.3))
+
+                    // Status-Zeile: Timeline + Checkliste + Team
+                    HStack(spacing: 16) {
+                        // Zeiten
+                        if let setup = event.setupTime {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Setup")
+                                    .font(.caption2)
+                                    .foregroundStyle(.white.opacity(0.6))
+                                Text(setup, format: .dateTime.hour().minute())
+                                    .font(.caption.monospacedDigit().bold())
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        if let start = event.eventStartTime {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Start")
+                                    .font(.caption2)
+                                    .foregroundStyle(.white.opacity(0.6))
+                                Text(start, format: .dateTime.hour().minute())
+                                    .font(.caption.monospacedDigit().bold())
+                                    .foregroundStyle(.white)
+                            }
+                        }
+
+                        Spacer()
+
+                        // Checkliste
+                        if checkTotal > 0 {
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text("Checkliste")
+                                    .font(.caption2)
+                                    .foregroundStyle(.white.opacity(0.6))
+                                Text("\(checkDone)/\(checkTotal)")
+                                    .font(.caption.monospacedDigit().bold())
+                                    .foregroundStyle(.white)
+                            }
+                        }
+
+                        // Team
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("Team")
+                                .font(.caption2)
+                                .foregroundStyle(.white.opacity(0.6))
+                            HStack(spacing: 4) {
+                                Text("\(activeJobs) aktiv")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.white)
+                                if eventBlocker > 0 {
+                                    Image(systemName: "exclamationmark.circle.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(.yellow)
+                                }
+                            }
+                        }
+                    }
+
+                    // Location
+                    if let loc = event.location, !loc.isEmpty {
+                        HStack(spacing: 4) {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.caption2)
+                            Text(loc)
+                                .font(.caption)
+                        }
+                        .foregroundStyle(.white.opacity(0.7))
+                    }
+
+                    // Antippen-Hinweis
+                    HStack {
+                        Spacer()
+                        Label("Zum Event", systemImage: "arrow.right.circle.fill")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white.opacity(0.8))
+                    }
+                }
+                .padding()
+                .background(
+                    LinearGradient(
+                        colors: heroGradientColors(timeProgress: timeProgress),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func heroGradientColors(timeProgress: KernelEventTimeProgress) -> [Color] {
+        let now = Date()
+        if let setup = timeProgress.setupTime, now < setup {
+            // Noch nicht gestartet — blau
+            return [.blue, .blue.opacity(0.7)]
+        }
+        if timeProgress.progressRatio >= 1.0 {
+            // Beendet — gruen
+            return [.green, .green.opacity(0.7)]
+        }
+        if timeProgress.progressRatio > 0.8 {
+            // Fast fertig — orange
+            return [.orange, .orange.opacity(0.7)]
+        }
+        // Im Gange — accent
+        return [.accentColor, .accentColor.opacity(0.7)]
     }
 
     // MARK: - Header

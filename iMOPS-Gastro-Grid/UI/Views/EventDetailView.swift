@@ -48,6 +48,12 @@ struct EventDetailView: View {
     // Neue Checklist-Eingabe
     @State private var newStepText: String = ""
 
+    // Template-Management
+    @State private var customTemplates: [CustomTemplate] = []
+    @State private var showSaveTemplate = false
+    @State private var saveTemplateName: String = ""
+    @State private var showTemplateManager = false
+
     // MARK: Jobs: gefiltert + sortiert
     private var filteredJobs: [KernelAuftrag] {
         var result = jobs
@@ -126,6 +132,24 @@ struct EventDetailView: View {
                 }
             )
         }
+        .alert("Vorlage speichern", isPresented: $showSaveTemplate) {
+            TextField("Name der Vorlage", text: $saveTemplateName)
+            Button("Speichern") {
+                let trimmed = saveTemplateName.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { return }
+                let steps = extras.checklist.map { $0.title }
+                CustomTemplate.create(name: trimmed, steps: steps)
+                customTemplates = CustomTemplate.loadAll()
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Die aktuelle Checkliste (\(extras.checklist.count) Schritte) wird als wiederverwendbare Vorlage gespeichert.")
+        }
+        .sheet(isPresented: $showTemplateManager, onDismiss: {
+            customTemplates = CustomTemplate.loadAll()
+        }) {
+            TemplateManagerView()
+        }
     }
 
     private func refresh() {
@@ -134,6 +158,7 @@ struct EventDetailView: View {
         if let event = event {
             extras = event.extrasPayload
         }
+        customTemplates = CustomTemplate.loadAll()
     }
 
     // MARK: - HEADER CARD
@@ -270,13 +295,51 @@ struct EventDetailView: View {
                 Spacer()
 
                 Menu {
-                    ForEach(AuftragTemplate.allCases) { tpl in
-                        Button("Vorlage: \(tpl.rawValue)") {
-                            extras.checklist.append(contentsOf: tpl.steps.map { EventChecklistItem(title: $0) })
-                            KernelEvent.saveExtras(id: eventID, extras)
+                    // Standard-Vorlagen
+                    Section("Standard-Vorlagen") {
+                        ForEach(AuftragTemplate.allCases) { tpl in
+                            Button("Vorlage: \(tpl.rawValue)") {
+                                extras.checklist.append(contentsOf: tpl.steps.map { EventChecklistItem(title: $0) })
+                                KernelEvent.saveExtras(id: eventID, extras)
+                            }
                         }
                     }
+
+                    // Eigene Vorlagen
+                    if !customTemplates.isEmpty {
+                        Section("Eigene Vorlagen") {
+                            ForEach(customTemplates) { tpl in
+                                Button {
+                                    extras.checklist.append(contentsOf: tpl.steps.map { EventChecklistItem(title: $0) })
+                                    KernelEvent.saveExtras(id: eventID, extras)
+                                } label: {
+                                    Label(tpl.name, systemImage: "star.fill")
+                                }
+                            }
+                        }
+                    }
+
                     Divider()
+
+                    // Aktuelle Checkliste als Vorlage speichern
+                    if !extras.checklist.isEmpty {
+                        Button {
+                            saveTemplateName = ""
+                            showSaveTemplate = true
+                        } label: {
+                            Label("Als Vorlage speichern", systemImage: "square.and.arrow.down")
+                        }
+                    }
+
+                    // Vorlagen verwalten
+                    Button {
+                        showTemplateManager = true
+                    } label: {
+                        Label("Vorlagen verwalten", systemImage: "list.bullet.rectangle")
+                    }
+
+                    Divider()
+
                     Button(role: .destructive) {
                         extras.checklist.removeAll()
                         KernelEvent.saveExtras(id: eventID, extras)
@@ -650,5 +713,341 @@ private struct LexikonPinnedDetailView: View {
             Text(title).font(.headline)
             Text(text).foregroundStyle(.secondary)
         }.padding().background(Color(.secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+// -------------------------------------------------------------
+// MARK: - Template Manager View
+// -------------------------------------------------------------
+
+@available(iOS 17.0, *)
+struct TemplateManagerView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var templates: [CustomTemplate] = []
+    @State private var editingTemplate: CustomTemplate?
+    @State private var showDeleteConfirm = false
+    @State private var templateToDelete: CustomTemplate?
+
+    // Neue Vorlage erstellen
+    @State private var showCreateSheet = false
+    @State private var newName = ""
+    @State private var newSteps: [String] = [""]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                // Standard-Vorlagen (nur Anzeige)
+                Section("Standard-Vorlagen") {
+                    ForEach(AuftragTemplate.allCases) { tpl in
+                        NavigationLink {
+                            TemplatePreviewView(name: tpl.rawValue, steps: tpl.steps, isBuiltIn: true)
+                        } label: {
+                            HStack {
+                                Image(systemName: "tray.full")
+                                    .foregroundStyle(.secondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(tpl.rawValue)
+                                        .font(.subheadline.bold())
+                                    Text("\(tpl.steps.count) Schritte")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Eigene Vorlagen (editierbar)
+                Section("Eigene Vorlagen") {
+                    if templates.isEmpty {
+                        HStack {
+                            Spacer()
+                            VStack(spacing: 8) {
+                                Image(systemName: "star.slash")
+                                    .font(.title2)
+                                    .foregroundStyle(.secondary)
+                                Text("Noch keine eigenen Vorlagen")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                Text("Erstelle eine neue Vorlage oder speichere eine bestehende Checkliste.")
+                                    .font(.caption)
+                                    .foregroundStyle(.tertiary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            Spacer()
+                        }
+                        .padding(.vertical, 12)
+                    } else {
+                        ForEach(templates) { tpl in
+                            NavigationLink {
+                                TemplateEditView(template: tpl, onSave: { loadTemplates() })
+                            } label: {
+                                HStack {
+                                    Image(systemName: "star.fill")
+                                        .foregroundStyle(.orange)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(tpl.name)
+                                            .font(.subheadline.bold())
+                                        Text("\(tpl.steps.count) Schritte")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    templateToDelete = tpl
+                                    showDeleteConfirm = true
+                                } label: {
+                                    Label("Loeschen", systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Vorlagen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fertig") { dismiss() }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showCreateSheet = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+            .onAppear { loadTemplates() }
+            .alert("Vorlage loeschen?", isPresented: $showDeleteConfirm) {
+                Button("Loeschen", role: .destructive) {
+                    if let tpl = templateToDelete {
+                        CustomTemplate.delete(id: tpl.id)
+                        loadTemplates()
+                    }
+                    templateToDelete = nil
+                }
+                Button("Abbrechen", role: .cancel) {
+                    templateToDelete = nil
+                }
+            } message: {
+                Text("Die Vorlage \"\(templateToDelete?.name ?? "")\" wird unwiderruflich geloescht.")
+            }
+            .sheet(isPresented: $showCreateSheet, onDismiss: { loadTemplates() }) {
+                TemplateCreateView()
+            }
+        }
+    }
+
+    private func loadTemplates() {
+        templates = CustomTemplate.loadAll()
+    }
+}
+
+// MARK: - Template Preview (read-only fuer Standard-Vorlagen)
+
+@available(iOS 17.0, *)
+private struct TemplatePreviewView: View {
+    let name: String
+    let steps: [String]
+    let isBuiltIn: Bool
+
+    var body: some View {
+        List {
+            Section("Schritte (\(steps.count))") {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    HStack(spacing: 10) {
+                        Text("\(index + 1).")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 24, alignment: .trailing)
+                        Text(step)
+                            .font(.subheadline)
+                    }
+                }
+            }
+        }
+        .navigationTitle(name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Template Edit (eigene Vorlagen bearbeiten)
+
+@available(iOS 17.0, *)
+private struct TemplateEditView: View {
+    @State var template: CustomTemplate
+    var onSave: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var editedName: String = ""
+    @State private var editedSteps: [String] = []
+    @State private var newStepText: String = ""
+
+    var body: some View {
+        List {
+            Section("Name") {
+                TextField("Vorlagenname", text: $editedName)
+            }
+
+            Section("Schritte (\(editedSteps.count))") {
+                ForEach(Array(editedSteps.enumerated()), id: \.offset) { index, _ in
+                    HStack(spacing: 10) {
+                        Text("\(index + 1).")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 24, alignment: .trailing)
+                        TextField("Schritt", text: $editedSteps[index])
+                            .font(.subheadline)
+                    }
+                }
+                .onDelete { offsets in
+                    editedSteps.remove(atOffsets: offsets)
+                }
+                .onMove { from, to in
+                    editedSteps.move(fromOffsets: from, toOffset: to)
+                }
+
+                HStack(spacing: 10) {
+                    TextField("Neuer Schritt...", text: $newStepText)
+                        .font(.subheadline)
+                    Button {
+                        let t = newStepText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !t.isEmpty else { return }
+                        editedSteps.append(t)
+                        newStepText = ""
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
+                    }
+                    .disabled(newStepText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .navigationTitle("Vorlage bearbeiten")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Speichern") {
+                    let trimmed = editedName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty, !editedSteps.isEmpty else { return }
+                    var updated = template
+                    updated.name = trimmed
+                    updated.steps = editedSteps.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                    updated.save()
+                    onSave()
+                    dismiss()
+                }
+                .disabled(editedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editedSteps.isEmpty)
+                .bold()
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                EditButton()
+            }
+        }
+        .onAppear {
+            editedName = template.name
+            editedSteps = template.steps
+        }
+    }
+}
+
+// MARK: - Template Create (neue Vorlage von Grund auf)
+
+@available(iOS 17.0, *)
+private struct TemplateCreateView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var name: String = ""
+    @State private var steps: [String] = []
+    @State private var newStepText: String = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Name") {
+                    TextField("z.B. Fruehstuecksbuffet Casino", text: $name)
+                }
+
+                Section("Schritte (\(steps.count))") {
+                    ForEach(Array(steps.enumerated()), id: \.offset) { index, _ in
+                        HStack(spacing: 10) {
+                            Text("\(index + 1).")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .frame(width: 24, alignment: .trailing)
+                            TextField("Schritt", text: $steps[index])
+                                .font(.subheadline)
+                        }
+                    }
+                    .onDelete { offsets in
+                        steps.remove(atOffsets: offsets)
+                    }
+                    .onMove { from, to in
+                        steps.move(fromOffsets: from, toOffset: to)
+                    }
+
+                    HStack(spacing: 10) {
+                        TextField("Neuer Schritt...", text: $newStepText)
+                            .font(.subheadline)
+                        Button {
+                            let t = newStepText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !t.isEmpty else { return }
+                            steps.append(t)
+                            newStepText = ""
+                        } label: {
+                            Image(systemName: "plus.circle.fill")
+                        }
+                        .disabled(newStepText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+
+                if steps.isEmpty {
+                    Section {
+                        HStack {
+                            Spacer()
+                            VStack(spacing: 6) {
+                                Image(systemName: "list.bullet.clipboard")
+                                    .font(.title2)
+                                    .foregroundStyle(.secondary)
+                                Text("Fuege Schritte hinzu, die in der Vorlage enthalten sein sollen.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            Spacer()
+                        }
+                        .padding(.vertical, 8)
+                    }
+                }
+            }
+            .navigationTitle("Neue Vorlage")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Erstellen") {
+                        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty else { return }
+                        let cleanSteps = steps.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                        guard !cleanSteps.isEmpty else { return }
+                        CustomTemplate.create(name: trimmed, steps: cleanSteps)
+                        dismiss()
+                    }
+                    .disabled(
+                        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                        steps.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.isEmpty
+                    )
+                    .bold()
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    EditButton()
+                }
+            }
+        }
     }
 }

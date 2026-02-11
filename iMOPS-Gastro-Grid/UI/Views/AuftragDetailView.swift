@@ -289,6 +289,14 @@ struct AuftragDetailView: View {
 
                         Divider()
 
+                        Button {
+                            applyPostenBesetzenTemplate()
+                        } label: {
+                            Label("Posten besetzen", systemImage: "person.badge.plus")
+                        }
+
+                        Divider()
+
                         Button(role: .destructive) {
                             extras.checklist.removeAll()
                             updateIsCompleted(false)
@@ -544,6 +552,25 @@ struct AuftragDetailView: View {
     // MARK: - Templates
 
     private enum TemplateInsertMode { case replace, append }
+
+    /// Dynamische Vorlage: Liest die konfigurierten Betriebsbereiche aus TheBrain
+    /// und erstellt fuer jeden Bereich einen "Posten besetzt?"-Checklist-Eintrag.
+    private func applyPostenBesetzenTemplate() {
+        let brain = TheBrain.shared
+        let bereichKeys = brain.keys(prefix: "^BETRIEB.BEREICH.")
+
+        let steps: [String] = bereichKeys.compactMap { key in
+            guard let name: String = brain.get(key) else { return nil }
+            return "Posten: \(name) besetzt?"
+        }
+
+        guard !steps.isEmpty else { return }
+
+        let newItems = steps.map { AuftragChecklistItem(title: $0) }
+        extras.checklist.append(contentsOf: newItems)
+        updateIsCompleted(false)
+        saveExtras(extras)
+    }
 
     private func applyTemplate(_ template: AuftragTemplate, mode: TemplateInsertMode) {
         let newItems = template.steps.map { AuftragChecklistItem(title: $0) }

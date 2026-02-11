@@ -69,3 +69,61 @@ enum AuftragTemplate: String, CaseIterable, Identifiable {
         }
     }
 }
+
+// MARK: - Custom Templates (Brain-persisted)
+
+/// Eigene Vorlagen die der Benutzer aus bestehenden Checklisten erstellt.
+/// Gespeichert in TheBrain unter ^TEMPLATE.{id}.*
+@available(iOS 17.0, *)
+struct CustomTemplate: Identifiable, Equatable {
+    let id: String
+    var name: String
+    var steps: [String]
+    var createdAt: Date
+
+    // MARK: - CRUD
+
+    static func load(id: String) -> CustomTemplate? {
+        let brain = TheBrain.shared
+        guard let name: String = brain.get("^TEMPLATE.\(id).name"),
+              let stepsJSON: String = brain.get("^TEMPLATE.\(id).steps"),
+              let data = stepsJSON.data(using: .utf8),
+              let steps = try? JSONDecoder().decode([String].self, from: data) else {
+            return nil
+        }
+        let ts: Double = brain.get("^TEMPLATE.\(id).createdAt") ?? Date().timeIntervalSince1970
+        return CustomTemplate(id: id, name: name, steps: steps, createdAt: Date(timeIntervalSince1970: ts))
+    }
+
+    static func loadAll() -> [CustomTemplate] {
+        TheBrain.shared.entityIDs("^TEMPLATE")
+            .compactMap { load(id: $0) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    func save() {
+        let brain = TheBrain.shared
+        brain.set("^TEMPLATE.\(id).name", name)
+        if let data = try? JSONEncoder().encode(steps),
+           let json = String(data: data, encoding: .utf8) {
+            brain.set("^TEMPLATE.\(id).steps", json)
+        }
+        brain.set("^TEMPLATE.\(id).createdAt", createdAt.timeIntervalSince1970)
+    }
+
+    @discardableResult
+    static func create(name: String, steps: [String]) -> CustomTemplate {
+        let tpl = CustomTemplate(
+            id: UUID().uuidString,
+            name: name,
+            steps: steps,
+            createdAt: Date()
+        )
+        tpl.save()
+        return tpl
+    }
+
+    static func delete(id: String) {
+        TheBrain.shared.killTree(prefix: "^TEMPLATE.\(id)")
+    }
+}

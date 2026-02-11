@@ -8,8 +8,10 @@ import CoreData
 
 enum DebugSeeder {
 
-    /// Phase 6.0: Reentrancy-Guard gegen schnelle Mehrfachaufrufe
+    /// Reentrancy-Guard gegen schnelle Mehrfachaufrufe
     private static var isSeeding = false
+
+    // MARK: - Auto-Seed (beim App-Start, nur einmal)
 
     static func seedIfNeeded(context: NSManagedObjectContext) {
         #if DEBUG
@@ -30,6 +32,22 @@ enum DebugSeeder {
             return
         }
 
+        seedDemoData(context: context)
+        UserDefaults.standard.set(true, forKey: key)
+
+        #endif
+    }
+
+    // MARK: - On-Demand: Demodaten laden (Button in Settings)
+    /// Kann jederzeit aufgerufen werden – z.B. nach einem Reset.
+    /// Legt einen kompletten Kantine-Arbeitstag an mit 5 Aufträgen.
+    /// Gibt die Anzahl der angelegten Aufträge zurück (0 bei Fehler).
+    @discardableResult
+    static func seedDemoData(context: NSManagedObjectContext) -> Int {
+        guard !isSeeding else { return 0 }
+        isSeeding = true
+        defer { isSeeding = false }
+
         // MARK: - Event (Arbeitstag)
         let event = Event(context: context)
         event.name = "DEMO: Kantine Mittagessen"
@@ -49,7 +67,7 @@ enum DebugSeeder {
         """
 
         // ─────────────────────────────────────────────
-        // MARK: - Auftrag 1: Suppe
+        // MARK: Auftrag 1: Suppe
         // ─────────────────────────────────────────────
         let suppeJob = Auftrag(context: context)
         suppeJob.event = event
@@ -80,7 +98,7 @@ enum DebugSeeder {
         suppeJob.extras = suppeExtras.toJSONString()
 
         // ─────────────────────────────────────────────
-        // MARK: - Auftrag 2: Salatbüffet
+        // MARK: Auftrag 2: Salatbüffet
         // ─────────────────────────────────────────────
         let salatJob = Auftrag(context: context)
         salatJob.event = event
@@ -113,7 +131,7 @@ enum DebugSeeder {
         salatJob.extras = salatExtras.toJSONString()
 
         // ─────────────────────────────────────────────
-        // MARK: - Auftrag 3: Hauptgang (Schnitzel + Pommes + Gemüse)
+        // MARK: Auftrag 3: Hauptgang (Schnitzel + Pommes + Gemüse)
         // ─────────────────────────────────────────────
         let hauptJob = Auftrag(context: context)
         hauptJob.event = event
@@ -150,7 +168,7 @@ enum DebugSeeder {
         hauptJob.extras = hauptExtras.toJSONString()
 
         // ─────────────────────────────────────────────
-        // MARK: - Auftrag 4: Dessert (Schokopudding)
+        // MARK: Auftrag 4: Dessert (Schokopudding)
         // ─────────────────────────────────────────────
         let dessertJob = Auftrag(context: context)
         dessertJob.event = event
@@ -180,7 +198,7 @@ enum DebugSeeder {
         dessertJob.extras = dessertExtras.toJSONString()
 
         // ─────────────────────────────────────────────
-        // MARK: - Auftrag 5: Essensausgabe
+        // MARK: Auftrag 5: Essensausgabe
         // ─────────────────────────────────────────────
         let ausgabeJob = Auftrag(context: context)
         ausgabeJob.event = event
@@ -205,15 +223,14 @@ enum DebugSeeder {
         ]
         ausgabeJob.extras = ausgabeExtras.toJSONString()
 
-        // MARK: - Speichern
+        // MARK: Speichern
         do {
             try context.save()
-            UserDefaults.standard.set(true, forKey: key)
-            print("🧪 DEBUG SEED: Kantine-Arbeitstag mit 5 Aufträgen angelegt.")
+            print("✅ DemoSeeder: Kantine-Arbeitstag mit 5 Aufträgen angelegt.")
+            return 5
         } catch {
-            print("❌ DEBUG SEED Fehler: \(error)")
+            print("❌ DemoSeeder Fehler: \(error)")
+            return 0
         }
-
-        #endif
     }
 }

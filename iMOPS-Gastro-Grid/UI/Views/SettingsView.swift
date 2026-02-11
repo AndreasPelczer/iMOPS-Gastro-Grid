@@ -32,6 +32,8 @@ struct SettingsView: View {
     @State private var resetDone = false
     @State private var showReloadDone = false
     @State private var reloadCount = 0
+    @State private var showDemoLoaded = false
+    @State private var demoJobCount = 0
 
     private let brain = TheBrain.shared
 
@@ -184,6 +186,18 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Button {
+                    let ctx = PersistenceController.shared.container.viewContext
+                    demoJobCount = DebugSeeder.seedDemoData(context: ctx)
+                    showDemoLoaded = true
+                } label: {
+                    Label("Demodaten laden", systemImage: "tray.and.arrow.down")
+                }
+
+                Text("Legt einen kompletten Kantine-Arbeitstag an (Suppe, Salatbueffet, Schnitzel & Pommes, Schokopudding) mit MEP/SOP-Checklisten. Ideal zum Ausprobieren nach einem Reset.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
                 Button(role: .destructive) {
                     showResetConfirm = true
                 } label: {
@@ -274,6 +288,15 @@ struct SettingsView: View {
             Button("OK") {}
         } message: {
             Text("\(reloadCount) Eintraege (Lexikon + Produkte) wurden neu geladen.")
+        }
+        .alert("Demodaten geladen", isPresented: $showDemoLoaded) {
+            Button("OK") {}
+        } message: {
+            if demoJobCount > 0 {
+                Text("Kantine-Arbeitstag mit \(demoJobCount) Auftraegen wurde angelegt. Viel Spass beim Ausprobieren!")
+            } else {
+                Text("Fehler beim Laden der Demodaten.")
+            }
         }
         .onAppear {
             // Rolle in TheBrain schreiben (für Audit)

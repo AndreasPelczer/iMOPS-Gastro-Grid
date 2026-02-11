@@ -24,6 +24,14 @@ struct EventListView: View {
                         Label("Loeschen", systemImage: "trash")
                     }
                 }
+                .contextMenu {
+                    Button(role: .destructive) {
+                        eventToDelete = event
+                        showDeleteConfirm = true
+                    } label: {
+                        Label("Event loeschen", systemImage: "trash")
+                    }
+                }
             }
         }
         .listStyle(.plain)

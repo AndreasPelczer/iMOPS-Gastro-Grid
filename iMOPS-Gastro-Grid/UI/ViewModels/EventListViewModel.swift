@@ -4,7 +4,7 @@
 import Foundation
 import SwiftUI
 
-// MARK: - EventFilter ENUM
+// MARK: - EventFilter ENUM (Legacy, kept for compatibility)
 
 enum EventFilter: String, CaseIterable, Identifiable {
     case upcoming = "Bevorstehend"
@@ -20,6 +20,9 @@ enum EventFilter: String, CaseIterable, Identifiable {
 class EventListViewModel: ObservableObject {
 
     @Published var events: [KernelEvent] = []
+    @Published var selectedDate: Date?
+
+    private let calendar = Calendar.current
 
     init() {
         refresh()
@@ -33,10 +36,58 @@ class EventListViewModel: ObservableObject {
     // MARK: - Refresh from Brain
 
     func refresh() {
-        events = prioritizeEvents(KernelEvent.loadAll())
+        applyDateFilter(date: selectedDate)
     }
 
-    // MARK: - Filter Logik
+    // MARK: - Kalender: Datums-Filter
+
+    func applyDateFilter(date: Date?) {
+        selectedDate = date
+        var allEvents = KernelEvent.loadAll()
+
+        if let date {
+            let dayStart = calendar.startOfDay(for: date)
+            let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
+
+            allEvents = allEvents.filter { event in
+                let start = event.setupTime ?? event.eventStartTime ?? .distantFuture
+                let end = event.eventEndTime ?? event.eventStartTime ?? start
+                // Event erscheint an einem Tag wenn es sich mit dem Tag ueberschneidet
+                return start < dayEnd && end >= dayStart
+            }
+        }
+
+        events = prioritizeEvents(allEvents)
+    }
+
+    // MARK: - Kalender: Event-Dates fuer Dots
+
+    var eventDateComponents: Set<DateComponents> {
+        let allEvents = KernelEvent.loadAll()
+        var comps = Set<DateComponents>()
+
+        for event in allEvents {
+            let start = event.setupTime ?? event.eventStartTime
+            let end = event.eventEndTime ?? event.eventStartTime ?? start
+
+            guard let s = start else { continue }
+            let e = end ?? s
+
+            let startDay = calendar.startOfDay(for: s)
+            let endDay = calendar.startOfDay(for: e)
+
+            var current = startDay
+            while current <= endDay {
+                comps.insert(calendar.dateComponents([.year, .month, .day], from: current))
+                guard let next = calendar.date(byAdding: .day, value: 1, to: current) else { break }
+                current = next
+            }
+        }
+
+        return comps
+    }
+
+    // MARK: - Legacy Filter Logik
 
     func applyFilter(filter: EventFilter) {
         let now = Date()

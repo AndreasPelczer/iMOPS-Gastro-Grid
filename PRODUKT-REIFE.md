@@ -1,6 +1,6 @@
 # iMOPS Gastro-Grid — Produktreife-Status
 
-> Letzte Aktualisierung: 2026-02-11 — Phase A (Datenintegrität) abgeschlossen
+> Letzte Aktualisierung: 2026-02-11 — Phase C (Datenmigration) abgeschlossen
 > Zweck: Ehrliche Übersicht was fertig ist, was fehlt, und in welcher Reihenfolge es angegangen wird.
 
 ---
@@ -57,8 +57,8 @@
 | killTree Präzision | ✅ | Exakter Match: key == prefix ODER key.hasPrefix(prefix + ".") |
 | Auto-Purge beim App-Start | ✅ | DispatchQueue.global(.utility) nach validateBootState() |
 | Settings-UI Datenpflege | ✅ | Sektion mit Zählern + manueller Bereinigung |
-| Schema-Versionierung | ❌ | Kein Migrationspfad bei Key-Schema-Änderungen |
-| Backup/Restore (Export/Import) | ❌ | Kein vollständiger Daten-Export/-Import |
+| Schema-Versionierung | ✅ | SchemaMigrator mit Registry (Version N→N+1), Boot-Check, Audit-Logging |
+| Backup/Restore (Export/Import) | ✅ | BackupManager: JSON-Vollbackup mit Checksum, Validierung, Restore in Settings |
 
 ---
 
@@ -82,7 +82,7 @@
 | Notfallplan bei IT-Ausfall | ❌ | Dokument "Was tun wenn iPad kaputt" |
 | Papier-Fallback Formulare | ❌ | Leere HACCP-Formulare als PDF |
 | Notfall-Modus UI | ❌ | In-App Hinweis + Papier-Export |
-| Datenmigration bei Updates | ❌ | Schema-Versionierung nötig |
+| Datenmigration bei Updates | ✅ | SchemaMigrator migriert automatisch beim Boot |
 | PDF-Export für Behörden | ❌ | Prüfer wollen PDF, nicht CSV |
 
 ---
@@ -103,10 +103,11 @@
 - Impressum in der App
 - DSGVO: Recht auf Löschung implementieren
 
-### Phase C: Datenmigration (VOR ERSTEM ZAHLENDEN KUNDEN)
-- Schema-Versionierung
-- Backup/Restore
-- Migrationspfad testen
+### Phase C: Datenmigration — ERLEDIGT (2026-02-11)
+1. ~~Schema-Versionierung~~ — SchemaMigrator mit Registry, Boot-Check, ^SYS.SCHEMA_VERSION
+2. ~~Backup/Restore~~ — BackupManager (JSON-Vollbackup mit SHA-256 Checksum)
+3. ~~Settings-UI~~ — Datensicherung-Sektion: Backup erstellen + wiederherstellen
+4. ~~Boot-Integration~~ — SchemaMigrator.migrateIfNeeded() nach rebuildFromJournal()
 
 ### Phase D: Betriebskonzept
 - Notfallplan-Dokument
@@ -126,7 +127,7 @@
 
 **"Software fertig":** Die Kernfunktionen funktionieren. ✅
 
-**"Unternehmenstauglich":** Noch nicht. Es fehlt Retention, Rechtliches, Migrationspfad. ❌
+**"Unternehmenstauglich":** Retention ✅, Migrationspfad ✅, Backup/Restore ✅. Rechtliches fehlt noch. ⚠️
 
 **"App Store ready":** Nein. Datenschutzerklärung und AGB sind Pflicht. ❌
 

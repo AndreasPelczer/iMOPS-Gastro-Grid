@@ -41,6 +41,12 @@ struct iMOPSGastroGridApp: App {
                     brain.rebuildFromJournal(events)
                 }
 
+                // Phase C: Schema-Versionierung — Migration falls noetig
+                let migration = SchemaMigrator.migrateIfNeeded(brain: brain)
+                if migration.migrationsApplied > 0 {
+                    print("iMOPS-BOOT: Schema-Migration: \(migration.fromVersion) → \(migration.toVersion), \(migration.migrationsApplied) Migrationen")
+                }
+
                 // Phase 9: Boot-Validierung — Journal-Integritaet pruefen
                 brain.validateBootState()
 

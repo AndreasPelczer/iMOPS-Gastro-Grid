@@ -37,6 +37,11 @@ struct MatrixPoint: Identifiable {
 final class TheBrain {
     static let shared = TheBrain()
 
+    /// Aktuelle Schema-Version des Key-Value-Stores.
+    /// Bei jeder Schema-Aenderung (Namespace-Umbenennung, Feld-Migration) hochzaehlen.
+    /// SchemaMigrator prueft beim Boot ob Migration noetig ist.
+    static let schemaVersion: Int = 1
+
     /// Der "Global Store" (MUMPS Global)
     /// Hier liegen alle Realitäts-Daten der Brigade.
     private var storage: [String: Any] = [:]
@@ -68,10 +73,14 @@ final class TheBrain {
     /// Der Audit-Trail: Blockchain-Prinzip für Revisionssicherheit
     var auditTrail: AuditTrail?
 
+    /// Der ModelContainer (fuer Backup/Restore Zugriff)
+    private(set) var modelContainer: ModelContainer?
+
     /// Configure TheBrain with persistence layer.
     /// Called once during app boot after SwiftData is initialized.
     /// Journal + AuditTrail get their own queues + ModelContexts (kein Deadlock).
     func configure(modelContainer: ModelContainer) {
+        self.modelContainer = modelContainer
         self.journal = Journal(modelContainer: modelContainer)
         self.auditTrail = AuditTrail(modelContainer: modelContainer)
         print("iMOPS-KERNEL: Persistence layer configured. Journal + AuditTrail active.")

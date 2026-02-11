@@ -10,6 +10,7 @@
 
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(AppSession.self) private var session
@@ -37,6 +38,22 @@ struct SettingsView: View {
     @State private var showRetentionConfirm = false
     @State private var showRetentionDone = false
     @State private var retentionSummary = ""
+
+    // Backup/Restore state
+    @State private var isCreatingBackup = false
+    @State private var showBackupDone = false
+    @State private var backupSummary = ""
+    @State private var backupData: Data?
+    @State private var showShareSheet = false
+    @State private var showRestoreFilePicker = false
+    @State private var showRestorePreview = false
+    @State private var restoreValidation: BackupValidation?
+    @State private var restoreData: Data?
+    @State private var showRestoreConfirm = false
+    @State private var showRestoreDone = false
+    @State private var restoreSummary = ""
+    @State private var showRestoreError = false
+    @State private var restoreError = ""
 
     private let brain = TheBrain.shared
 
@@ -166,6 +183,41 @@ struct SettingsView: View {
                     Button("Abmelden", role: .destructive) {
                         session.logout()
                     }
+                }
+            }
+
+            // Phase C: Datensicherung (Backup/Restore)
+            if #available(iOS 17.0, *) {
+                Section("Datensicherung") {
+                    HStack {
+                        Text("Schema-Version")
+                        Spacer()
+                        Text("\(TheBrain.schemaVersion)")
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Button {
+                        createBackup()
+                    } label: {
+                        HStack {
+                            Label("Backup erstellen", systemImage: "arrow.up.doc")
+                            if isCreatingBackup {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(isCreatingBackup)
+
+                    Button {
+                        showRestoreFilePicker = true
+                    } label: {
+                        Label("Backup wiederherstellen", systemImage: "arrow.down.doc")
+                    }
+
+                    Text("Backups enthalten alle Ereignisse und Pruefprotokolle. Bei der Wiederherstellung werden bestehende Daten ersetzt.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 
@@ -345,6 +397,71 @@ struct SettingsView: View {
         } message: {
             Text(retentionSummary)
         }
+        // Backup erstellt
+        .alert("Backup erstellt", isPresented: $showBackupDone) {
+            if backupData != nil {
+                Button("Teilen") {
+                    showShareSheet = true
+                }
+            }
+            Button("OK") {
+                backupData = nil
+            }
+        } message: {
+            Text(backupSummary)
+        }
+        // ShareSheet fuer Backup-Export
+        .sheet(isPresented: $showShareSheet) {
+            if let data = backupData {
+                BackupShareSheet(data: data)
+            }
+        }
+        // File-Picker fuer Restore
+        .fileImporter(
+            isPresented: $showRestoreFilePicker,
+            allowedContentTypes: [.json],
+            allowsMultipleSelection: false
+        ) { result in
+            handleFileImport(result)
+        }
+        // Restore-Vorschau
+        .alert("Backup wiederherstellen?", isPresented: $showRestorePreview) {
+            Button("Wiederherstellen", role: .destructive) {
+                showRestoreConfirm = true
+            }
+            Button("Abbrechen", role: .cancel) {
+                restoreData = nil
+                restoreValidation = nil
+            }
+        } message: {
+            if let v = restoreValidation {
+                Text("Version: \(v.iMOPSVersion)\nErstellt: \(v.createdAt)\nEvents: \(v.eventCount)\nAudit: \(v.auditCount)\nChecksum: \(v.checksumMatch ? "OK" : "FEHLER")\n\nAlle aktuellen Daten werden ersetzt!")
+            }
+        }
+        // Restore finale Bestaetigung
+        .alert("Letzte Warnung", isPresented: $showRestoreConfirm) {
+            Button("Ja, wiederherstellen", role: .destructive) {
+                performRestore()
+            }
+            Button("Abbrechen", role: .cancel) {
+                restoreData = nil
+                restoreValidation = nil
+            }
+        } message: {
+            Text("Alle aktuellen Daten werden unwiderruflich durch das Backup ersetzt.")
+        }
+        // Restore abgeschlossen
+        .alert("Wiederherstellung abgeschlossen", isPresented: $showRestoreDone) {
+            Button("OK") {}
+        } message: {
+            Text(restoreSummary)
+        }
+        // Restore Fehler
+        .alert("Wiederherstellung fehlgeschlagen", isPresented: $showRestoreError) {
+            Button("OK") {}
+        } message: {
+            Text(restoreError)
+        }
         .onAppear {
             // Rolle in TheBrain schreiben (für Audit)
             brain.set("^NAV.ACTIVE_ROLE", session.role.rawValue, audit: false)
@@ -469,6 +586,102 @@ struct SettingsView: View {
         showRetentionDone = true
     }
 
+    // MARK: - Backup/Restore Logic
+
+    private func createBackup() {
+        guard #available(iOS 17.0, *),
+              let journal = brain.journal,
+              let auditTrail = brain.auditTrail else { return }
+
+        isCreatingBackup = true
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = BackupManager.createBackup(journal: journal, auditTrail: auditTrail, brain: brain)
+
+            DispatchQueue.main.async {
+                isCreatingBackup = false
+                if result.success {
+                    backupData = result.data
+                    backupSummary = "\(result.eventCount) Events, \(result.auditCount) Audit-Eintraege gesichert.\nChecksum: \(ExportSeal.shortened(result.checksum))"
+                } else {
+                    backupSummary = "Fehler: \(result.error ?? "Unbekannt")"
+                }
+                showBackupDone = true
+            }
+        }
+    }
+
+    private func handleFileImport(_ result: Result<[URL], Error>) {
+        guard #available(iOS 17.0, *) else { return }
+
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            guard url.startAccessingSecurityScopedResource() else {
+                restoreError = "Kein Zugriff auf die Datei."
+                showRestoreError = true
+                return
+            }
+            defer { url.stopAccessingSecurityScopedResource() }
+
+            do {
+                let data = try Data(contentsOf: url)
+                let validation = BackupManager.validateBackup(data: data)
+
+                if validation.isValid {
+                    restoreData = data
+                    restoreValidation = validation
+                    showRestorePreview = true
+                } else {
+                    restoreError = validation.error ?? "Backup ungueltig"
+                    showRestoreError = true
+                }
+            } catch {
+                restoreError = "Datei konnte nicht gelesen werden: \(error.localizedDescription)"
+                showRestoreError = true
+            }
+
+        case .failure(let error):
+            restoreError = "Datei-Auswahl fehlgeschlagen: \(error.localizedDescription)"
+            showRestoreError = true
+        }
+    }
+
+    private func performRestore() {
+        guard #available(iOS 17.0, *),
+              let data = restoreData,
+              let journal = brain.journal,
+              let auditTrail = brain.auditTrail,
+              let container = brain.modelContainer else {
+            restoreError = "Restore nicht moeglich — Persistence nicht konfiguriert."
+            showRestoreError = true
+            return
+        }
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = BackupManager.restoreBackup(
+                data: data,
+                modelContainer: container,
+                journal: journal,
+                auditTrail: auditTrail,
+                brain: brain
+            )
+
+            DispatchQueue.main.async {
+                restoreData = nil
+                restoreValidation = nil
+
+                if result.success {
+                    restoreSummary = "\(result.eventsRestored) Events, \(result.auditEntriesRestored) Audit-Eintraege wiederhergestellt."
+                    showRestoreDone = true
+                } else {
+                    restoreError = result.error ?? "Unbekannter Fehler"
+                    showRestoreError = true
+                }
+            }
+        }
+    }
+
     private func removePIN() {
         brain.kill("^SECURITY.PIN", audit: false)
 
@@ -535,3 +748,30 @@ private struct PINSetupSheet: View {
         }
     }
 }
+
+// MARK: - Backup Share Sheet
+
+#if os(iOS)
+import UniformTypeIdentifiers
+
+/// UIActivityViewController-Wrapper fuer Backup-Export via AirDrop, Mail, Files etc.
+private struct BackupShareSheet: UIViewControllerRepresentable {
+    let data: Data
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd_HHmm"
+        let filename = "iMOPS-Backup_\(df.string(from: Date())).json"
+
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+        try? data.write(to: tempURL)
+
+        return UIActivityViewController(
+            activityItems: [tempURL],
+            applicationActivities: nil
+        )
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+#endif

@@ -71,9 +71,10 @@ enum DebugSeeder {
         suppeExtras.trainingMode = true
         suppeExtras.station = "Kantine – Suppenstation"
         suppeExtras.persons = 120
-        suppeExtras.pinnedProductIDs = ["90043"]        // Tomatencremesuppe mit Basilikum
-        suppeExtras.pinnedLexikonCodes = ["T-LEGIE"]    // Legieren
-        suppeExtras.allergenSummary = ["G", "L"]
+        // Allergene als HACCP-Snapshot (EU-14 LMIV Codes A–N)
+        // Keine pinnedProductIDs — Produkte muessen vom Betrieb importiert werden.
+        // allergenSummary ist unabhaengig von Produkt-Datenbank gueltig.
+        suppeExtras.allergenSummary = ["G", "L"]  // G=Milch (Sahne), L=Sulfite
         suppeExtras.lineItems = [
             AuftragLineItem(title: "Tomatencremesuppe mit Basilikum", amount: "40", unit: "Liter", note: "Heiß servieren, mit Sahnehaube verfeinern")
         ]
@@ -102,8 +103,7 @@ enum DebugSeeder {
         salatExtras.trainingMode = true
         salatExtras.station = "Kantine – Salatbüffet"
         salatExtras.persons = 120
-        salatExtras.pinnedProductIDs = ["90341", "90344", "90346"]  // Salatplatte, Vinaigrette, Toppings
-        salatExtras.pinnedLexikonCodes = ["A-RING"]                  // Anrichtering
+        // Keine Allergen-Pflicht beim Salatbueffet (Dressings/Toppings variieren)
         salatExtras.lineItems = [
             AuftragLineItem(title: "Salatplatte / Frische bunte Marktsalate", amount: "3", unit: "GN 1/1", note: "Nach Rezeptur herstellen und anrichten"),
             AuftragLineItem(title: "Dressing Vinaigrette", amount: "5", unit: "Liter", note: "Klares Dressing"),
@@ -134,9 +134,8 @@ enum DebugSeeder {
         hauptExtras.trainingMode = true
         hauptExtras.station = "Kantine – Hauptausgabe"
         hauptExtras.persons = 120
-        hauptExtras.pinnedProductIDs = ["29605", "91881", "91882"]  // Schnitzel, Pommes, Erbsen & Möhren
-        hauptExtras.pinnedLexikonCodes = ["T-SOUF", "T-BATTI", "T-FRIT"]  // Soufflieren, Plattieren, Frittieren
-        hauptExtras.allergenSummary = ["A", "C", "G"]
+        // Allergene als HACCP-Snapshot (EU-14 LMIV Codes)
+        hauptExtras.allergenSummary = ["A", "C", "G"]  // A=Gluten (Panade), C=Ei (Panade), G=Milch (Butter)
         hauptExtras.lineItems = [
             AuftragLineItem(title: "Schweineschnitzel vorfrittiert (170g)", amount: "120", unit: "Stück", note: "Regenerieren im Ofen bei 180°C ca. 14 Min. bis KT 72°C"),
             AuftragLineItem(title: "Pommes Frites", amount: "30", unit: "kg", note: "Im Ofen bei 200°C ca. 18 Min. oder Frittieren [T-FRIT] bei 175°C"),
@@ -171,9 +170,8 @@ enum DebugSeeder {
         dessertExtras.trainingMode = true
         dessertExtras.station = "Kantine – Dessertausgabe"
         dessertExtras.persons = 120
-        dessertExtras.pinnedProductIDs = ["91762"]       // Schokopudding
-        dessertExtras.pinnedLexikonCodes = ["T-BAIN"]    // Bain-Marie (Schokolade schmelzen)
-        dessertExtras.allergenSummary = ["F", "G"]
+        // Allergene als HACCP-Snapshot (EU-14 LMIV Codes)
+        dessertExtras.allergenSummary = ["F", "G"]  // F=Soja (Lecithin), G=Milch (Pudding)
         dessertExtras.lineItems = [
             AuftragLineItem(title: "Schokopudding", amount: "120", unit: "Portionen", note: "Nach Rezeptur herstellen und anrichten, kalt servieren")
         ]

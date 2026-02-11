@@ -347,7 +347,7 @@ struct EmployeeDetailView: View {
 
                     Spacer()
 
-                    Text(job.jobStatus.displayName)
+                    Text(job.status.displayName)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

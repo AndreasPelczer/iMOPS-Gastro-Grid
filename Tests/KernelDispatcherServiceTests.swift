@@ -15,6 +15,14 @@ final class KernelDispatcherServiceTests: XCTestCase {
     let brain = TheBrain.shared
     let dispatcher = KernelDispatcherService()
 
+    override func setUp() {
+        super.setUp()
+        brain.killTree(prefix: "^EINSATZ", audit: false)
+        brain.killTree(prefix: "^SCHRITT", audit: false)
+        brain.killTree(prefix: "^ZUORDNUNG", audit: false)
+        brain.killTree(prefix: "^USER", audit: false)
+    }
+
     override func tearDown() {
         brain.killTree(prefix: "^EINSATZ", audit: false)
         brain.killTree(prefix: "^SCHRITT", audit: false)

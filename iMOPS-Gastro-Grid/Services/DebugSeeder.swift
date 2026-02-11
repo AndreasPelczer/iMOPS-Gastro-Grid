@@ -2,10 +2,13 @@
 //  DebugSeeder.swift
 //  Source: test25B (einziges Vorkommen)
 //
+//  Komplett Brain-backed: nutzt KernelEvent.create() + KernelAuftrag.create()
+//  statt CoreData. Damit erscheinen die Demodaten im Dashboard.
+//
 
 import Foundation
-import CoreData
 
+@available(iOS 17.0, *)
 enum DebugSeeder {
 
     /// Reentrancy-Guard gegen schnelle Mehrfachaufrufe
@@ -13,26 +16,19 @@ enum DebugSeeder {
 
     // MARK: - Auto-Seed (beim App-Start, nur einmal)
 
-    static func seedIfNeeded(context: NSManagedObjectContext) {
+    static func seedIfNeeded() {
         #if DEBUG
 
-        guard !isSeeding else { return }
-        isSeeding = true
-        defer { isSeeding = false }
-
-        let key = "didSeedDemoEvent_v2"
+        let key = "didSeedDemoEvent_v3"
         if UserDefaults.standard.bool(forKey: key) { return }
 
         // Nur seeden, wenn noch keine Events existieren
-        let req: NSFetchRequest<Event> = Event.fetchRequest()
-        req.fetchLimit = 1
-        let existing = (try? context.fetch(req)) ?? []
-        if !existing.isEmpty {
+        if !KernelEvent.loadAll().isEmpty {
             UserDefaults.standard.set(true, forKey: key)
             return
         }
 
-        seedDemoData(context: context)
+        seedDemoData()
         UserDefaults.standard.set(true, forKey: key)
 
         #endif
@@ -43,39 +39,34 @@ enum DebugSeeder {
     /// Legt einen kompletten Kantine-Arbeitstag an mit 5 Aufträgen.
     /// Gibt die Anzahl der angelegten Aufträge zurück (0 bei Fehler).
     @discardableResult
-    static func seedDemoData(context: NSManagedObjectContext) -> Int {
+    static func seedDemoData() -> Int {
         guard !isSeeding else { return 0 }
         isSeeding = true
         defer { isSeeding = false }
 
-        // MARK: - Event (Arbeitstag)
-        let event = Event(context: context)
-        event.name = "DEMO: Kantine Mittagessen"
-        event.title = "Kantine Mittagessen"
-        event.location = "Produktionsküche / Kantine"
-        event.setupTime = Calendar.current.date(bySettingHour: 7, minute: 30, second: 0, of: Date())
-        event.eventStartTime = Calendar.current.date(bySettingHour: 11, minute: 30, second: 0, of: Date())
-        event.eventEndTime = Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date())
-        event.timeStamp = Date()
-        event.notes = """
-        Mittagessen Kantine – ca. 120 Portionen
+        // MARK: - Event (Arbeitstag) via KernelEvent
+        let event = KernelEvent.create(
+            titel: "Kantine Mittagessen",
+            notes: """
+            Mittagessen Kantine – ca. 120 Portionen
 
-        Suppe: Tomatencremesuppe mit Basilikum
-        Salatbüffet: Marktsalate, Dressings, Toppings
-        Hauptgang: Schweineschnitzel, Pommes Frites, Erbsen & Möhren
-        Dessert: Schokopudding
-        """
+            Suppe: Tomatencremesuppe mit Basilikum
+            Salatbüffet: Marktsalate, Dressings, Toppings
+            Hauptgang: Schweineschnitzel, Pommes Frites, Erbsen & Möhren
+            Dessert: Schokopudding
+            """,
+            eventNumber: "DEMO-KANTINE-001",
+            location: "Produktionsküche / Kantine",
+            setupTime: Calendar.current.date(bySettingHour: 7, minute: 30, second: 0, of: Date()),
+            eventStartTime: Calendar.current.date(bySettingHour: 11, minute: 30, second: 0, of: Date()),
+            eventEndTime: Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date())
+        )
+
+        let eventID = event.id
 
         // ─────────────────────────────────────────────
         // MARK: Auftrag 1: Suppe
         // ─────────────────────────────────────────────
-        let suppeJob = Auftrag(context: context)
-        suppeJob.event = event
-        suppeJob.processingDetails = "Produktion: Tomatencremesuppe"
-        suppeJob.statusRawValue = "pending"
-        suppeJob.storageNote = "GN 1/1 tief"
-        suppeJob.deliveryTemperature = true
-
         var suppeExtras = AuftragExtrasPayload()
         suppeExtras.trainingMode = true
         suppeExtras.station = "Kantine – Suppenstation"
@@ -95,18 +86,18 @@ enum DebugSeeder {
             AuftragChecklistItem(title: "SOP: In GN umfüllen, Temperatur dokumentieren"),
             AuftragChecklistItem(title: "SOP: Allergene beschriften (G, L)")
         ]
-        suppeJob.extras = suppeExtras.toJSONString()
+
+        KernelAuftrag.create(
+            eventID: eventID,
+            processingDetails: "Produktion: Tomatencremesuppe",
+            storageNote: "GN 1/1 tief",
+            deliveryTemperature: true,
+            extras: suppeExtras.toJSONString()
+        )
 
         // ─────────────────────────────────────────────
         // MARK: Auftrag 2: Salatbüffet
         // ─────────────────────────────────────────────
-        let salatJob = Auftrag(context: context)
-        salatJob.event = event
-        salatJob.processingDetails = "Salatbüffet aufbauen"
-        salatJob.statusRawValue = "pending"
-        salatJob.storageNote = "Kühlvitrine"
-        salatJob.deliveryTemperature = false
-
         var salatExtras = AuftragExtrasPayload()
         salatExtras.trainingMode = true
         salatExtras.station = "Kantine – Salatbüffet"
@@ -128,18 +119,17 @@ enum DebugSeeder {
             AuftragChecklistItem(title: "SOP: Allergene-Schilder aufstellen"),
             AuftragChecklistItem(title: "SOP: Nachschub während Ausgabe sicherstellen")
         ]
-        salatJob.extras = salatExtras.toJSONString()
+
+        KernelAuftrag.create(
+            eventID: eventID,
+            processingDetails: "Salatbüffet aufbauen",
+            storageNote: "Kühlvitrine",
+            extras: salatExtras.toJSONString()
+        )
 
         // ─────────────────────────────────────────────
         // MARK: Auftrag 3: Hauptgang (Schnitzel + Pommes + Gemüse)
         // ─────────────────────────────────────────────
-        let hauptJob = Auftrag(context: context)
-        hauptJob.event = event
-        hauptJob.processingDetails = "Produktion: Schnitzel, Pommes, Erbsen & Möhren"
-        hauptJob.statusRawValue = "pending"
-        hauptJob.storageNote = "Hordenwagen 15"
-        hauptJob.deliveryTemperature = true
-
         var hauptExtras = AuftragExtrasPayload()
         hauptExtras.trainingMode = true
         hauptExtras.station = "Kantine – Hauptausgabe"
@@ -165,18 +155,18 @@ enum DebugSeeder {
             AuftragChecklistItem(title: "SOP: Alles in Hordenwagen einhängen, Temperatur dokumentieren"),
             AuftragChecklistItem(title: "SOP: Allergene beschriften (A, C, G)")
         ]
-        hauptJob.extras = hauptExtras.toJSONString()
+
+        KernelAuftrag.create(
+            eventID: eventID,
+            processingDetails: "Produktion: Schnitzel, Pommes, Erbsen & Möhren",
+            storageNote: "Hordenwagen 15",
+            deliveryTemperature: true,
+            extras: hauptExtras.toJSONString()
+        )
 
         // ─────────────────────────────────────────────
         // MARK: Auftrag 4: Dessert (Schokopudding)
         // ─────────────────────────────────────────────
-        let dessertJob = Auftrag(context: context)
-        dessertJob.event = event
-        dessertJob.processingDetails = "Produktion: Schokopudding"
-        dessertJob.statusRawValue = "pending"
-        dessertJob.storageNote = "Portionsbecher, gekühlt"
-        dessertJob.deliveryTemperature = false
-
         var dessertExtras = AuftragExtrasPayload()
         dessertExtras.trainingMode = true
         dessertExtras.station = "Kantine – Dessertausgabe"
@@ -195,18 +185,17 @@ enum DebugSeeder {
             AuftragChecklistItem(title: "SOP: Kühlen bis Ausgabe (mind. 2 Std.)"),
             AuftragChecklistItem(title: "SOP: Allergene beschriften (F, G)")
         ]
-        dessertJob.extras = dessertExtras.toJSONString()
+
+        KernelAuftrag.create(
+            eventID: eventID,
+            processingDetails: "Produktion: Schokopudding",
+            storageNote: "Portionsbecher, gekühlt",
+            extras: dessertExtras.toJSONString()
+        )
 
         // ─────────────────────────────────────────────
         // MARK: Auftrag 5: Essensausgabe
         // ─────────────────────────────────────────────
-        let ausgabeJob = Auftrag(context: context)
-        ausgabeJob.event = event
-        ausgabeJob.processingDetails = "VA: Essensausgabe Kantine 11:30–14:00 Uhr"
-        ausgabeJob.statusRawValue = "pending"
-        ausgabeJob.storageNote = ""
-        ausgabeJob.deliveryTemperature = true
-
         var ausgabeExtras = AuftragExtrasPayload()
         ausgabeExtras.trainingMode = true
         ausgabeExtras.station = "Kantine – Ausgabetheke"
@@ -221,16 +210,15 @@ enum DebugSeeder {
             AuftragChecklistItem(title: "SOP: Nachschub-Status beobachten, ggf. Nachproduktion"),
             AuftragChecklistItem(title: "SOP: Ausgabe beenden – Reste dokumentieren & Reinigung")
         ]
-        ausgabeJob.extras = ausgabeExtras.toJSONString()
 
-        // MARK: Speichern
-        do {
-            try context.save()
-            print("✅ DemoSeeder: Kantine-Arbeitstag mit 5 Aufträgen angelegt.")
-            return 5
-        } catch {
-            print("❌ DemoSeeder Fehler: \(error)")
-            return 0
-        }
+        KernelAuftrag.create(
+            eventID: eventID,
+            processingDetails: "VA: Essensausgabe Kantine 11:30–14:00 Uhr",
+            deliveryTemperature: true,
+            extras: ausgabeExtras.toJSONString()
+        )
+
+        print("✅ DemoSeeder: Kantine-Arbeitstag mit 5 Aufträgen angelegt (Brain-backed).")
+        return 5
     }
 }

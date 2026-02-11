@@ -187,8 +187,9 @@ struct SettingsView: View {
                 }
 
                 Button {
-                    let ctx = PersistenceController.shared.container.viewContext
-                    demoJobCount = DebugSeeder.seedDemoData(context: ctx)
+                    if #available(iOS 17.0, *) {
+                        demoJobCount = DebugSeeder.seedDemoData()
+                    }
                     showDemoLoaded = true
                 } label: {
                     Label("Demodaten laden", systemImage: "tray.and.arrow.down")

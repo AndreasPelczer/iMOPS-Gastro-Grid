@@ -481,6 +481,59 @@ dependencies {
 
 ---
 
+---
+
+## 10. Entwickler-Kontext (Andreas Pelczer)
+
+> Diese Infos sind für den Moment gedacht, wenn die Android-Migration
+> tatsächlich startet — frühestens in 3 Monaten (ab ca. Mai 2026).
+
+### Hintergrund
+
+- **53 Jahre alt** (Stand Feb. 2026)
+- **30 Jahre Gastro-Erfahrung** — das ist die Domain-Expertise hinter iMOPS
+- **4 Jahre Coden** insgesamt, davon 1 Jahr Bootcamp (Kotlin + Swift)
+- **Bootcamp (ca. 2022):** Noch die "alte" Android-Welt gelernt — XML-Layouts,
+  `findViewById`, `RecyclerView.Adapter`, das volle Programm
+- Vorher: BASIC-Grundlagen und "Hallo Welt in jeder Sprache"
+- **iMOPS-Kernel in 3 Monaten gebaut** (iOS/SwiftUI) — kennt die Architektur in- und auswendig
+
+### Relevanz für die Migration
+
+- **Kotlin ist bekannt** aus dem Bootcamp — Syntax muss nur aufgefrischt werden
+- **RecyclerView-Erfahrung ist irrelevant** — Jetpack Compose ersetzt das komplett
+- **SwiftUI → Compose Übergang** wird smooth, weil beide deklarativ und konzeptionell fast identisch:
+
+  | SwiftUI (bekannt) | Compose (neu) |
+  |---|---|
+  | `@State var` | `mutableStateOf()` |
+  | `@Binding` | Parameter + Callback `(value, onValueChange)` |
+  | `@Observable` | `StateFlow` / `MutableStateFlow` |
+  | `@Environment` | `CompositionLocal` |
+  | `List { ForEach }` | `LazyColumn { items() }` |
+  | `NavigationStack` | `NavHost + composable()` |
+  | `.sheet()` / `.fullScreenCover()` | `ModalBottomSheet` / `Dialog` |
+  | `.onAppear` | `LaunchedEffect(Unit)` |
+  | `.task { }` | `LaunchedEffect(key) { }` |
+  | `@ViewBuilder` | `@Composable` |
+
+- **Größter Vorteil:** 30 Jahre Küchen-Domain-Wissen. Kein externer Entwickler
+  hat dieses Verständnis dafür, was ein Sous-Chef um 6 Uhr morgens auf dem
+  Handy braucht und warum 3 Klicks zu viel die App unbenutzbar machen.
+
+### Historischer Kontext (Feb. 2026)
+
+- Jetpack Compose ist seit Juli 2021 stable (1.0), Anfang 2026 bei ~1.7+
+- Google und Apple haben beide von React gelernt (deklarativ, State-driven UI)
+- Flutter war intern bei Google der Katalysator für Compose
+- Die Konvergenz SwiftUI ↔ Compose macht die Migration deutlich einfacher
+  als es noch 2020 gewesen wäre
+- Compose hat die RecyclerView-Adapter-Hölle komplett abgelöst:
+  **3 Zeilen `LazyColumn` statt 50+ Zeilen Adapter-Boilerplate**
+
+---
+
 *Erstellt: 2026-02-11*
+*Entwickler-Kontext ergänzt: 2026-02-11*
 *Basis: iMOPS Gastro-Grid iOS (173 Swift-Dateien, 29.312 LOC)*
 *Ziel: Native Android App mit identischer Architektur und Feature-Parität*

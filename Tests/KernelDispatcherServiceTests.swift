@@ -164,6 +164,7 @@ final class KernelDispatcherServiceTests: XCTestCase {
 
     func testVerantwortlichenWechseln() {
         let einsatz = dispatcher.einsatzErstellen(
+            name: "Wechsel-Test",
             verantwortlicherID: "EMP-1",
             dispatcherUserId: "D"
         )

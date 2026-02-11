@@ -4271,6 +4271,44 @@
       }
     },
     {
+      "id": "91881",
+      "name": "Pommes Frites",
+      "kategorie": "Beilage",
+      "typ": "Natur",
+      "beschreibung": "Marke: Bankett/Eigen | Packung: Im Ofen bei 200°C ca. 18 Min. goldbraun backen oder [Frittieren](T-FRIT) bei 175°C ca. 4 Min.",
+      "ableitungen": [],
+      "details": {
+        "herkunft": "Unbekannt",
+        "saison": "Ganzjährig"
+      },
+      "metadata": {
+        "allergene": "",
+        "zusatzstoffe": "",
+        "kcal_100g": "291",
+        "fett": "15",
+        "zucker": "0"
+      }
+    },
+    {
+      "id": "91882",
+      "name": "Erbsen und Möhren (Buttergemüse)",
+      "kategorie": "Beilage",
+      "typ": "Natur",
+      "beschreibung": "Marke: Bankett/Eigen | Packung: In Butter schwenken, mit Salz und Prise Zucker abschmecken. Nicht zu weich garen.",
+      "ableitungen": [],
+      "details": {
+        "herkunft": "Unbekannt",
+        "saison": "Ganzjährig"
+      },
+      "metadata": {
+        "allergene": "G",
+        "zusatzstoffe": "",
+        "kcal_100g": "55",
+        "fett": "2",
+        "zucker": "4"
+      }
+    },
+    {
       "id": "90066",
       "name": "Ratatouille-Gemüse",
       "kategorie": "Veggie",

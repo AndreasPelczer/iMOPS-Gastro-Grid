@@ -101,7 +101,7 @@ final class SyncEngineTests: XCTestCase {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             let context = ModelContext(self.modelContainer)
             let descriptor = FetchDescriptor<SyncMetadata>()
-            let metadata = (try? context.fetch(descriptor)) ?? []
+            let _ = (try? context.fetch(descriptor)) ?? []
             // Ohne CloudKit wird performSyncCycle() nicht aufgerufen (guard database != nil)
             // Also wird keine Metadata erstellt — das ist korrekt
             // Metadata wird nur bei echtem Sync erstellt

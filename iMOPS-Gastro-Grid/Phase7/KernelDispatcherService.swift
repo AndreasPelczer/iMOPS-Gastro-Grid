@@ -32,7 +32,7 @@ struct KernelDispatcherService {
     ) -> KernelEinsatz {
         let id = UUID().uuidString
 
-        var einsatz = KernelEinsatz(
+        let einsatz = KernelEinsatz(
             id: id,
             name: name,
             bereich: bereich,
@@ -75,7 +75,7 @@ struct KernelDispatcherService {
         let bestehende = TheBrain.shared.findWhere("^SCHRITT", field: "einsatz", equals: einsatzID)
         let sortIndex = bestehende.count
 
-        var schritt = KernelArbeitsschritt(
+        let schritt = KernelArbeitsschritt(
             id: id,
             bezeichnung: bezeichnung,
             anweisung: anweisung,
@@ -109,7 +109,7 @@ struct KernelDispatcherService {
         employeeID: String,
         dispatcherUserId: String
     ) -> KernelZuordnung {
-        var zuordnung = KernelZuordnung(
+        let zuordnung = KernelZuordnung(
             schrittID: schrittID,
             employeeID: employeeID,
             statusRaw: ArbeitsschrittStatus.offen.rawValue

@@ -27,6 +27,9 @@ struct SettingsView: View {
     @State private var pinSetupConfirm = ""
     @State private var pinError = false
     @State private var showPINRemoveConfirm = false
+    @State private var showResetConfirm = false
+    @State private var showResetFinalConfirm = false
+    @State private var resetDone = false
 
     private let brain = TheBrain.shared
 
@@ -159,6 +162,21 @@ struct SettingsView: View {
                 }
             }
 
+            // Testzeitraum: System-Reset
+            Section {
+                Button(role: .destructive) {
+                    showResetConfirm = true
+                } label: {
+                    Label("Alle Daten zuruecksetzen", systemImage: "arrow.counterclockwise")
+                }
+
+                Text("Loescht alle Auftraege, Einsaetze, Mitarbeiter, Produkte und Testdaten. Nur fuer den Testzeitraum.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Testzeitraum")
+            }
+
             Section {
                 Text("Mission = Event (CoreData). Crew/RCA/Scan sind als MVP-Platzhalter angebunden und werden als nächstes gefüllt.")
                     .font(.footnote)
@@ -206,6 +224,31 @@ struct SettingsView: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text("Rollenwechsel ist dann ohne PIN möglich.")
+        }
+        // Reset Schritt 1
+        .alert("Alle Daten zuruecksetzen?", isPresented: $showResetConfirm) {
+            Button("Ja, wirklich alles loeschen", role: .destructive) {
+                showResetFinalConfirm = true
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("ACHTUNG: Alle Auftraege, Events, Einsaetze, Mitarbeiter, Produkte und Lexikon-Eintraege werden unwiderruflich geloescht.")
+        }
+        // Reset Schritt 2 (finale Bestaetigung)
+        .alert("Letzte Warnung", isPresented: $showResetFinalConfirm) {
+            Button("Endgueltig loeschen", role: .destructive) {
+                brain.resetAllData()
+                session.logout()
+                resetDone = true
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Dieser Vorgang kann nicht rueckgaengig gemacht werden. Alle Daten sind danach weg.")
+        }
+        .alert("Reset abgeschlossen", isPresented: $resetDone) {
+            Button("OK") {}
+        } message: {
+            Text("Alle Daten wurden geloescht. Die App ist jetzt im Ausgangszustand.")
         }
         .onAppear {
             // Rolle in TheBrain schreiben (für Audit)

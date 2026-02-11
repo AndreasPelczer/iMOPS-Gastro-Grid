@@ -202,6 +202,17 @@ struct KernelEvent: Identifiable, Hashable {
         TheBrain.shared.killTree(prefix: "^AUFTRAG.\(id)")
     }
 
+    /// Kaskadierendes Loeschen: Event + alle zugehoerigen Einsaetze (→ Schritte → Zuordnungen)
+    static func deleteWithCascade(id: String) {
+        // Erst alle Einsaetze loeschen, die diesem Event zugeordnet sind
+        let einsaetze = KernelEinsatz.loadAll().filter { $0.eventID == id }
+        for einsatz in einsaetze {
+            einsatz.delete() // Kaskadiert: Schritte → Zuordnungen
+        }
+        // Dann das Event selbst
+        TheBrain.shared.killTree(prefix: "^AUFTRAG.\(id)")
+    }
+
     // MARK: - Jobs (Auftraege)
 
     func loadJobs() -> [KernelAuftrag] {

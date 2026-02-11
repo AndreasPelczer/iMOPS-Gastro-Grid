@@ -114,6 +114,53 @@ final class TemperatureStore {
         todayReadings.filter { !$0.ok }.count
     }
 
+    /// Anzahl aller Messwerte im Brain (alle Tage).
+    var totalReadingCount: Int {
+        brain.keys(prefix: "^TEMPERATUR.").filter { $0.hasSuffix(".ORT") }.count
+    }
+
+    // MARK: - Retention / Purge
+
+    /// Loescht Temperatur-Messwerte die aelter als `days` Tage sind.
+    /// Gibt die Anzahl geloeschter Datensaetze zurueck.
+    @discardableResult
+    func purgeOldRecords(olderThanDays days: Int = 180) -> Int {
+        let cutoffDate = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        let df = ISO8601DateFormatter()
+        df.formatOptions = [.withFullDate]
+        let cutoffString = df.string(from: cutoffDate)
+
+        let allKeys = brain.keys(prefix: "^TEMPERATUR.").filter { $0.hasSuffix(".ORT") }
+        var purgedCount = 0
+
+        for key in allKeys {
+            let parts = key.components(separatedBy: ".")
+            guard parts.count == 4 else { continue }
+            let datum = parts[1]
+
+            // ISO8601-Datum-Strings sind lexikographisch vergleichbar
+            if datum < cutoffString {
+                let id = parts[2]
+                brain.killTree(prefix: "^TEMPERATUR.\(datum).\(id)")
+                purgedCount += 1
+            }
+        }
+
+        if purgedCount > 0 {
+            print("iMOPS-TEMPERATUR: Retention — \(purgedCount) Messwerte aelter als \(days) Tage geloescht.")
+            brain.auditTrail?.log(
+                action: "RETENTION_PURGE",
+                userId: "SYSTEM",
+                details: "\(purgedCount) Temperatur-Messwerte aelter als \(days) Tage geloescht.",
+                actorType: "system",
+                objectType: "Temperatur",
+                result: "OK"
+            )
+        }
+
+        return purgedCount
+    }
+
     // MARK: - Write
 
     func recordTemperature(ort: String, typ: String, wert: Double,

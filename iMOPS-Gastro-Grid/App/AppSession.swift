@@ -41,6 +41,18 @@ final class AppSession {
 
     var role: Role = .crew
 
+    // MARK: - Phase E: Notfall-Modus
+
+    /// True wenn der Notfall-Modus aktiv ist (IT-Ausfall, Integritaetsverletzung)
+    var notfallModeActive: Bool {
+        get {
+            (TheBrain.shared.get("^SYS.NOTFALL_MODUS") as String?) == "true"
+        }
+        set {
+            TheBrain.shared.set("^SYS.NOTFALL_MODUS", newValue ? "true" : "false")
+        }
+    }
+
     // MARK: - Phase 7.0: Login-State
 
     /// Eingeloggter Mitarbeiter (nil = nicht eingeloggt)

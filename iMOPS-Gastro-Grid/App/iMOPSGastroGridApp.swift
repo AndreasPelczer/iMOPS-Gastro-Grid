@@ -41,8 +41,24 @@ struct iMOPSGastroGridApp: App {
                     brain.rebuildFromJournal(events)
                 }
 
+                // Phase C: Schema-Versionierung — Migration falls noetig
+                let migration = SchemaMigrator.migrateIfNeeded(brain: brain)
+                if migration.migrationsApplied > 0 {
+                    print("iMOPS-BOOT: Schema-Migration: \(migration.fromVersion) → \(migration.toVersion), \(migration.migrationsApplied) Migrationen")
+                }
+
                 // Phase 9: Boot-Validierung — Journal-Integritaet pruefen
                 brain.validateBootState()
+
+                // Retention: Alte Daten im Hintergrund bereinigen
+                let retentionBrain = brain
+                DispatchQueue.global(qos: .utility).async {
+                    let journalPurged = retentionBrain.journal?.purgeEventsOlderThan(days: 90) ?? 0
+                    let auditPurged = retentionBrain.auditTrail?.archiveAndPurge(olderThanDays: 365) ?? 0
+                    if journalPurged > 0 || auditPurged > 0 {
+                        print("iMOPS-BOOT: Retention — \(journalPurged) Journal-Events, \(auditPurged) Audit-Eintraege bereinigt.")
+                    }
+                }
 
                 // Multi-Device Phase: SyncEngine starten
                 if let journal = brain.journal {

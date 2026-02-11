@@ -6,23 +6,18 @@ import SwiftUI
 @available(iOS 17.0, *)
 struct ContentView: View {
     @EnvironmentObject var eventListVM: EventListViewModel
-    @State private var selectedFilter: EventFilter = .all
     @State private var showAddEvent = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Filter Picker
-                Picker("Filter", selection: $selectedFilter) {
-                    ForEach(EventFilter.allCases) { filter in
-                        Text(filter.rawValue).tag(filter)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .onChange(of: selectedFilter) { _, _ in
-                    eventListVM.applyFilter(filter: selectedFilter)
+                // Kalender-Strip
+                CalendarStripView(
+                    selectedDate: $eventListVM.selectedDate,
+                    eventDates: eventListVM.eventDateComponents
+                )
+                .onChange(of: eventListVM.selectedDate) { _, newValue in
+                    eventListVM.applyDateFilter(date: newValue)
                 }
 
                 // Event Liste
@@ -32,12 +27,24 @@ struct ContentView: View {
                         Image(systemName: "calendar.badge.plus")
                             .font(.system(size: 48))
                             .foregroundStyle(.secondary)
-                        Text("Noch keine Events")
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
-                        Text("Erstelle dein erstes Event, um loszulegen.")
-                            .font(.subheadline)
-                            .foregroundStyle(.tertiary)
+                        if eventListVM.selectedDate != nil {
+                            Text("Keine Events an diesem Tag")
+                                .font(.title3)
+                                .foregroundStyle(.secondary)
+                            Button {
+                                eventListVM.selectedDate = nil
+                            } label: {
+                                Label("Alle Events anzeigen", systemImage: "calendar")
+                            }
+                            .buttonStyle(.bordered)
+                        } else {
+                            Text("Noch keine Events")
+                                .font(.title3)
+                                .foregroundStyle(.secondary)
+                            Text("Erstelle dein erstes Event, um loszulegen.")
+                                .font(.subheadline)
+                                .foregroundStyle(.tertiary)
+                        }
                         Button {
                             showAddEvent = true
                         } label: {
@@ -66,10 +73,10 @@ struct ContentView: View {
                 }
             }
             .onAppear {
-                eventListVM.applyFilter(filter: selectedFilter)
+                eventListVM.refresh()
             }
             .refreshable {
-                eventListVM.applyFilter(filter: selectedFilter)
+                eventListVM.refresh()
             }
         }
     }

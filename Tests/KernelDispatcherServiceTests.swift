@@ -201,14 +201,18 @@ final class KernelDispatcherServiceTests: XCTestCase {
     // MARK: - Queries
 
     func testAlleEinsaetze() {
+        let vorher = dispatcher.alleEinsaetze().count
+
         _ = dispatcher.einsatzErstellen(name: "A", start: Date(), dispatcherUserId: "D")
         _ = dispatcher.einsatzErstellen(name: "B", start: Date().addingTimeInterval(3600), dispatcherUserId: "D")
 
         let alle = dispatcher.alleEinsaetze()
-        XCTAssertEqual(alle.count, 2)
-        // Sortiert nach Start
-        XCTAssertEqual(alle.first?.name, "A")
-        XCTAssertEqual(alle.last?.name, "B")
+        XCTAssertEqual(alle.count, vorher + 2)
+        // Unsere Eintraege muessen enthalten sein, B nach A (Start sortiert)
+        let unsere = alle.filter { $0.name == "A" || $0.name == "B" }
+        XCTAssertEqual(unsere.count, 2)
+        XCTAssertEqual(unsere.first?.name, "A")
+        XCTAssertEqual(unsere.last?.name, "B")
     }
 
     func testZuordnungenFuerEmployee() {

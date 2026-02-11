@@ -8,6 +8,7 @@
 //  Phase 6.5: Betrieb-Setup (fullScreenCover) + First-Run-Overlay
 //  + Audit-Tab für ALLE Rollen (Koch braucht Hygiene-Cockpit)
 //  Phase 7: Mac Catalyst – Sidebar für Director/Dispatcher, Tabs für Crew/iPhone
+//  Phase D+E: Notfallplan-Tab, Guided Tour, In-App Hilfe, Notfall-Modus
 
 
 import SwiftUI
@@ -21,6 +22,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case scan = "Scan"
     case wissen = "Wissen"
     case audit = "Audit"
+    case notfallplan = "Notfallplan"
     case settings = "Settings"
 
     var id: String { rawValue }
@@ -34,6 +36,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .scan:     return "viewfinder"
         case .wissen:   return "book.fill"
         case .audit:    return "checkmark.shield"
+        case .notfallplan: return "exclamationmark.shield"
         case .settings: return "gearshape.fill"
         }
     }
@@ -47,19 +50,25 @@ struct RootTabView: View {
     @State private var showSetup = false
     @State private var showFirstRun = false
     @State private var didCheckOnboarding = false
+    @State private var showGuidedTour = false
+    @State private var showHelp = false
 
     var body: some View {
         Group {
-            #if targetEnvironment(macCatalyst)
-            sidebarNavigation
-            #else
-            if UIDevice.current.userInterfaceIdiom == .pad
-                && (session.role == .director || session.role == .dispatcher) {
-                sidebarNavigation
+            if #available(iOS 17.0, *), session.notfallModeActive {
+                NotfallModusView()
             } else {
-                tabNavigation
+                #if targetEnvironment(macCatalyst)
+                sidebarNavigation
+                #else
+                if UIDevice.current.userInterfaceIdiom == .pad
+                    && (session.role == .director || session.role == .dispatcher) {
+                    sidebarNavigation
+                } else {
+                    tabNavigation
+                }
+                #endif
             }
-            #endif
         }
         .environment(\.locale, session.locale)
         .onAppear { checkOnboarding() }
@@ -82,8 +91,20 @@ struct RootTabView: View {
                         if !newValue {
                             let mgr = SichtbarkeitManager()
                             mgr.markFirstRunDone()
+                            // Show guided tour after first run
+                            checkTour()
                         }
                     }
+            }
+        }
+        .overlay {
+            if #available(iOS 17.0, *) {
+                GuidedTourOverlay(isVisible: $showGuidedTour)
+            }
+        }
+        .sheet(isPresented: $showHelp) {
+            if #available(iOS 17.0, *) {
+                HelpPanelView()
             }
         }
     }
@@ -165,6 +186,10 @@ struct RootTabView: View {
         case .audit:
             if #available(iOS 17.0, *) {
                 AuditHubView()
+            }
+        case .notfallplan:
+            if #available(iOS 17.0, *) {
+                NotfallplanView()
             }
         case .settings:
             SettingsView()
@@ -266,6 +291,9 @@ struct RootTabView: View {
                     ToolbarItem(placement: .navigationBarLeading) {
                         logoutButton
                     }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        helpButton
+                    }
                 }
         case .schichtleiter:
             // Schichtleiter sieht MA-Aufgaben + kann innerhalb Event umverteilen
@@ -274,12 +302,18 @@ struct RootTabView: View {
                     ToolbarItem(placement: .navigationBarLeading) {
                         logoutButton
                     }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        helpButton
+                    }
                 }
         case .mitarbeiter, .none:
             MitarbeiterAufgabenView()
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         logoutButton
+                    }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        helpButton
                     }
                 }
         }
@@ -290,6 +324,14 @@ struct RootTabView: View {
             session.logout()
         } label: {
             Label("Abmelden", systemImage: "rectangle.portrait.and.arrow.right")
+        }
+    }
+
+    private var helpButton: some View {
+        Button {
+            showHelp = true
+        } label: {
+            Image(systemName: "questionmark.circle")
         }
     }
 
@@ -307,6 +349,19 @@ struct RootTabView: View {
                 showSetup = true
             } else if !mgr.firstRunDone {
                 showFirstRun = true
+            } else {
+                checkTour()
+            }
+        }
+    }
+
+    private func checkTour() {
+        if #available(iOS 17.0, *) {
+            let completed: String? = TheBrain.shared.get("^TOUR.COMPLETED")
+            if completed != "true" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    showGuidedTour = true
+                }
             }
         }
     }

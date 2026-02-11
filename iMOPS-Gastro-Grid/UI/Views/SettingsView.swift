@@ -296,6 +296,43 @@ struct SettingsView: View {
                 Text("Testzeitraum")
             }
 
+            // Phase D+E: Notfallplan, Tour, Hilfe
+            Section("Hilfe & Notfall") {
+                if #available(iOS 17.0, *) {
+                    NavigationLink {
+                        NotfallplanView()
+                    } label: {
+                        Label("Notfallplan", systemImage: "exclamationmark.shield")
+                    }
+
+                    Button {
+                        TheBrain.shared.kill("^TOUR.COMPLETED", audit: false)
+                        TheBrain.shared.kill("^TOUR.STEP", audit: false)
+                    } label: {
+                        Label("Guided Tour neu starten", systemImage: "figure.walk")
+                    }
+
+                    Button {
+                        session.notfallModeActive = true
+                        brain.auditTrail?.log(
+                            action: "NOTFALL_MODUS_ACTIVATED",
+                            userId: brain.get("^NAV.ACTIVE_USER") ?? "SYSTEM",
+                            details: "Notfall-Modus manuell aktiviert",
+                            actorType: "user",
+                            objectType: "System",
+                            result: "OK"
+                        )
+                    } label: {
+                        Label("Notfall-Modus aktivieren", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                    }
+
+                    Text("Aktiviert eine vereinfachte Oberflaeche mit nur den wichtigsten HACCP-Funktionen.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section {
                 Text("Mission = Event (CoreData). Crew/RCA/Scan sind als MVP-Platzhalter angebunden und werden als nächstes gefüllt.")
                     .font(.footnote)

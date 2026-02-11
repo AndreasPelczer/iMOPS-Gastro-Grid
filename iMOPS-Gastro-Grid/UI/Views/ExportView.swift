@@ -22,6 +22,8 @@ struct ExportView: View {
     @State private var isExporting = false
     @State private var showShareSheet = false
     @State private var exportContent: String = ""
+    @State private var showPDFShareSheet = false
+    @State private var pdfData: Data?
 
     var body: some View {
         List {
@@ -44,6 +46,13 @@ struct ExportView: View {
 
             // Export Actions
             Section {
+                Button {
+                    exportPDF()
+                } label: {
+                    Label("PDF fuer Behoerden", systemImage: "doc.richtext")
+                }
+                .disabled(isExporting || auditTrail == nil || journal == nil)
+
                 Button {
                     exportDailyReport()
                 } label: {
@@ -107,6 +116,11 @@ struct ExportView: View {
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(content: exportContent)
         }
+        .sheet(isPresented: $showPDFShareSheet) {
+            if let data = pdfData {
+                PDFShareSheet(data: data)
+            }
+        }
     }
 
     // MARK: - Export Actions
@@ -166,6 +180,47 @@ struct ExportView: View {
             }
         }
     }
+
+    private func exportPDF() {
+        guard let trail = auditTrail, let journal = journal else { return }
+        isExporting = true
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = HACCPPDFExporter.generateDailyPDF(
+                date: selectedDate,
+                auditTrail: trail,
+                journal: journal,
+                brain: brain
+            )
+
+            DispatchQueue.main.async {
+                if result.success {
+                    pdfData = result.data
+                    lastExportSeal = result.sealHash
+                    lastExportFormat = "PDF (\(result.pageCount) Seiten)"
+                    showPDFShareSheet = true
+                }
+                isExporting = false
+            }
+        }
+    }
+}
+
+// MARK: - PDF ShareSheet
+
+struct PDFShareSheet: UIViewControllerRepresentable {
+    let data: Data
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd"
+        let filename = "iMOPS-HACCP-Bericht_\(df.string(from: Date())).pdf"
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+        try? data.write(to: tempURL)
+        return UIActivityViewController(activityItems: [tempURL], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 // MARK: - ShareSheet (UIKit Bridge)

@@ -1,6 +1,6 @@
 # iMOPS Gastro-Grid — Produktreife-Status
 
-> Letzte Aktualisierung: 2026-02-11 — Phase C (Datenmigration) abgeschlossen
+> Letzte Aktualisierung: 2026-02-11 — Phase D+E (Betriebskonzept + UX-Polish) abgeschlossen
 > Zweck: Ehrliche Übersicht was fertig ist, was fehlt, und in welcher Reihenfolge es angegangen wird.
 
 ---
@@ -29,7 +29,7 @@
 | Rollen- und PIN-System | ✅ | Crew/Dispatcher/Director, SHA256-PIN-Hash |
 | Multi-Device Sync | ✅ | SyncEngine, ConflictResolver (Last-Write-Wins) |
 | Offline-first Architektur | ✅ | Komplett ohne Internet funktionsfähig |
-| HACCP-Export | ⚠️ | Text/CSV/JSON vorhanden, **PDF fehlt** |
+| HACCP-Export | ✅ | Text/CSV/JSON/PDF — alle Formate mit SHA-256 Seal |
 
 ---
 
@@ -41,8 +41,8 @@
 | FirstRunOverlay | ✅ | Willkommen-Screen mit erster Aktion |
 | SichtbarkeitManager | ✅ | Progressive Feature-Freischaltung |
 | LoginView + Mitarbeiter-Erstellung | ✅ | PIN-Setup, Rollen-Auswahl |
-| Guided Tour durch HACCP-Funktionen | ❌ | Koch muss selbst herausfinden wo was ist |
-| In-App Hilfe / Tooltips | ❌ | |
+| Guided Tour durch HACCP-Funktionen | ✅ | 6-Schritte Tour nach FirstRun, aus Settings neu startbar |
+| In-App Hilfe / Tooltips | ✅ | HelpPanel mit FAQ, Schnellhilfe, Suche — erreichbar via ? Button |
 
 ---
 
@@ -79,11 +79,11 @@
 
 | Bereich | Status | Details |
 |---------|--------|---------|
-| Notfallplan bei IT-Ausfall | ❌ | Dokument "Was tun wenn iPad kaputt" |
-| Papier-Fallback Formulare | ❌ | Leere HACCP-Formulare als PDF |
-| Notfall-Modus UI | ❌ | In-App Hinweis + Papier-Export |
+| Notfallplan bei IT-Ausfall | ✅ | 4-Schritte-Plan, Kontakte, Wiederherstellungs-Checkliste |
+| Papier-Fallback Formulare | ✅ | 4 druckfertige PDF-Formulare (Temp, Reinigung, Wareneingang, Korrektur) |
+| Notfall-Modus UI | ✅ | Vereinfachte Oberflaeche mit Sofort-Aktionen, aktivierbar via Settings |
 | Datenmigration bei Updates | ✅ | SchemaMigrator migriert automatisch beim Boot |
-| PDF-Export für Behörden | ❌ | Prüfer wollen PDF, nicht CSV |
+| PDF-Export für Behörden | ✅ | A4-PDF mit Temp-Protokoll, Audit-Aktionen, Integritaet, Seal |
 
 ---
 
@@ -109,15 +109,15 @@
 3. ~~Settings-UI~~ — Datensicherung-Sektion: Backup erstellen + wiederherstellen
 4. ~~Boot-Integration~~ — SchemaMigrator.migrateIfNeeded() nach rebuildFromJournal()
 
-### Phase D: Betriebskonzept
-- Notfallplan-Dokument
-- Papier-Fallback PDF-Generator
-- PDF-Export für Behörden
+### Phase D: Betriebskonzept — ERLEDIGT (2026-02-11)
+1. ~~Notfallplan-Dokument~~ — NotfallplanView mit 4-Schritte-Sofortmassnahmen, Kontakten, Wiederherstellung
+2. ~~Papier-Fallback PDF-Generator~~ — PapierFallbackGenerator: 4 Formulare (Temperatur, Reinigung, Wareneingang, Korrektur)
+3. ~~PDF-Export fuer Behoerden~~ — HACCPPDFExporter: A4-PDF mit Tagesbericht, Temp-Protokoll, Audit, Integritaet
 
-### Phase E: UX-Polish
-- Guided Tour
-- In-App Hilfe
-- Notfall-Modus UI
+### Phase E: UX-Polish — ERLEDIGT (2026-02-11)
+1. ~~Guided Tour~~ — GuidedTourOverlay: 6 Schritte (Temperatur, Reinigung, Auftraege, Audit, Export, Notfallplan)
+2. ~~In-App Hilfe~~ — HelpPanelView: FAQ nach Kategorien, Schnellhilfe, Suche, Tour-Neustart
+3. ~~Notfall-Modus UI~~ — NotfallModusView: Grosse Buttons, Inline-Temp-Erfassung, Papier-Export, Sofort-Backup
 
 ---
 
@@ -127,8 +127,10 @@
 
 **"Software fertig":** Die Kernfunktionen funktionieren. ✅
 
-**"Unternehmenstauglich":** Retention ✅, Migrationspfad ✅, Backup/Restore ✅. Rechtliches fehlt noch. ⚠️
+**"Unternehmenstauglich":** Retention ✅, Migrationspfad ✅, Backup/Restore ✅, Notfallplan ✅, PDF-Export ✅. Rechtliches fehlt noch. ⚠️
 
-**"App Store ready":** Nein. Datenschutzerklärung und AGB sind Pflicht. ❌
+**"Behoerden-ready":** PDF-Export ✅, Papier-Fallback ✅, Integritaetsnachweis ✅. Pruefer bekommen alles was sie brauchen.
 
-Die gute Nachricht: Die Lücken sind bekannt, priorisiert, und werden systematisch geschlossen.
+**"App Store ready":** Nein. Datenschutzerklaerung und AGB sind Pflicht. ❌
+
+Naechster Schritt: Phase B (Rechtliches) — braucht Anwalt, dann ist der Weg zum App Store frei.

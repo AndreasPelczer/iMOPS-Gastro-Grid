@@ -253,7 +253,9 @@ final class TheBrain {
     func set(_ path: String, _ value: Any, audit: Bool = true) {
         switch KernelValidator.validatePath(path) {
         case .failure(let violation):
+            #if DEBUG
             print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (SET): \(path) — \(violation.reason)")
+            #endif
             if audit {
                 let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
                 auditTrail?.log(
@@ -275,7 +277,9 @@ final class TheBrain {
             break
         }
 
+        #if DEBUG
         let start = DispatchTime.now()
+        #endif
 
         let userId: String = kernelQueue.sync {
             let uid = storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
@@ -284,9 +288,11 @@ final class TheBrain {
             return uid
         }
 
+        #if DEBUG
         let end = DispatchTime.now()
         let nanoTime = end.uptimeNanoseconds - start.uptimeNanoseconds
         print("iMOPS-CORE-SPEED: \(path) gesetzt in \(nanoTime) ns")
+        #endif
 
         if audit {
             journal?.append(type: .set, path: path, value: ValueCoder.encode(value), userId: userId)
@@ -298,7 +304,9 @@ final class TheBrain {
     func get<T>(_ path: String) -> T? {
         switch KernelValidator.validatePath(path) {
         case .failure(let violation):
+            #if DEBUG
             print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (GET): \(path) — \(violation.reason)")
+            #endif
             return nil
         case .success:
             break
@@ -314,7 +322,9 @@ final class TheBrain {
     func kill(_ path: String, audit: Bool = true) {
         switch KernelValidator.validatePath(path) {
         case .failure(let violation):
+            #if DEBUG
             print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (KILL): \(path) — \(violation.reason)")
+            #endif
             if audit {
                 let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
                 auditTrail?.log(
@@ -355,7 +365,9 @@ final class TheBrain {
     func killTree(prefix: String, audit: Bool = true) {
         switch KernelValidator.validatePath(prefix) {
         case .failure(let violation):
+            #if DEBUG
             print("iMOPS-KERNEL-ERROR: Ungültiger Prefix (KILLTREE): \(prefix) — \(violation.reason)")
+            #endif
             if audit {
                 let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
                 auditTrail?.log(
@@ -466,15 +478,19 @@ final class TheBrain {
             // Bei .set muss sich der Storage veraendert oder gleich bleiben (Overwrite)
             if ev.eventType == .set && postCount < preCount {
                 replayErrors += 1
+                #if DEBUG
                 print("iMOPS-REBUILD: Unerwarteter Storage-Verlust bei Event #\(ev.sequenceNumber)")
+                #endif
             }
         }
 
+        #if DEBUG
         let keyCount = kernelQueue.sync { storage.count }
         print("iMOPS-KERNEL: Rebuild abgeschlossen. \(sorted.count) Events → \(keyCount) Keys.")
         if gaps > 0 { print("iMOPS-KERNEL: WARNUNG — \(gaps) Sequence-Luecken erkannt.") }
         if skippedDuplicates > 0 { print("iMOPS-KERNEL: \(skippedDuplicates) Duplikate uebersprungen.") }
         if replayErrors > 0 { print("iMOPS-KERNEL: \(replayErrors) Replay-Fehler.") }
+        #endif
     }
 
     // MARK: - Time-Travel (aus iMOPS-Haccp)
@@ -602,7 +618,9 @@ final class TheBrain {
     }
 
     func simulateRushHour() {
+        #if DEBUG
         print("iMOPS-MATRIX: Starte Belastungssimulation...")
+        #endif
 
         // Wir ballern 10 kritische Bons in den Kernel
         for i in 1...10 {
@@ -613,7 +631,9 @@ final class TheBrain {
             set("^TASK.\(id).STATUS", "OPEN")
         }
 
+        #if DEBUG
         print("iMOPS-MATRIX: Simulation abgeschlossen. Aktueller Score: \(meierScore)")
+        #endif
     }
 
     // MARK: - Seed / Boot

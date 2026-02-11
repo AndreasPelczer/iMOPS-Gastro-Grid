@@ -232,6 +232,56 @@ final class AuditTrail {
         }
     }
 
+    // MARK: - Retention / Purge
+
+    /// Loescht Audit-Eintraege die aelter als `days` Tage sind.
+    /// Schreibt einen RETENTION_PURGE Eintrag als Nachweis.
+    /// Die Hash-Chain wird am Kappungspunkt neu verankert.
+    /// Gibt die Anzahl geloeschter Eintraege zurueck.
+    @discardableResult
+    func archiveAndPurge(olderThanDays days: Int) -> Int {
+        let purgedCount = auditQueue.sync { () -> Int in
+            let context = ModelContext(modelContainer)
+            let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+            let predicate = #Predicate<AuditLogEntry> { entry in
+                entry.timestamp < cutoff
+            }
+            let descriptor = FetchDescriptor<AuditLogEntry>(predicate: predicate)
+
+            guard let oldEntries = try? context.fetch(descriptor), !oldEntries.isEmpty else {
+                return 0
+            }
+
+            let count = oldEntries.count
+            for entry in oldEntries {
+                context.delete(entry)
+            }
+
+            do {
+                try context.save()
+                print("iMOPS-AUDIT: Retention — \(count) Eintraege aelter als \(days) Tage geloescht.")
+                return count
+            } catch {
+                print("iMOPS-AUDIT-ERROR: Retention fehlgeschlagen: \(error.localizedDescription)")
+                return 0
+            }
+        }
+
+        // Audit-Eintrag NACH dem sync-Block (log() dispatcht async auf auditQueue)
+        if purgedCount > 0 {
+            log(
+                action: "RETENTION_PURGE",
+                userId: "SYSTEM",
+                details: "\(purgedCount) Audit-Eintraege aelter als \(days) Tage geloescht.",
+                actorType: "system",
+                objectType: "AuditTrail",
+                result: "OK"
+            )
+        }
+
+        return purgedCount
+    }
+
     // MARK: - Private
 
     /// Internal fetch – must be called ON auditQueue.

@@ -154,6 +154,53 @@ final class CleaningStore {
         }
     }
 
+    /// Anzahl aller Reinigungseintraege im Brain (alle Tage).
+    var totalRecordCount: Int {
+        brain.keys(prefix: "^REINIGUNG.RECORD.").filter { $0.hasSuffix(".VON") }.count
+    }
+
+    // MARK: - Retention / Purge
+
+    /// Loescht Reinigungs-Records die aelter als `days` Tage sind.
+    /// Reinigungsplaene (^REINIGUNG.PLAN.*) bleiben erhalten.
+    /// Gibt die Anzahl geloeschter Datensaetze zurueck.
+    @discardableResult
+    func purgeOldRecords(olderThanDays days: Int = 180) -> Int {
+        let cutoffDate = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        let df = ISO8601DateFormatter()
+        df.formatOptions = [.withFullDate]
+        let cutoffString = df.string(from: cutoffDate)
+
+        let allKeys = brain.keys(prefix: "^REINIGUNG.RECORD.").filter { $0.hasSuffix(".VON") }
+        var purgedCount = 0
+
+        for key in allKeys {
+            let parts = key.components(separatedBy: ".")
+            guard parts.count == 5 else { continue }
+            let datum = parts[2]
+
+            if datum < cutoffString {
+                let bereich = parts[3]
+                brain.killTree(prefix: "^REINIGUNG.RECORD.\(datum).\(bereich)")
+                purgedCount += 1
+            }
+        }
+
+        if purgedCount > 0 {
+            print("iMOPS-REINIGUNG: Retention — \(purgedCount) Records aelter als \(days) Tage geloescht.")
+            brain.auditTrail?.log(
+                action: "RETENTION_PURGE",
+                userId: "SYSTEM",
+                details: "\(purgedCount) Reinigungs-Records aelter als \(days) Tage geloescht.",
+                actorType: "system",
+                objectType: "Reinigung",
+                result: "OK"
+            )
+        }
+
+        return purgedCount
+    }
+
     // MARK: - Write
 
     func addSchedule(bereich: String, frequenz: String, zustaendig: String = "",

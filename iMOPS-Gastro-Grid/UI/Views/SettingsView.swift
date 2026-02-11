@@ -34,6 +34,9 @@ struct SettingsView: View {
     @State private var reloadCount = 0
     @State private var showDemoLoaded = false
     @State private var demoJobCount = 0
+    @State private var showRetentionConfirm = false
+    @State private var showRetentionDone = false
+    @State private var retentionSummary = ""
 
     private let brain = TheBrain.shared
 
@@ -163,6 +166,35 @@ struct SettingsView: View {
                     Button("Abmelden", role: .destructive) {
                         session.logout()
                     }
+                }
+            }
+
+            // Datenpflege / Retention
+            if #available(iOS 17.0, *) {
+                Section("Datenpflege") {
+                    HStack {
+                        Text("Journal-Events")
+                        Spacer()
+                        Text("\(brain.journal?.eventCount ?? 0)")
+                            .foregroundStyle(.secondary)
+                    }
+
+                    HStack {
+                        Text("Audit-Eintraege")
+                        Spacer()
+                        Text("\(brain.auditTrail?.entryCount ?? 0)")
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Button {
+                        showRetentionConfirm = true
+                    } label: {
+                        Label("Alte Daten bereinigen", systemImage: "trash.slash")
+                    }
+
+                    Text("Loescht Journal-Events (> 90 Tage), Audit-Eintraege (> 365 Tage) und PRP-Messwerte (> 180 Tage). Der aktuelle Betriebszustand bleibt erhalten.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 
@@ -299,6 +331,20 @@ struct SettingsView: View {
                 Text("Fehler beim Laden der Demodaten.")
             }
         }
+        // Datenpflege Bestaetigung
+        .alert("Alte Daten bereinigen?", isPresented: $showRetentionConfirm) {
+            Button("Bereinigen") {
+                performRetention()
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Journal > 90 Tage, Audit > 365 Tage, Temperatur/Reinigung > 180 Tage. Der aktuelle Betriebszustand bleibt erhalten.")
+        }
+        .alert("Bereinigung abgeschlossen", isPresented: $showRetentionDone) {
+            Button("OK") {}
+        } message: {
+            Text(retentionSummary)
+        }
         .onAppear {
             // Rolle in TheBrain schreiben (für Audit)
             brain.set("^NAV.ACTIVE_ROLE", session.role.rawValue, audit: false)
@@ -394,6 +440,33 @@ struct SettingsView: View {
                 result: "OK"
             )
         }
+    }
+
+    private func performRetention() {
+        var parts: [String] = []
+
+        if #available(iOS 17.0, *) {
+            let journalPurged = brain.journal?.purgeEventsOlderThan(days: 90) ?? 0
+            if journalPurged > 0 { parts.append("\(journalPurged) Journal-Events") }
+
+            let auditPurged = brain.auditTrail?.archiveAndPurge(olderThanDays: 365) ?? 0
+            if auditPurged > 0 { parts.append("\(auditPurged) Audit-Eintraege") }
+
+            let tempStore = TemperatureStore()
+            let tempPurged = tempStore.purgeOldRecords(olderThanDays: 180)
+            if tempPurged > 0 { parts.append("\(tempPurged) Temperatur-Messwerte") }
+
+            let cleanStore = CleaningStore()
+            let cleanPurged = cleanStore.purgeOldRecords(olderThanDays: 180)
+            if cleanPurged > 0 { parts.append("\(cleanPurged) Reinigungs-Records") }
+        }
+
+        if parts.isEmpty {
+            retentionSummary = "Keine alten Daten gefunden. Alles aktuell."
+        } else {
+            retentionSummary = "Bereinigt: " + parts.joined(separator: ", ") + "."
+        }
+        showRetentionDone = true
     }
 
     private func removePIN() {

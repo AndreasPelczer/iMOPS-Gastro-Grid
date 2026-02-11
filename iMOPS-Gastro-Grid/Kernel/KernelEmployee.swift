@@ -172,9 +172,42 @@ struct KernelEmployee: Identifiable, Hashable {
         TheBrain.shared.set("^USER.\(id).aktiv", active ? "true" : "false")
     }
 
-    /// Mitarbeiter loeschen.
+    /// Mitarbeiter loeschen (mit Kaskade: Zuordnungen mitraeumen).
     static func delete(id: String) {
-        TheBrain.shared.killTree(prefix: "^USER.\(id)")
+        let brain = TheBrain.shared
+
+        // 1. Verwaiste Zuordnungen finden und loeschen
+        let zuordnungKeys = brain.keys(prefix: "^ZUORDNUNG.")
+        var geloeschteZuordnungen = 0
+        var seenPrefixes = Set<String>()
+
+        for key in zuordnungKeys {
+            let parts = key.components(separatedBy: ".")
+            // ^ZUORDNUNG.{schrittID}.{employeeID}.field
+            guard parts.count >= 4, parts[2] == id else { continue }
+            let prefix = "^ZUORDNUNG.\(parts[1]).\(parts[2])"
+            guard !seenPrefixes.contains(prefix) else { continue }
+            seenPrefixes.insert(prefix)
+            brain.killTree(prefix: prefix)
+            geloeschteZuordnungen += 1
+        }
+
+        // 2. User-Daten loeschen
+        brain.killTree(prefix: "^USER.\(id)")
+
+        if geloeschteZuordnungen > 0 {
+            print("iMOPS-EMPLOYEE: Kaskade — \(geloeschteZuordnungen) Zuordnungen fuer \(id) mitgeloescht.")
+        }
+
+        brain.auditTrail?.log(
+            action: "EMPLOYEE_DELETED",
+            userId: brain.get("^NAV.ACTIVE_USER") ?? "SYSTEM",
+            details: "Mitarbeiter \(id) geloescht. \(geloeschteZuordnungen) Zuordnungen kaskadiert.",
+            actorType: "user",
+            objectType: "Employee",
+            objectId: id,
+            result: "OK"
+        )
     }
 
     // MARK: - Queries

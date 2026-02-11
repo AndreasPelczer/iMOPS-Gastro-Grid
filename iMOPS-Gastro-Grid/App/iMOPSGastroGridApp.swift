@@ -44,6 +44,15 @@ struct iMOPSGastroGridApp: App {
                 // Phase 9: Boot-Validierung — Journal-Integritaet pruefen
                 brain.validateBootState()
 
+                // Retention: Alte Daten im Hintergrund bereinigen
+                DispatchQueue.global(qos: .utility).async {
+                    let journalPurged = brain.journal?.purgeEventsOlderThan(days: 90) ?? 0
+                    let auditPurged = brain.auditTrail?.archiveAndPurge(olderThanDays: 365) ?? 0
+                    if journalPurged > 0 || auditPurged > 0 {
+                        print("iMOPS-BOOT: Retention — \(journalPurged) Journal-Events, \(auditPurged) Audit-Eintraege bereinigt.")
+                    }
+                }
+
                 // Multi-Device Phase: SyncEngine starten
                 if let journal = brain.journal {
                     let engine = SyncEngine(

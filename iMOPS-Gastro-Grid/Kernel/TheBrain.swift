@@ -379,7 +379,7 @@ final class TheBrain {
 
         let userId: String = kernelQueue.sync {
             let uid = storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
-            let keysToRemove = storage.keys.filter { $0.hasPrefix(prefix) }
+            let keysToRemove = storage.keys.filter { $0 == prefix || $0.hasPrefix(prefix + ".") }
             for k in keysToRemove {
                 storage.removeValue(forKey: k)
             }

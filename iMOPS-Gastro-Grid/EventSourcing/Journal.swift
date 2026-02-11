@@ -143,6 +143,41 @@ final class Journal {
         }
     }
 
+    // MARK: - Retention / Purge
+
+    /// Loescht Journal-Events die aelter als `days` Tage sind.
+    /// Der aktuelle RAM-State in TheBrain bleibt unberuehrt.
+    /// Gibt die Anzahl der geloeschten Events zurueck.
+    @discardableResult
+    func purgeEventsOlderThan(days: Int) -> Int {
+        journalQueue.sync {
+            let context = ModelContext(modelContainer)
+            let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+            let predicate = #Predicate<iMOPSEvent> { event in
+                event.ts < cutoff
+            }
+            let descriptor = FetchDescriptor<iMOPSEvent>(predicate: predicate)
+
+            guard let oldEvents = try? context.fetch(descriptor), !oldEvents.isEmpty else {
+                return 0
+            }
+
+            let count = oldEvents.count
+            for event in oldEvents {
+                context.delete(event)
+            }
+
+            do {
+                try context.save()
+                print("iMOPS-JOURNAL: Retention — \(count) Events aelter als \(days) Tage geloescht.")
+                return count
+            } catch {
+                print("iMOPS-JOURNAL-ERROR: Retention fehlgeschlagen: \(error.localizedDescription)")
+                return 0
+            }
+        }
+    }
+
     // MARK: - Private
 
     /// Kernlogik fuer Event-Persistierung (wird sowohl von append als auch appendSync aufgerufen).

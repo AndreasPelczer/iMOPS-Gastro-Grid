@@ -43,6 +43,7 @@ struct KernelAuftrag: Identifiable, Hashable {
     let eventID: String
 
     var statusColor: Color { status.color }
+    var title: String { processingDetails }
 
     // MARK: - Load from Brain
 

@@ -237,6 +237,9 @@ struct AddEmployeeSheet: View {
 // MARK: - Employee Detail
 
 struct EmployeeDetailView: View {
+    @Environment(AppSession.self) private var session
+    @Environment(\.dismiss) private var dismiss
+
     let employee: KernelEmployee
     var onChanged: () -> Void
 
@@ -246,6 +249,7 @@ struct EmployeeDetailView: View {
     @State private var editTelefon: String = ""
     @State private var editNotiz: String = ""
     @State private var openJobs: [KernelAuftrag] = []
+    @State private var showDeleteConfirm = false
 
     var body: some View {
         ScrollView {
@@ -253,6 +257,18 @@ struct EmployeeDetailView: View {
                 profilCard
                 if !openJobs.isEmpty { jobsCard }
                 if !employee.notiz.isEmpty || isEditing { notizCard }
+
+                // Director: Mitarbeiter entfernen
+                if session.role == .director {
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Label("Mitarbeiter entfernen", systemImage: "person.badge.minus")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .padding(.top, 8)
+                }
             }
             .padding()
         }
@@ -264,6 +280,16 @@ struct EmployeeDetailView: View {
                     if isEditing { saveChanges() } else { startEditing() }
                 }
             }
+        }
+        .alert("Mitarbeiter entfernen?", isPresented: $showDeleteConfirm) {
+            Button("Entfernen", role: .destructive) {
+                KernelEmployee.delete(id: employee.id)
+                onChanged()
+                dismiss()
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("\(employee.name) wird dauerhaft entfernt. Offene Auftraege bleiben bestehen.")
         }
         .onAppear {
             loadFields()

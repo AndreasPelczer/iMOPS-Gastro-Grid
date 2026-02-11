@@ -30,6 +30,8 @@ struct SettingsView: View {
     @State private var showResetConfirm = false
     @State private var showResetFinalConfirm = false
     @State private var resetDone = false
+    @State private var showReloadDone = false
+    @State private var reloadCount = 0
 
     private let brain = TheBrain.shared
 
@@ -162,8 +164,26 @@ struct SettingsView: View {
                 }
             }
 
-            // Testzeitraum: System-Reset
+            // Testzeitraum: System-Reset + Stammdaten nachladen
             Section {
+                if #available(iOS 17.0, *) {
+                    Button {
+                        let ctx = PersistenceController.shared.container.viewContext
+                        BootLoader.syncLexikon(context: ctx)
+                        BootLoader.syncProducts(context: ctx)
+                        let lexCount = TheBrain.shared.keys(prefix: "^LEXIKON.").count
+                        let prodCount = TheBrain.shared.keys(prefix: "^PRODUKT.").count
+                        reloadCount = lexCount + prodCount
+                        showReloadDone = true
+                    } label: {
+                        Label("Stammdaten neu laden", systemImage: "arrow.down.doc")
+                    }
+
+                    Text("Laedt Lexikon und Produkte aus der Datenbank neu in den Arbeitsspeicher. Nuetzlich nach einem Reset.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Button(role: .destructive) {
                     showResetConfirm = true
                 } label: {
@@ -249,6 +269,11 @@ struct SettingsView: View {
             Button("OK") {}
         } message: {
             Text("Alle Daten wurden geloescht. Die App ist jetzt im Ausgangszustand.")
+        }
+        .alert("Stammdaten geladen", isPresented: $showReloadDone) {
+            Button("OK") {}
+        } message: {
+            Text("\(reloadCount) Eintraege (Lexikon + Produkte) wurden neu geladen.")
         }
         .onAppear {
             // Rolle in TheBrain schreiben (für Audit)

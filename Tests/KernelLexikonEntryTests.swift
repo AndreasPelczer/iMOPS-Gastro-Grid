@@ -107,19 +107,23 @@ final class KernelLexikonEntryTests: XCTestCase {
     // MARK: - Search
 
     func testSearchByName() {
+        let vorher = KernelLexikonEntry.search(text: "blanch", category: "Alle").count
+
         createEntry(name: "Blanchierer", code: "BL-001", kategorie: "Geräte")
         createEntry(name: "Blanchierkorb", code: "BK-001", kategorie: "Zubehör")
 
         let results = KernelLexikonEntry.search(text: "blanch", category: "Alle")
-        XCTAssertEqual(results.count, 2)
+        XCTAssertEqual(results.count, vorher + 2)
     }
 
     func testSearchByCode() {
+        let vorher = KernelLexikonEntry.search(text: "BL-001", category: "Alle").count
+
         createEntry(name: "Blanchierer", code: "BL-001", kategorie: "Geräte")
         createEntry(name: "Schneider", code: "SC-001", kategorie: "Geräte")
 
         let results = KernelLexikonEntry.search(text: "BL-001", category: "Alle")
-        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(results.count, vorher + 1)
     }
 
     func testSearchByCategory() {

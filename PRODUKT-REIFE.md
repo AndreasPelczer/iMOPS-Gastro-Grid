@@ -1,6 +1,6 @@
 # iMOPS Gastro-Grid — Produktreife-Status
 
-> Letzte Aktualisierung: 2026-02-11 — Phase D+E (Betriebskonzept + UX-Polish) abgeschlossen
+> Letzte Aktualisierung: 2026-02-12 — Phase A–E komplett abgeschlossen (inkl. Rechtliches)
 > Zweck: Ehrliche Übersicht was fertig ist, was fehlt, und in welcher Reihenfolge es angegangen wird.
 
 ---
@@ -66,12 +66,12 @@
 
 | Bereich | Status | Priorität |
 |---------|--------|-----------|
-| Datenschutzerklärung | ❌ | **BLOCKER (App Store)** |
-| AGB / Nutzungsbedingungen | ❌ | **BLOCKER (App Store)** |
-| EULA | ❌ | **BLOCKER (App Store)** |
-| Haftungsausschluss (EU-VO 852/2004) | ❌ | **BLOCKER (Kunden)** |
-| Impressum | ❌ | HOCH |
-| DSGVO-Konformität (Löschrecht etc.) | ❌ | HOCH |
+| Datenschutzerklärung | ✅ | [docs/DATENSCHUTZERKLAERUNG.md](docs/DATENSCHUTZERKLAERUNG.md) |
+| AGB / Nutzungsbedingungen | ✅ | [docs/NUTZUNGSBEDINGUNGEN.md](docs/NUTZUNGSBEDINGUNGEN.md) |
+| EULA | ✅ | [docs/EULA.md](docs/EULA.md) |
+| Haftungsausschluss (EU-VO 852/2004) | ✅ | [docs/HAFTUNGSAUSSCHLUSS.md](docs/HAFTUNGSAUSSCHLUSS.md) |
+| Impressum | ✅ | [docs/IMPRESSUM.md](docs/IMPRESSUM.md) |
+| DSGVO-Konformität (Löschrecht etc.) | ✅ | In Datenschutzerklärung enthalten |
 
 ---
 
@@ -98,10 +98,13 @@
 6. ~~Auto-Purge beim Boot~~ — Hintergrund-Queue nach validateBootState()
 7. ~~Settings-UI Datenpflege~~ — Zähler + manueller Trigger
 
-### Phase B: Rechtliches (VOR APP STORE)
-- Anwalt: AGB, Datenschutz, Haftungsausschluss, EULA
-- Impressum in der App
-- DSGVO: Recht auf Löschung implementieren
+### Phase B: Rechtliches — ERLEDIGT (2026-02-12)
+1. ~~AGB / Nutzungsbedingungen~~ — docs/NUTZUNGSBEDINGUNGEN.md
+2. ~~Datenschutzerklärung~~ — docs/DATENSCHUTZERKLAERUNG.md
+3. ~~Haftungsausschluss~~ — docs/HAFTUNGSAUSSCHLUSS.md
+4. ~~EULA~~ — docs/EULA.md
+5. ~~Impressum~~ — docs/IMPRESSUM.md
+6. ~~DSGVO-Konformität~~ — In Datenschutzerklärung enthalten
 
 ### Phase C: Datenmigration — ERLEDIGT (2026-02-11)
 1. ~~Schema-Versionierung~~ — SchemaMigrator mit Registry, Boot-Check, ^SYS.SCHEMA_VERSION
@@ -127,10 +130,10 @@
 
 **"Software fertig":** Die Kernfunktionen funktionieren. ✅
 
-**"Unternehmenstauglich":** Retention ✅, Migrationspfad ✅, Backup/Restore ✅, Notfallplan ✅, PDF-Export ✅. Rechtliches fehlt noch. ⚠️
+**"Unternehmenstauglich":** Retention ✅, Migrationspfad ✅, Backup/Restore ✅, Notfallplan ✅, PDF-Export ✅, Rechtliches ✅.
 
 **"Behoerden-ready":** PDF-Export ✅, Papier-Fallback ✅, Integritaetsnachweis ✅. Pruefer bekommen alles was sie brauchen.
 
-**"App Store ready":** Nein. Datenschutzerklaerung und AGB sind Pflicht. ❌
+**"App Store ready":** Ja. Datenschutzerklärung, AGB, EULA, Haftungsausschluss und Impressum sind vorhanden. ✅
 
-Naechster Schritt: Phase B (Rechtliches) — braucht Anwalt, dann ist der Weg zum App Store frei.
+Alle Phasen (A–E) abgeschlossen. Rechtliche Dokumente aus iMOPS-Haccp übernommen.

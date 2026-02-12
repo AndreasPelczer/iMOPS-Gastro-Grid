@@ -55,5 +55,87 @@ Alle rechtlichen und Compliance-Dokumente befinden sich im Ordner [`docs/`](docs
 
 ---
 
+```markdown
 ## Architekturüberblick
+
+```
+App Start
+  → BootLoader
+    → Journal Replay (Event Sourcing)
+    → TheBrain (In-Memory Kernel)
+    → SchemaMigrator (Schema-Versionierung)
+    → validateBootState()
+  → UI (SwiftUI) ← fragt Kernel ab
+```
+
+| Schicht | Beschreibung |
+|---------|-------------|
+| **Kernel** | TheBrain (MUMPS-inspirierter In-Memory Key-Value Store), Guards, Syntax, TaskRepository |
+| **EventSourcing** | Append-only Journal, Replayer, RAMState, StateDiff, ValueCoder |
+| **Security** | AuditTrail (Hash-Chain), IntegrityVerifier, Authentifizierung, Timestamps |
+| **Persistence** | SwiftData / CoreData Models (HACCPRecord, Auftrag, Employee, etc.) |
+| **Sync** | CloudKit-basierte Multi-Device-Synchronisation mit ConflictResolver |
+| **PRP** | Präventivprogramme: Allergen, Reinigung, Schädling, Temperatur, Supplier, KPI, Recall, FoodDefence, FoodFraud, Audit |
+| **ChefIQ** | AI-Subsystem: OCR-Scanner, Gemini-Anbindung, Produkterkennung, Wissensdatenbank |
+| **Export** | HACCP-Export (CSV, JSON, Text, PDF), Papierfallback-Generator |
+| **Phase7** | Dispatcher-System: Rollenbasierte Dashboards, Eskalation, Verantwortungsübergabe |
+| **Services** | Business Logic, Importer, Branchenkatalog, Backup, Seeder |
+| **UI** | SwiftUI Views + MVVM ViewModels |
+
+---
+
+## Tech Stack
+
+- **Sprache:** Swift
+- **UI:** SwiftUI (native iOS + macOS)
+- **Persistence:** SwiftData / CoreData
+- **Cloud:** CloudKit (Multi-Device Sync)
+- **AI:** Google Gemini API (ChefIQ)
+- **Architektur:** Kernel-zentriert, Event Sourcing, MVVM (UI-Schicht)
+
+---
+
+## Plattformen
+
+- iOS
+- macOS
+
+---
+
+## Projektstruktur
+
+```
+iMOPS-Gastro-Grid/
+├── App/                  # Entry Point, App-Konfiguration
+├── Kernel/               # TheBrain, Guards, Syntax, SchemaMigrator
+├── EventSourcing/        # Journal, Replayer, RAMState
+├── Security/             # AuditTrail, IntegrityVerifier, Auth
+├── Persistence/          # SwiftData/CoreData Models
+├── Sync/                 # CloudKit Bridge, ConflictResolver
+├── PRP/                  # Präventivprogramme (10 Stores)
+├── ChefIQ/               # AI: OCR, Gemini, Scanner, Wissensdatenbank
+├── Export/               # HACCP-Export (CSV, JSON, Text, PDF)
+├── Phase7/               # Dispatcher, Eskalation, Rollen
+├── Services/             # Business Logic, Backup, Seeder
+├── UI/
+│   ├── Views/            # SwiftUI Views
+│   └── ViewModels/       # MVVM ViewModels
+└── Resources/            # JSON, CSV Assets
+```
+
+---
+
+## Setup
+
+1. Repository klonen
+2. `Secrets.plist.template` → `Secrets.plist` kopieren und API-Keys eintragen
+3. In Xcode öffnen (`iMOPS-Gastro-Grid.xcodeproj`)
+4. Build & Run (iOS Simulator oder macOS)
+
+---
+
+## Lizenz
+
+Siehe [EULA](docs/EULA.md) und [Nutzungsbedingungen](docs/NUTZUNGSBEDINGUNGEN.md).
+```
 

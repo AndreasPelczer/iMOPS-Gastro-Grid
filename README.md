@@ -41,5 +41,19 @@ Die UI ist **nur ein Terminal**.
 
 ---
 
+## Rechtliche Dokumente
+
+Alle rechtlichen und Compliance-Dokumente befinden sich im Ordner [`docs/`](docs/):
+
+| Dokument | Beschreibung |
+|----------|-------------|
+| [Datenschutzerklärung](docs/DATENSCHUTZERKLAERUNG.md) | DSGVO-konforme Datenschutzerklärung |
+| [EULA](docs/EULA.md) | Endbenutzer-Lizenzvereinbarung |
+| [Haftungsausschluss](docs/HAFTUNGSAUSSCHLUSS.md) | Haftungsausschluss (EU-VO 852/2004) |
+| [Impressum](docs/IMPRESSUM.md) | Impressum gemäß § 5 TMG |
+| [Nutzungsbedingungen](docs/NUTZUNGSBEDINGUNGEN.md) | Allgemeine Nutzungsbedingungen (AGB) |
+
+---
+
 ## Architekturüberblick
 

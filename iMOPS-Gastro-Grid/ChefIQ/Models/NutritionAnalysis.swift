@@ -1,9 +1,9 @@
 //  Source: test25B (einziges Vorkommen)
 import Foundation
 
-// MARK: - ClinicalAnalysis
-/// Dieses Modell spiegelt die klinische Auswertung der KI wider.
-struct ClinicalAnalysis: Codable {
+// MARK: - NutritionAnalysis
+/// Dieses Modell spiegelt die ernährungsfachliche Auswertung der KI wider.
+struct NutritionAnalysis: Codable {
     let beValue: String
     let calories: String
     let fat: String
@@ -13,7 +13,7 @@ struct ClinicalAnalysis: Codable {
     let medicalNote: String
     let glycemicIndex: String?
     
-    // NEU: Die klinische Verzehrempfehlung (IMMER, OFT, SELTEN, NIE)
+    // NEU: Die ernährungsfachliche Verzehrempfehlung (IMMER, OFT, SELTEN, NIE)
     let frequency: String
 
     // Struktur für die Wissens-Quellen (Wikipedia, DGE, etc.)

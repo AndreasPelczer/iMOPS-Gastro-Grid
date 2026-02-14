@@ -7,30 +7,30 @@ struct Product: Identifiable {
     let name: String
     
     var seubertData: SeubertItem?
-    var clinicalAnalysis: ClinicalAnalysis?
+    var nutritionAnalysis: NutritionAnalysis?
     
     var isExternal: Bool { seubertData == nil }
     
     // --- DIE REPARATUR: Der universelle Initialisierer ---
     // Dieser erlaubt uns, ein Produkt nur mit Namen zu erstellen.
     // Die anderen Felder sind optional und standardmäßig 'nil'.
-    init(name: String, seubert: SeubertItem? = nil, analysis: ClinicalAnalysis? = nil) {
+    init(name: String, seubert: SeubertItem? = nil, analysis: NutritionAnalysis? = nil) {
         self.name = name
         self.seubertData = seubert
-        self.clinicalAnalysis = analysis
+        self.nutritionAnalysis = analysis
     }
     
     // Wir behalten deine speziellen Initialisierer für die Abwärtskompatibilität
     init(seubert: SeubertItem) {
         self.name = seubert.name
         self.seubertData = seubert
-        self.clinicalAnalysis = nil
+        self.nutritionAnalysis = nil
     }
     
-    init(name: String, analysis: ClinicalAnalysis) {
+    init(name: String, analysis: NutritionAnalysis) {
         self.name = name
         self.seubertData = nil
-        self.clinicalAnalysis = analysis
+        self.nutritionAnalysis = analysis
     }
 }
 

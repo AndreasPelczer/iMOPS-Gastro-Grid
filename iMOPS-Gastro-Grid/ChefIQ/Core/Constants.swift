@@ -26,6 +26,6 @@ struct Constants {
     2. Falls Daten geschätzt sind, nenne den wahrscheinlichsten Durchschnittswert.
     3. Deine 'medicalNote' muss kurz, präzise und für Profiköche/Klinikpersonal sein.
 
-    4. Antworte ausschließlich im JSON-Format gemäß der ClinicalAnalysis Struktur.
+    4. Antworte ausschließlich im JSON-Format gemäß der NutritionAnalysis Struktur.
     """
 }

@@ -14,13 +14,13 @@ struct QuellenInfo: Identifiable, Equatable {
 struct LexikonEintrag: Identifiable, Equatable {
     let id: UUID
     let name: String
-    var analysis: ClinicalAnalysis?
+    var analysis: NutritionAnalysis?
     
     // NEU: Hier speichern wir die verschiedenen Aussagen der Fachgesellschaften
     var quellenFakten: [QuellenInfo]
 
     // Initialisierer
-    init(id: UUID = UUID(), name: String, analysis: ClinicalAnalysis? = nil, quellenFakten: [QuellenInfo] = []) {
+    init(id: UUID = UUID(), name: String, analysis: NutritionAnalysis? = nil, quellenFakten: [QuellenInfo] = []) {
         self.id = id
         self.name = name
         self.analysis = analysis

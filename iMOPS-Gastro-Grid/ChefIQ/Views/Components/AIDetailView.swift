@@ -3,7 +3,7 @@ import SwiftUI
 
 struct AIDetailView: View {
     let productName: String
-    let analysis: ClinicalAnalysis?
+    let analysis: NutritionAnalysis?
     
     var body: some View {
         ScrollView {
@@ -73,7 +73,7 @@ struct AIDetailView: View {
         }
     }
 
-    private func trafficLightSection(data: ClinicalAnalysis) -> some View {
+    private func trafficLightSection(data: NutritionAnalysis) -> some View {
         HStack {
             Text("VERZEHR-RADAR:").font(.subheadline).bold()
             Text(data.frequency)

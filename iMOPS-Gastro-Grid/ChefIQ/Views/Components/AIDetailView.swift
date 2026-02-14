@@ -51,7 +51,13 @@ struct AIDetailView: View {
                     if let sources = data.sources {
                         QuellenHubView(begriff: productName, fakten: sources.map { QuellenInfo(quelle: $0.q, aussage: $0.a) })
                     }
-                    
+
+                    // DISCLAIMER
+                    Text("Fachliche Richtwerte für Küchenprofis. Kein Ersatz für medizinische oder diätologische Beratung.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .padding(.top, 8)
+
                 } else {
                     loadingIndicator
                 }

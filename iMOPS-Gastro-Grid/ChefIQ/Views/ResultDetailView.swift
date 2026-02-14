@@ -72,6 +72,11 @@ struct ResultDetailView: View {
 
                         // Vollständige Fachanalyse
                         AIDetailView(productName: hub.activeLexikon?.name ?? "Produkt", analysis: analysis)
+
+                        Text("Fachliche Richtwerte für Küchenprofis. Kein Ersatz für medizinische oder diätologische Beratung.")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .padding(.top, 4)
                     }
                 }
 

@@ -312,7 +312,8 @@ enum SystemDiagnostic {
             "^DIAGNOSTIC.",     // Unser eigener Test-Namespace
             "^PRODUKT.",        // Paket 1 Phase A: Kernel-native Produkte
             "^ZUTAT.",          // Paket 1 Phase A: Zutaten (1:N zu Produkt)
-            "^LEXIKON."         // Paket 1 Phase A: Kernel-native Lexikon-Eintraege
+            "^LEXIKON.",        // Paket 1 Phase A: Kernel-native Lexikon-Eintraege
+            "^TOUR."            // Guided-Tour UI-State (audit:false, nicht journaled)
         ]
 
         let orphans = allKeys.filter { key in
@@ -433,9 +434,14 @@ enum SystemDiagnostic {
         let replayer = Replayer()
         let replayedState = replayer.replay(events: events, mode: .full)
 
+        // Namespaces die bewusst audit:false nutzen (UI-State, kein Journal-Eintrag)
+        let nonJournaledPrefixes = ["^TOUR.", "^DIAGNOSTIC."]
+
         // Vergleiche Replay-State mit Live-RAM
         let liveKeys = Set(TheBrain.shared.allKeys())
+            .filter { key in !nonJournaledPrefixes.contains { key.hasPrefix($0) } }
         let replayKeys = Set(replayedState.allKeys)
+            .filter { key in !nonJournaledPrefixes.contains { key.hasPrefix($0) } }
 
         // Keys die im Live-RAM sind aber nicht im Replay (manuell gesetzt ohne Journal)
         let liveOnly = liveKeys.subtracting(replayKeys)

@@ -15,6 +15,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "ValueCoder")
 
 enum ValueCoder {
 
@@ -37,7 +40,7 @@ enum ValueCoder {
         case let d as Double:
             return "D:\(d)"
         default:
-            print("iMOPS-VALUECODER: Unbekannter Typ \(type(of: value)) fuer Wert: \(value)")
+            logger.warning("Unbekannter Typ \(String(describing: type(of: value))) fuer Wert: \(String(describing: value))")
             return "S:\(String(describing: value))"
         }
     }

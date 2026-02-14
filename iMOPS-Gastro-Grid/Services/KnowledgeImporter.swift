@@ -5,16 +5,19 @@
 
 import Foundation
 import CoreData
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Import")
 
 enum KnowledgeImporter {
 
     static func importIfNeeded(into context: NSManagedObjectContext) {
         let productCount = (try? context.count(for: CDProduct.fetchRequest())) ?? 0
         let lexCount = (try? context.count(for: CDLexikonEntry.fetchRequest())) ?? 0
-        print("🧠 KnowledgeImporter: importIfNeeded() wurde aufgerufen")
+        logger.debug("KnowledgeImporter: importIfNeeded() wurde aufgerufen")
 
         if productCount > 0 || lexCount > 0 {
-            print("ℹ️ Knowledge Import: Daten vorhanden (Products: \(productCount), Lexikon: \(lexCount)). Skip.")
+            logger.info("Knowledge Import: Daten vorhanden (Products: \(productCount), Lexikon: \(lexCount)). Skip.")
             return
         }
 
@@ -23,9 +26,9 @@ enum KnowledgeImporter {
 
         do {
             try context.save()
-            print("🚀 Knowledge Import abgeschlossen.")
+            logger.info("Knowledge Import abgeschlossen.")
         } catch {
-            print("🚨 Save Fehler nach Import: \(error)")
+            logger.error("Save Fehler nach Import: \(error)")
         }
     }
 
@@ -34,37 +37,37 @@ enum KnowledgeImporter {
     private static func importProducts(into context: NSManagedObjectContext) {
         guard let url = Bundle.main.url(forResource: "Produkte", withExtension: "json"),
               let data = try? Data(contentsOf: url) else {
-            print("🚨 Produkte.json nicht gefunden.")
+            logger.error("Produkte.json nicht gefunden.")
             return
         }
 
         do {
             let decoded = try JSONDecoder().decode([JSONProduct].self, from: data)
 
-            // ✅ Dedupe nach ID: letzter Eintrag gewinnt
+            // Dedupe nach ID: letzter Eintrag gewinnt
             var byID: [String: JSONProduct] = [:]
             var duplicateCount = 0
 
             for p in decoded {
                 if byID[p.id] != nil {
                     duplicateCount += 1
-                    print("⚠️ Duplicate Product ID gefunden: \(p.id) -> letzter Eintrag gewinnt")
+                    logger.warning("Duplicate Product ID gefunden: \(p.id) -> letzter Eintrag gewinnt")
                 }
                 byID[p.id] = p
             }
 
-            // ✅ deterministische Reihenfolge
+            // deterministische Reihenfolge
             let uniqueProducts = byID
                 .values
                 .sorted { $0.id < $1.id }
 
             if duplicateCount > 0 {
-                print("ℹ️ Dedup abgeschlossen: \(duplicateCount) Duplikate entfernt. Unique: \(uniqueProducts.count)")
+                logger.info("Dedup abgeschlossen: \(duplicateCount) Duplikate entfernt. Unique: \(uniqueProducts.count)")
             } else {
-                print("ℹ️ Dedup abgeschlossen: keine Duplikate. Unique: \(uniqueProducts.count)")
+                logger.info("Dedup abgeschlossen: keine Duplikate. Unique: \(uniqueProducts.count)")
             }
 
-            // ✅ BatchInsert MUSS uniqueProducts verwenden (nicht decoded)
+            // BatchInsert MUSS uniqueProducts verwenden (nicht decoded)
             var index = 0
             let productInsert = NSBatchInsertRequest(
                 entityName: "CDProduct",
@@ -98,7 +101,7 @@ enum KnowledgeImporter {
             productInsert.resultType = .statusOnly
             _ = try context.execute(productInsert)
 
-            // ✅ Ingredients separat (Relationship)
+            // Ingredients separat (Relationship)
             // Nur unique IDs verwenden
             let ids = uniqueProducts.map { $0.id }
 
@@ -108,7 +111,7 @@ enum KnowledgeImporter {
 
             let fetchedProducts = try context.fetch(fetch)
 
-            // ✅ Map: id -> CDProduct
+            // Map: id -> CDProduct
             var productByID: [String: CDProduct] = [:]
             productByID.reserveCapacity(fetchedProducts.count)
 
@@ -118,7 +121,7 @@ enum KnowledgeImporter {
                 }
             }
 
-            // ✅ Ingredients ebenfalls über uniqueProducts (nicht decoded)
+            // Ingredients ebenfalls ueber uniqueProducts (nicht decoded)
             for p in uniqueProducts {
                 guard let rezept = p.rezept else { continue }
                 guard let cdProduct = productByID[p.id] else { continue }
@@ -132,9 +135,9 @@ enum KnowledgeImporter {
                 }
             }
 
-            print("✅ Produkte geladen (decoded: \(decoded.count), unique: \(uniqueProducts.count))")
+            logger.info("Produkte geladen (decoded: \(decoded.count), unique: \(uniqueProducts.count))")
         } catch {
-            print("🚨 Parse Fehler Produkte.json: \(error)")
+            logger.error("Parse Fehler Produkte.json: \(error)")
         }
     }
 
@@ -145,14 +148,14 @@ enum KnowledgeImporter {
     private static func importLexikon(into context: NSManagedObjectContext) {
         guard let url = Bundle.main.url(forResource: "Lexikon", withExtension: "json"),
               let data = try? Data(contentsOf: url) else {
-            print("🚨 Lexikon.json nicht gefunden.")
+            logger.error("Lexikon.json nicht gefunden.")
             return
         }
 
         do {
             let raw = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
 
-            // ✅ Dedupe: Code ist primär, sonst Name+Kategorie
+            // Dedupe: Code ist primaer, sonst Name+Kategorie
             var byKey: [String: [String: Any]] = [:]
             var duplicateCount = 0
 
@@ -161,7 +164,7 @@ enum KnowledgeImporter {
                 let name = (e["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let kat  = (e["kategorie"] as? String ?? "Fachbuch").trimmingCharacters(in: .whitespacesAndNewlines)
 
-                // Leere Einträge ignorieren
+                // Leere Eintraege ignorieren
                 if name.isEmpty && code.isEmpty { continue }
 
                 let key = !code.isEmpty ? "CODE:\(code)" : "NAME:\(name)|KAT:\(kat)"
@@ -169,9 +172,9 @@ enum KnowledgeImporter {
                 if byKey[key] != nil {
                     duplicateCount += 1
                     if !code.isEmpty {
-                        print("⚠️ Duplicate Lexikon CODE gefunden: \(code) -> letzter Eintrag gewinnt")
+                        logger.warning("Duplicate Lexikon CODE gefunden: \(code) -> letzter Eintrag gewinnt")
                     } else {
-                        print("⚠️ Duplicate Lexikon NAME/KAT gefunden: \(name) / \(kat) -> letzter Eintrag gewinnt")
+                        logger.warning("Duplicate Lexikon NAME/KAT gefunden: \(name) / \(kat) -> letzter Eintrag gewinnt")
                     }
                 }
                 byKey[key] = e
@@ -180,12 +183,12 @@ enum KnowledgeImporter {
             let uniqueRaw = Array(byKey.values)
 
             if duplicateCount > 0 {
-                print("ℹ️ Lexikon-Dedup: \(duplicateCount) Duplikate entfernt. Unique: \(uniqueRaw.count)")
+                logger.info("Lexikon-Dedup: \(duplicateCount) Duplikate entfernt. Unique: \(uniqueRaw.count)")
             } else {
-                print("ℹ️ Lexikon-Dedup: keine Duplikate. Unique: \(uniqueRaw.count)")
+                logger.info("Lexikon-Dedup: keine Duplikate. Unique: \(uniqueRaw.count)")
             }
 
-            // ✅ BatchInsert
+            // BatchInsert
             var index = 0
             let insert = NSBatchInsertRequest(
                 entityName: "CDLexikonEntry",
@@ -213,9 +216,9 @@ enum KnowledgeImporter {
             insert.resultType = .statusOnly
 
             _ = try context.execute(insert)
-            print("📚 Lexikon geladen (raw: \(raw.count), unique: \(uniqueRaw.count))")
+            logger.info("Lexikon geladen (raw: \(raw.count), unique: \(uniqueRaw.count))")
         } catch {
-            print("🚨 Parse Fehler Lexikon.json: \(error)")
+            logger.error("Parse Fehler Lexikon.json: \(error)")
         }
     }
 }

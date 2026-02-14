@@ -16,7 +16,10 @@
 
 import Foundation
 import Observation
+import os
 import SwiftData
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Kernel")
 
 /// Ein präziser Datenpunkt für die Service-Fieberkurve
 /// Damit dein Bruder (der Ingenieur) die Last-Verteilung grafisch versteht.
@@ -83,7 +86,7 @@ final class TheBrain {
         self.modelContainer = modelContainer
         self.journal = Journal(modelContainer: modelContainer)
         self.auditTrail = AuditTrail(modelContainer: modelContainer)
-        print("iMOPS-KERNEL: Persistence layer configured. Journal + AuditTrail active.")
+        logger.info("Persistence layer configured. Journal + AuditTrail active.")
     }
 
     // MARK: - Matrix Engine (Internal)
@@ -217,18 +220,18 @@ final class TheBrain {
     /// Boot-Validierung: prueft Journal-Integritaet nach Rebuild.
     func validateBootState() {
         guard let journal = journal else {
-            print("iMOPS-BOOT: WARNUNG — Kein Journal konfiguriert!")
+            logger.warning("Kein Journal konfiguriert!")
             return
         }
 
         let health = journal.persistenceHealthCheck()
         let keyCount = kernelQueue.sync { storage.count }
 
-        print("iMOPS-BOOT: Journal: \(health.count) Events, \(health.gaps) Luecken, letzte Seq: \(health.lastSequence)")
-        print("iMOPS-BOOT: RAM: \(keyCount) Keys nach Rebuild")
+        logger.info("Journal: \(health.count) Events, \(health.gaps) Luecken, letzte Seq: \(health.lastSequence)")
+        logger.info("RAM: \(keyCount) Keys nach Rebuild")
 
         if health.gaps > 0 {
-            print("iMOPS-BOOT: WARNUNG — \(health.gaps) Sequence-Luecken im Journal (moeglicherweise Crash-Verluste)")
+            logger.warning("\(health.gaps) Sequence-Luecken im Journal (moeglicherweise Crash-Verluste)")
             auditTrail?.log(
                 action: "BOOT_VALIDATION",
                 userId: "SYSTEM",
@@ -238,7 +241,7 @@ final class TheBrain {
                 result: "WARNING"
             )
         } else {
-            print("iMOPS-BOOT: Journal-Integritaet OK")
+            logger.info("Journal-Integritaet OK")
             auditTrail?.log(
                 action: "BOOT_VALIDATION",
                 userId: "SYSTEM",
@@ -250,7 +253,7 @@ final class TheBrain {
         }
 
         if journal.failedSaveCount > 0 {
-            print("iMOPS-BOOT: WARNUNG — \(journal.failedSaveCount) fehlgeschlagene Journal-Saves in dieser Session")
+            logger.warning("\(journal.failedSaveCount) fehlgeschlagene Journal-Saves in dieser Session")
         }
     }
 
@@ -262,7 +265,7 @@ final class TheBrain {
     func set(_ path: String, _ value: Any, audit: Bool = true) {
         switch KernelValidator.validatePath(path) {
         case .failure(let violation):
-            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (SET): \(path) — \(violation.reason)")
+            logger.error("Ungültiger Pfad (SET): \(path) — \(violation.reason)")
             if audit {
                 let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
                 auditTrail?.log(
@@ -295,7 +298,7 @@ final class TheBrain {
 
         let end = DispatchTime.now()
         let nanoTime = end.uptimeNanoseconds - start.uptimeNanoseconds
-        print("iMOPS-CORE-SPEED: \(path) gesetzt in \(nanoTime) ns")
+        logger.debug("\(path) gesetzt in \(nanoTime) ns")
 
         if audit {
             journal?.append(type: .set, path: path, value: ValueCoder.encode(value), userId: userId)
@@ -307,7 +310,7 @@ final class TheBrain {
     func get<T>(_ path: String) -> T? {
         switch KernelValidator.validatePath(path) {
         case .failure(let violation):
-            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (GET): \(path) — \(violation.reason)")
+            logger.error("Ungültiger Pfad (GET): \(path) — \(violation.reason)")
             return nil
         case .success:
             break
@@ -323,7 +326,7 @@ final class TheBrain {
     func kill(_ path: String, audit: Bool = true) {
         switch KernelValidator.validatePath(path) {
         case .failure(let violation):
-            print("iMOPS-KERNEL-ERROR: Ungültiger Pfad (KILL): \(path) — \(violation.reason)")
+            logger.error("Ungültiger Pfad (KILL): \(path) — \(violation.reason)")
             if audit {
                 let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
                 auditTrail?.log(
@@ -364,7 +367,7 @@ final class TheBrain {
     func killTree(prefix: String, audit: Bool = true) {
         switch KernelValidator.validatePath(prefix) {
         case .failure(let violation):
-            print("iMOPS-KERNEL-ERROR: Ungültiger Prefix (KILLTREE): \(prefix) — \(violation.reason)")
+            logger.error("Ungültiger Prefix (KILLTREE): \(prefix) — \(violation.reason)")
             if audit {
                 let sop = SOPMapping.enrichWithSOP(ruleId: violation.ruleId)
                 auditTrail?.log(
@@ -433,7 +436,7 @@ final class TheBrain {
             self.scoreHistory.removeAll()
         }
 
-        print("iMOPS-KERNEL: SYSTEM RESET — \(keyCount) Keys geloescht.")
+        logger.info("SYSTEM RESET — \(keyCount) Keys geloescht.")
     }
 
     // MARK: - Event Replay (aus iMOPS-Haccp)
@@ -509,15 +512,15 @@ final class TheBrain {
             // Bei .set muss sich der Storage veraendert oder gleich bleiben (Overwrite)
             if ev.eventType == .set && postCount < preCount {
                 replayErrors += 1
-                print("iMOPS-REBUILD: Unerwarteter Storage-Verlust bei Event #\(ev.sequenceNumber)")
+                logger.warning("Unerwarteter Storage-Verlust bei Event #\(ev.sequenceNumber)")
             }
         }
 
         let keyCount = kernelQueue.sync { storage.count }
-        print("iMOPS-KERNEL: Rebuild abgeschlossen. \(sorted.count) Events → \(keyCount) Keys.")
-        if gaps > 0 { print("iMOPS-KERNEL: WARNUNG — \(gaps) Sequence-Luecken erkannt.") }
-        if skippedDuplicates > 0 { print("iMOPS-KERNEL: \(skippedDuplicates) Duplikate uebersprungen.") }
-        if replayErrors > 0 { print("iMOPS-KERNEL: \(replayErrors) Replay-Fehler.") }
+        logger.info("Rebuild abgeschlossen. \(sorted.count) Events → \(keyCount) Keys.")
+        if gaps > 0 { logger.warning("\(gaps) Sequence-Luecken erkannt.") }
+        if skippedDuplicates > 0 { logger.info("\(skippedDuplicates) Duplikate uebersprungen.") }
+        if replayErrors > 0 { logger.error("\(replayErrors) Replay-Fehler.") }
     }
 
     // MARK: - Time-Travel (aus iMOPS-Haccp)
@@ -645,7 +648,7 @@ final class TheBrain {
     }
 
     func simulateRushHour() {
-        print("iMOPS-MATRIX: Starte Belastungssimulation...")
+        logger.debug("Starte Belastungssimulation...")
 
         // Wir ballern 10 kritische Bons in den Kernel
         for i in 1...10 {
@@ -656,7 +659,7 @@ final class TheBrain {
             set("^TASK.\(id).STATUS", "OPEN")
         }
 
-        print("iMOPS-MATRIX: Simulation abgeschlossen. Aktueller Score: \(meierScore)")
+        logger.debug("Simulation abgeschlossen. Aktueller Score: \(self.meierScore)")
     }
 
     // MARK: - Seed / Boot

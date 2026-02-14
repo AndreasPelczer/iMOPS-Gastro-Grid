@@ -19,6 +19,9 @@
 
 import Foundation
 import CoreData
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "KernelBridge")
 
 @MainActor
 final class KernelBridge {
@@ -42,7 +45,7 @@ final class KernelBridge {
     /// Registriert einen CoreData-Auftrag im Kernel als ^TASK
     func registerJob(_ auftrag: Auftrag) {
         guard let id = jobKernelID(auftrag) else {
-            print("iMOPS-BRIDGE: Kann temporäre ObjectID nicht registrieren")
+            logger.debug("Kann temporäre ObjectID nicht registrieren")
             return
         }
 
@@ -69,7 +72,7 @@ final class KernelBridge {
             syncChefIQPins(auftrag, allergens: extras.allergenSummary, nutrition: extras.nutritionSnapshot)
         }
 
-        print("iMOPS-BRIDGE: Job '\(title)' registriert (id: \(id), weight: \(weight))")
+        logger.debug("Job '\(title)' registriert (id: \(id), weight: \(weight))")
     }
 
     // MARK: - Status Sync
@@ -112,7 +115,7 @@ final class KernelBridge {
             }
             // Kernel-Task archivieren und löschen
             TaskRepository.completeTask(id: id)
-            print("iMOPS-BRIDGE: Job \(id) abgeschlossen und archiviert")
+            logger.debug("Job \(id) abgeschlossen und archiviert")
         }
     }
 
@@ -122,7 +125,7 @@ final class KernelBridge {
     func removeJob(_ auftrag: Auftrag) {
         guard let id = jobKernelID(auftrag) else { return }
         iMOPS.KILLTREE(.task(id, ""))
-        print("iMOPS-BRIDGE: Job \(id) aus Kernel entfernt")
+        logger.debug("Job \(id) aus Kernel entfernt")
     }
 
     // MARK: - Warm-Start (App-Launch)
@@ -131,7 +134,7 @@ final class KernelBridge {
     func syncAllActiveJobs(from context: NSManagedObjectContext) {
         // Phase 6.0: Idempotenz-Gate — nur einmal pro App-Session
         guard !warmStartCompleted else {
-            print("iMOPS-BRIDGE: Warm-Start bereits durchgeführt. Übersprungen.")
+            logger.debug("Warm-Start bereits durchgeführt. Übersprungen.")
             return
         }
 
@@ -161,12 +164,12 @@ final class KernelBridge {
             warmStartCompleted = true
             let skipped = activeJobs.count - registeredCount
             if skipped > 0 {
-                print("iMOPS-BRIDGE: Warm-Start abgeschlossen. \(registeredCount) Jobs registriert (\(skipped) Duplikate übersprungen)")
+                logger.debug("Warm-Start abgeschlossen. \(registeredCount) Jobs registriert (\(skipped) Duplikate übersprungen)")
             } else {
-                print("iMOPS-BRIDGE: Warm-Start abgeschlossen. \(registeredCount) aktive Jobs im Kernel.")
+                logger.debug("Warm-Start abgeschlossen. \(registeredCount) aktive Jobs im Kernel.")
             }
         } catch {
-            print("iMOPS-BRIDGE: Warm-Start Fehler: \(error)")
+            logger.debug("Warm-Start Fehler: \(error)")
         }
     }
 
@@ -182,6 +185,6 @@ final class KernelBridge {
         }
         iMOPS.SET(.task(id, "PINS.MEDICAL"), medicalString)
 
-        print("iMOPS-BRIDGE: ChefIQ-PINS für \(id) gesetzt: \(medicalString)")
+        logger.debug("ChefIQ-PINS für \(id) gesetzt: \(medicalString)")
     }
 }

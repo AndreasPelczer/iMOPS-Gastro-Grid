@@ -7,6 +7,7 @@
 //
 
 
+#if DEBUG
 import Foundation
 import CoreData
 
@@ -181,3 +182,4 @@ VA: Essensausgabe Kantine 12–15 Uhr
         job.lastStartTime = nil
     }
 }
+#endif

@@ -3,7 +3,7 @@ import Foundation
 import GoogleGenerativeAI
 import UIKit
 
-/// Der medizinisch-klinische Nachrichtendienst via Google Gemini 2.0
+/// Der ernährungsfachliche Analysedienst via Google Gemini 2.0
 class GeminiClinicalService {
     
     // Initialisierung des Modells mit dem neuen Flash 2.0 Modell
@@ -18,8 +18,8 @@ class GeminiClinicalService {
         return response.text ?? "Keine Information verfügbar."
     }
 
-    /// Führt eine detaillierte klinische Analyse eines Produkts durch
-    func fetchAnalysis(for productDescription: String) async throws -> ClinicalAnalysis {
+    /// Führt eine detaillierte ernährungsfachliche Analyse eines Produkts durch
+    func fetchAnalysis(for productDescription: String) async throws -> NutritionAnalysis {
         let systemPrompt = Constants.medicalSystemPrompt
         
         // Der vervollständigte Prompt mit strikter JSON-Vorgabe
@@ -53,6 +53,6 @@ class GeminiClinicalService {
         }
         
         // Wandelt das JSON in unser Swift-Modell um
-        return try JSONDecoder().decode(ClinicalAnalysis.self, from: data)
+        return try JSONDecoder().decode(NutritionAnalysis.self, from: data)
     }
 }

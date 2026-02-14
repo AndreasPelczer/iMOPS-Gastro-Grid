@@ -20,6 +20,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "KernelEmployee")
 
 @available(iOS 17.0, *)
 struct KernelEmployee: Identifiable, Hashable {
@@ -196,7 +199,7 @@ struct KernelEmployee: Identifiable, Hashable {
         brain.killTree(prefix: "^USER.\(id)")
 
         if geloeschteZuordnungen > 0 {
-            print("iMOPS-EMPLOYEE: Kaskade — \(geloeschteZuordnungen) Zuordnungen fuer \(id) mitgeloescht.")
+            logger.debug("Kaskade — \(geloeschteZuordnungen) Zuordnungen fuer \(id) mitgeloescht.")
         }
 
         brain.auditTrail?.log(

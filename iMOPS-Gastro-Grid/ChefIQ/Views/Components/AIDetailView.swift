@@ -3,7 +3,7 @@ import SwiftUI
 
 struct AIDetailView: View {
     let productName: String
-    let analysis: ClinicalAnalysis?
+    let analysis: NutritionAnalysis?
     
     var body: some View {
         ScrollView {
@@ -37,7 +37,7 @@ struct AIDetailView: View {
                     }
                     
                     // 4. ALLERGENE & ZUSATZSTOFFE (KI-ERKENNUNG)
-                    SectionView(title: "Klinische Warnhinweise", icon: "exclamationmark.triangle.fill", color: .red) {
+                    SectionView(title: "Fachliche Warnhinweise", icon: "exclamationmark.triangle.fill", color: .red) {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(data.medicalNote)
                                 .font(.subheadline).bold()
@@ -51,7 +51,13 @@ struct AIDetailView: View {
                     if let sources = data.sources {
                         QuellenHubView(begriff: productName, fakten: sources.map { QuellenInfo(quelle: $0.q, aussage: $0.a) })
                     }
-                    
+
+                    // DISCLAIMER
+                    Text("Fachliche Richtwerte für Küchenprofis. Kein Ersatz für medizinische oder diätologische Beratung.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .padding(.top, 8)
+
                 } else {
                     loadingIndicator
                 }
@@ -67,13 +73,13 @@ struct AIDetailView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(productName)
                 .font(.system(size: 32, weight: .black, design: .rounded))
-            Text("DETEILLIERTE KLINISCHE AUSWERTUNG")
+            Text("DETAILLIERTE FACHANALYSE")
                 .font(.caption).bold().padding(6)
                 .background(Color.purple.opacity(0.1)).foregroundColor(.purple).cornerRadius(5)
         }
     }
 
-    private func trafficLightSection(data: ClinicalAnalysis) -> some View {
+    private func trafficLightSection(data: NutritionAnalysis) -> some View {
         HStack {
             Text("VERZEHR-RADAR:").font(.subheadline).bold()
             Text(data.frequency)

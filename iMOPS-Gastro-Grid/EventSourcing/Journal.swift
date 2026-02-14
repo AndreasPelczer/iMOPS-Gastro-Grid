@@ -21,9 +21,12 @@
 
 import Foundation
 import SwiftData
+import os
 #if os(iOS)
 import UIKit
 #endif
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Journal")
 
 /// The persistent event journal for iMOPS.
 /// Appends events to SwiftData on its own serial queue – never blocks the kernel.
@@ -169,10 +172,10 @@ final class Journal {
 
             do {
                 try context.save()
-                print("iMOPS-JOURNAL: Retention — \(count) Events aelter als \(days) Tage geloescht.")
+                logger.info("Retention — \(count) Events aelter als \(days) Tage geloescht.")
                 return count
             } catch {
-                print("iMOPS-JOURNAL-ERROR: Retention fehlgeschlagen: \(error.localizedDescription)")
+                logger.error("Retention fehlgeschlagen: \(error.localizedDescription)")
                 return 0
             }
         }
@@ -205,7 +208,7 @@ final class Journal {
             return true
         } catch {
             // Phase 9: Fehler loggen statt verschlucken
-            print("iMOPS-JOURNAL-ERROR: Save fehlgeschlagen fuer Event #\(seq) [\(type.rawValue)] \(path): \(error.localizedDescription)")
+            logger.error("Save fehlgeschlagen fuer Event #\(seq) [\(type.rawValue)] \(path): \(error.localizedDescription)")
             failedSaveCount += 1
 
             // Retry einmal mit frischem Context
@@ -223,10 +226,10 @@ final class Journal {
             do {
                 try retryContext.save()
                 sequenceCounter = seq + 1
-                print("iMOPS-JOURNAL: Retry erfolgreich fuer Event #\(seq)")
+                logger.info("Retry erfolgreich fuer Event #\(seq)")
                 return true
             } catch {
-                print("iMOPS-JOURNAL-CRITICAL: Retry ebenfalls fehlgeschlagen fuer Event #\(seq): \(error.localizedDescription)")
+                logger.critical("Retry ebenfalls fehlgeschlagen fuer Event #\(seq): \(error.localizedDescription)")
                 return false
             }
         }

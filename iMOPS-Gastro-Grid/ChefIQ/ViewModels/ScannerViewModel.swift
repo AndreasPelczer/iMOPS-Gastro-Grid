@@ -11,6 +11,9 @@ import Foundation
 import Vision
 import AVFoundation
 import UIKit
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Scanner")
 
 // MARK: - ScannerViewModel
 /// Verantwortlich für die Steuerung der Kamera, die Texterkennung via Vision und das Verarbeiten von Foto-Captures.
@@ -47,27 +50,27 @@ class ScannerViewModel: NSObject, ObservableObject, AVCapturePhotoCaptureDelegat
             }
             
             if let error = error {
-                print("❌ R2-Fehler beim Foto-Empfang: \(error.localizedDescription)")
+                logger.error("Fehler beim Foto-Empfang: \(error.localizedDescription)")
                 return
             }
             
             // --- HIER FEHLTE DIE VARIABLE 'imageData' ---
             // Wir holen die Rohdaten aus dem 'photo' Objekt
             guard let imageData = photo.fileDataRepresentation() else {
-                print("❌ Fehler: Bilddaten konnten nicht extrahiert werden.")
+                logger.error("Bilddaten konnten nicht extrahiert werden.")
                 return
             }
             
             // Jetzt machen wir aus den Rohdaten ein UIImage
             guard let image = UIImage(data: imageData) else {
-                print("❌ Fehler: UIImage konnte nicht erstellt werden.")
+                logger.error("UIImage konnte nicht erstellt werden.")
                 return
             }
             
             // Melde das fertige Bild an die Zentrale (IntelligenceHub) zurück
             DispatchQueue.main.async {
                 self.onImageCaptured?(image)
-                print("✅ Foto erfolgreich an Hub gesendet")
+                logger.info("Foto erfolgreich an Hub gesendet")
             }
         }
     }

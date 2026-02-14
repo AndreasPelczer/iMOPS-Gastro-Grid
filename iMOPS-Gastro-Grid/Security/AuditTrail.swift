@@ -23,9 +23,12 @@
 import Foundation
 import SwiftData
 import CryptoKit
+import os
 #if os(iOS)
 import UIKit
 #endif
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Audit")
 
 /// HACCP-compliant audit trail with blockchain-style hash chaining.
 /// Runs on its own serial queue – never blocks the kernel.
@@ -162,7 +165,7 @@ final class AuditTrail {
                     timestamp: entry.timestamp
                 )
                 if computed != entry.chainHash {
-                    print("iMOPS-AUDIT: INTEGRITY VIOLATION at entry \(entry.id) (index \(index))")
+                    logger.error("INTEGRITY VIOLATION at entry \(entry.id) (index \(index))")
                     return ChainVerificationResult(
                         isValid: false,
                         failedEventId: entry.id,
@@ -259,10 +262,10 @@ final class AuditTrail {
 
             do {
                 try context.save()
-                print("iMOPS-AUDIT: Retention — \(count) Eintraege aelter als \(days) Tage geloescht.")
+                logger.info("Retention — \(count) Eintraege aelter als \(days) Tage geloescht.")
                 return count
             } catch {
-                print("iMOPS-AUDIT-ERROR: Retention fehlgeschlagen: \(error.localizedDescription)")
+                logger.error("Retention fehlgeschlagen: \(error.localizedDescription)")
                 return 0
             }
         }

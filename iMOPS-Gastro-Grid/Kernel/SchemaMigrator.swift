@@ -17,6 +17,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "SchemaMigrator")
 
 /// Ergebnis einer Schema-Migration.
 struct MigrationResult {
@@ -68,7 +71,7 @@ enum SchemaMigrator {
                 objectType: "Schema",
                 result: "OK"
             )
-            print("iMOPS-SCHEMA: Version initialisiert auf \(currentVersion)")
+            logger.debug("Version initialisiert auf \(currentVersion)")
             return MigrationResult(
                 fromVersion: 0,
                 toVersion: currentVersion,
@@ -80,7 +83,7 @@ enum SchemaMigrator {
 
         // Bereits aktuell → nichts zu tun
         if storedVersion >= currentVersion {
-            print("iMOPS-SCHEMA: Version \(storedVersion) ist aktuell (erwartet: \(currentVersion))")
+            logger.debug("Version \(storedVersion) ist aktuell (erwartet: \(currentVersion))")
             return MigrationResult(
                 fromVersion: storedVersion,
                 toVersion: currentVersion,
@@ -91,14 +94,14 @@ enum SchemaMigrator {
         }
 
         // Migration noetig: storedVersion < currentVersion
-        print("iMOPS-SCHEMA: Migration noetig von Version \(storedVersion) → \(currentVersion)")
+        logger.debug("Migration noetig von Version \(storedVersion) → \(currentVersion)")
 
         var errors: [String] = []
         var applied = 0
 
         for version in (storedVersion + 1)...currentVersion {
             if let migration = migrations[version] {
-                print("iMOPS-SCHEMA: Fuehre Migration \(version - 1) → \(version) aus...")
+                logger.debug("Fuehre Migration \(version - 1) → \(version) aus...")
 
                 migration(brain)
                 applied += 1
@@ -113,10 +116,10 @@ enum SchemaMigrator {
                     result: "OK"
                 )
 
-                print("iMOPS-SCHEMA: Migration \(version - 1) → \(version) abgeschlossen")
+                logger.debug("Migration \(version - 1) → \(version) abgeschlossen")
             } else {
                 // Keine Migration registriert fuer diese Version → OK (nur Version-Bump)
-                print("iMOPS-SCHEMA: Keine Migration fuer Version \(version) registriert (Version-Bump)")
+                logger.debug("Keine Migration fuer Version \(version) registriert (Version-Bump)")
             }
         }
 
@@ -135,7 +138,7 @@ enum SchemaMigrator {
             )
         }
 
-        print("iMOPS-SCHEMA: Migration abgeschlossen. \(applied) Migrationen, \(errors.count) Fehler.")
+        logger.debug("Migration abgeschlossen. \(applied) Migrationen, \(errors.count) Fehler.")
         return MigrationResult(
             fromVersion: storedVersion,
             toVersion: currentVersion,

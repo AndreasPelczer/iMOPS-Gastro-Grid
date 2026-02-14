@@ -6,6 +6,7 @@
 //  statt CoreData. Damit erscheinen die Demodaten im Dashboard.
 //
 
+#if DEBUG
 import Foundation
 
 @available(iOS 17.0, *)
@@ -17,8 +18,6 @@ enum DebugSeeder {
     // MARK: - Auto-Seed (beim App-Start, nur einmal)
 
     static func seedIfNeeded() {
-        #if DEBUG
-
         let key = "didSeedDemoEvent_v3"
         if UserDefaults.standard.bool(forKey: key) { return }
 
@@ -30,8 +29,6 @@ enum DebugSeeder {
 
         seedDemoData()
         UserDefaults.standard.set(true, forKey: key)
-
-        #endif
     }
 
     // MARK: - On-Demand: Demodaten laden (Button in Settings)
@@ -220,3 +217,4 @@ enum DebugSeeder {
         return 5
     }
 }
+#endif

@@ -11,6 +11,9 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Settings")
 
 struct SettingsView: View {
     @Environment(AppSession.self) private var session
@@ -270,6 +273,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                #if DEBUG
                 Button {
                     if #available(iOS 17.0, *) {
                         demoJobCount = DebugSeeder.seedDemoData()
@@ -282,6 +286,7 @@ struct SettingsView: View {
                 Text("Legt einen kompletten Kantine-Arbeitstag an (Suppe, Salatbueffet, Schnitzel & Pommes, Schokopudding) mit MEP/SOP-Checklisten. Ideal zum Ausprobieren nach einem Reset.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                #endif
 
                 Button(role: .destructive) {
                     showResetConfirm = true
@@ -578,7 +583,7 @@ struct SettingsView: View {
             )
         }
 
-        print("iMOPS-SETTINGS: Rolle geändert: \(oldRole.rawValue) → \(newRole.rawValue)")
+        logger.info("Rolle geändert: \(oldRole.rawValue) → \(newRole.rawValue)")
     }
 
     private func savePIN(_ pin: String) {

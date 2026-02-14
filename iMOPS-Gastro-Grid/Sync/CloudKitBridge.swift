@@ -23,6 +23,9 @@
 
 import Foundation
 import CloudKit
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "CloudKit")
 
 /// CloudKit Record-Type Konstante
 private let ckRecordType = "iMOPSEvent"
@@ -83,7 +86,7 @@ enum CloudKitBridge {
               let deviceId = record["deviceId"] as? String,
               let sequenceNumber = record["sequenceNumber"] as? Int
         else {
-            print("iMOPS-SYNC: CloudKit-Record korrupt — Pflichtfelder fehlen: \(record.recordID)")
+            logger.error("CloudKit-Record korrupt — Pflichtfelder fehlen: \(record.recordID)")
             return nil
         }
 

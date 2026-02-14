@@ -19,6 +19,9 @@
 import Foundation
 import SwiftData
 import CryptoKit
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Backup")
 
 /// Ergebnis einer Backup-Erstellung.
 struct BackupResult {
@@ -160,7 +163,7 @@ enum BackupManager {
             meta: "{\"checksum\":\"\(ExportSeal.shortened(checksum))\",\"eventCount\":\(events.count),\"auditCount\":\(auditEntries.count)}"
         )
 
-        print("iMOPS-BACKUP: Erstellt — \(events.count) Events, \(auditEntries.count) Audit-Eintraege, \(jsonData.count) Bytes")
+        logger.debug("iMOPS-BACKUP: Erstellt — \(events.count) Events, \(auditEntries.count) Audit-Eintraege, \(jsonData.count) Bytes")
 
         return BackupResult(
             data: jsonData,
@@ -303,7 +306,7 @@ enum BackupManager {
             }
 
             try deleteContext.save()
-            print("iMOPS-RESTORE: Bestehende Daten geloescht (\(existingEvents.count) Events, \(existingAudit.count) Audit)")
+            logger.debug("iMOPS-RESTORE: Bestehende Daten geloescht (\(existingEvents.count) Events, \(existingAudit.count) Audit)")
         } catch {
             return RestoreResult(success: false, eventsRestored: 0, auditEntriesRestored: 0, error: "Fehler beim Loeschen bestehender Daten: \(error.localizedDescription)")
         }
@@ -405,7 +408,7 @@ enum BackupManager {
         let backupSchema = json["schemaVersion"] as? Int ?? 0
         if backupSchema < TheBrain.schemaVersion {
             let migration = SchemaMigrator.migrateIfNeeded(brain: brain)
-            print("iMOPS-RESTORE: Schema-Migration nach Restore: \(migration.fromVersion) → \(migration.toVersion)")
+            logger.debug("iMOPS-RESTORE: Schema-Migration nach Restore: \(migration.fromVersion) -> \(migration.toVersion)")
         }
 
         // 8. Restore als Audit-Event loggen (neuer Eintrag in der wiederhergestellten Chain)
@@ -419,7 +422,7 @@ enum BackupManager {
             meta: "{\"eventsRestored\":\(eventsRestored),\"auditRestored\":\(auditRestored)}"
         )
 
-        print("iMOPS-RESTORE: Abgeschlossen — \(eventsRestored) Events, \(auditRestored) Audit-Eintraege")
+        logger.debug("iMOPS-RESTORE: Abgeschlossen — \(eventsRestored) Events, \(auditRestored) Audit-Eintraege")
 
         return RestoreResult(
             success: true,

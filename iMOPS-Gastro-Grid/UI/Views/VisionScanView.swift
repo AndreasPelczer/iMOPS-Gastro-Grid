@@ -22,7 +22,7 @@ struct VisionScanView: View {
             VStack(spacing: 4) {
                 Text("iMOPS // ChefIQ")
                     .font(.system(size: 28, weight: .black, design: .rounded))
-                Text("Omni Scanner + Klinische Analyse")
+                Text("Omni Scanner + Fachanalyse")
                     .font(.caption)
                     .foregroundColor(.orange)
             }

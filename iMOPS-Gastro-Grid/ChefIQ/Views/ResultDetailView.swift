@@ -61,7 +61,7 @@ struct ResultDetailView: View {
                 .background(Color.secondary.opacity(0.05))
                 .cornerRadius(15)
 
-                // 4. BESTANDS-ANALYSE (Klinisch/Wissen)
+                // 4. BESTANDS-ANALYSE (Fachlich/Wissen)
                 VStack(alignment: .leading, spacing: 15) {
                     Label("Analyse-Details", systemImage: "list.bullet.indent")
                         .font(.headline)
@@ -70,8 +70,13 @@ struct ResultDetailView: View {
                         InfoBlock(title: "Broteinheiten", value: analysis.beValue, icon: "chart.bar", color: .blue)
                         InfoBlock(title: "Wissens-Kern", value: analysis.medicalNote, icon: "brain", color: .red)
 
-                        // Vollständige klinische Analyse
+                        // Vollständige Fachanalyse
                         AIDetailView(productName: hub.activeLexikon?.name ?? "Produkt", analysis: analysis)
+
+                        Text("Fachliche Richtwerte für Küchenprofis. Kein Ersatz für medizinische oder diätologische Beratung.")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .padding(.top, 4)
                     }
                 }
 

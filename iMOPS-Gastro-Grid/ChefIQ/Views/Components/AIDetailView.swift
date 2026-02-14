@@ -37,7 +37,7 @@ struct AIDetailView: View {
                     }
                     
                     // 4. ALLERGENE & ZUSATZSTOFFE (KI-ERKENNUNG)
-                    SectionView(title: "Klinische Warnhinweise", icon: "exclamationmark.triangle.fill", color: .red) {
+                    SectionView(title: "Fachliche Warnhinweise", icon: "exclamationmark.triangle.fill", color: .red) {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(data.medicalNote)
                                 .font(.subheadline).bold()
@@ -67,7 +67,7 @@ struct AIDetailView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(productName)
                 .font(.system(size: 32, weight: .black, design: .rounded))
-            Text("DETEILLIERTE KLINISCHE AUSWERTUNG")
+            Text("DETAILLIERTE FACHANALYSE")
                 .font(.caption).bold().padding(6)
                 .background(Color.purple.opacity(0.1)).foregroundColor(.purple).cornerRadius(5)
         }

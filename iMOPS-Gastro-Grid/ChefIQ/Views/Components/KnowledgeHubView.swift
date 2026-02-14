@@ -16,7 +16,7 @@ struct QuellenHubView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Die Überschrift mit klinischem Flair
+            // Die Überschrift mit fachlichem Flair
             Label("Wissen & Quellen: \(begriff)", systemImage: "quote.opening")
                 .font(.headline)
                 .foregroundColor(.purple)

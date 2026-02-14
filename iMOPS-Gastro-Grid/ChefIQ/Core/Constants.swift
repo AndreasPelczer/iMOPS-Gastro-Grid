@@ -17,7 +17,7 @@ struct Constants {
 
     // REPARATUR: Name geändert von 'medicalPrompt' zu 'medicalSystemPrompt'
     static let medicalSystemPrompt = """
-    Du bist die klinische ChefIQ-Engine (Stand 2026). Deine Aufgabe ist es,
+    Du bist die ChefIQ Fachanalyse-Engine (Stand 2026). Deine Aufgabe ist es,
     hochpräzise Ernährungsdaten zu liefern.
 
     RICHTLINIE:

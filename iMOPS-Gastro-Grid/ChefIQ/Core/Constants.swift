@@ -1,5 +1,8 @@
 //  Source: test25B (einziges Vorkommen)
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Config")
 
 struct Constants {
     /// Gemini API Key — wird aus Secrets.plist geladen (NICHT im Git!).
@@ -9,7 +12,7 @@ struct Constants {
               let dict = NSDictionary(contentsOfFile: path),
               let key = dict["GEMINI_API_KEY"] as? String,
               !key.isEmpty else {
-            print("iMOPS-WARNING: Secrets.plist nicht gefunden oder GEMINI_API_KEY leer.")
+            logger.warning("Secrets.plist nicht gefunden oder GEMINI_API_KEY leer.")
             return ""
         }
         return key

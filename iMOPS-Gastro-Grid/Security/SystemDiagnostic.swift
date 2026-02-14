@@ -19,6 +19,9 @@
 
 import Foundation
 import SwiftData
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Diagnostic")
 
 /// Ergebnis eines einzelnen Diagnoseschritts
 struct DiagnosticCheck: Identifiable {
@@ -118,7 +121,7 @@ enum SystemDiagnostic {
             duration: duration
         )
 
-        print(report.summary)
+        logger.info("\(report.summary)")
         return report
     }
 

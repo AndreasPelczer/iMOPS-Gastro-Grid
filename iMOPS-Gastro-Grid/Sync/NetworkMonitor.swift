@@ -16,6 +16,9 @@
 import Foundation
 import Network
 import Observation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Network")
 
 /// Netzwerk-Monitor für den Multi-Device Sync.
 /// Nutzt NWPathMonitor (Apple-native, kein externer Framework).
@@ -54,12 +57,12 @@ final class NetworkMonitor {
 
                 // Reconnect-Erkennung: War offline, jetzt online → Sync triggern
                 if connected && !self.wasConnected {
-                    print("iMOPS-NETWORK: Verbindung wiederhergestellt (\(type)). Triggere Sync...")
+                    logger.info("Verbindung wiederhergestellt (\(type)). Triggere Sync...")
                     self.onReconnect?()
                 }
 
                 if !connected && self.wasConnected {
-                    print("iMOPS-NETWORK: Verbindung verloren. Sync pausiert.")
+                    logger.warning("Verbindung verloren. Sync pausiert.")
                 }
 
                 self.wasConnected = connected
@@ -67,7 +70,7 @@ final class NetworkMonitor {
         }
 
         monitor.start(queue: monitorQueue)
-        print("iMOPS-NETWORK: Monitor gestartet.")
+        logger.info("Monitor gestartet.")
     }
 
     deinit {

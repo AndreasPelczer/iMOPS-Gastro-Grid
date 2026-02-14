@@ -3,6 +3,9 @@ import Foundation
 import SwiftUI
 import UIKit
 import Observation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "ChefIQ")
 
 @MainActor
 @Observable
@@ -85,7 +88,7 @@ class IntelligenceHub {
 
     func loadOmniData() {
         guard let url = Bundle.main.url(forResource: "Produkt", withExtension: "json") else {
-            print("iMOPS-CHEFIQ: Produkt.json fehlt im Bundle")
+            logger.error("Produkt.json fehlt im Bundle")
             return
         }
 
@@ -93,9 +96,9 @@ class IntelligenceHub {
             let data = try Data(contentsOf: url)
             let geladene = try JSONDecoder().decode([OmniProduct].self, from: data)
             self.allProducts = geladene
-            print("iMOPS-CHEFIQ: \(geladene.count) OmniProdukte geladen.")
+            logger.info("\(geladene.count) OmniProdukte geladen.")
         } catch {
-            print("iMOPS-CHEFIQ Decoder-Fehler: \(error)")
+            logger.error("Decoder-Fehler: \(error.localizedDescription)")
         }
     }
 
@@ -114,7 +117,7 @@ class IntelligenceHub {
                 self.activeLexikon = current
             }
         } catch {
-            print("iMOPS-CHEFIQ Analyse-Fehler: \(error.localizedDescription)")
+            logger.error("Analyse-Fehler: \(error.localizedDescription)")
         }
     }
 

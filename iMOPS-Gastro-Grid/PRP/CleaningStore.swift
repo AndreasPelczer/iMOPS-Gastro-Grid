@@ -22,6 +22,9 @@
 
 import Foundation
 import Observation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Cleaning")
 
 // MARK: - Data Structs
 
@@ -187,7 +190,7 @@ final class CleaningStore {
         }
 
         if purgedCount > 0 {
-            print("iMOPS-REINIGUNG: Retention — \(purgedCount) Records aelter als \(days) Tage geloescht.")
+            logger.info("Retention — \(purgedCount) Records aelter als \(days) Tage geloescht.")
             brain.auditTrail?.log(
                 action: "RETENTION_PURGE",
                 userId: "SYSTEM",

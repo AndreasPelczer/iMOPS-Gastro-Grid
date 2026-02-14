@@ -14,6 +14,9 @@
 import SwiftUI
 import SwiftData
 import CoreData
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "App")
 
 @main
 struct iMOPSGastroGridApp: App {
@@ -44,7 +47,7 @@ struct iMOPSGastroGridApp: App {
                 // Phase C: Schema-Versionierung — Migration falls noetig
                 let migration = SchemaMigrator.migrateIfNeeded(brain: brain)
                 if migration.migrationsApplied > 0 {
-                    print("iMOPS-BOOT: Schema-Migration: \(migration.fromVersion) → \(migration.toVersion), \(migration.migrationsApplied) Migrationen")
+                    logger.info("Schema-Migration: \(migration.fromVersion) → \(migration.toVersion), \(migration.migrationsApplied) Migrationen")
                 }
 
                 // Phase 9: Boot-Validierung — Journal-Integritaet pruefen
@@ -56,7 +59,7 @@ struct iMOPSGastroGridApp: App {
                     let journalPurged = retentionBrain.journal?.purgeEventsOlderThan(days: 90) ?? 0
                     let auditPurged = retentionBrain.auditTrail?.archiveAndPurge(olderThanDays: 365) ?? 0
                     if journalPurged > 0 || auditPurged > 0 {
-                        print("iMOPS-BOOT: Retention — \(journalPurged) Journal-Events, \(auditPurged) Audit-Eintraege bereinigt.")
+                        logger.info("Retention — \(journalPurged) Journal-Events, \(auditPurged) Audit-Eintraege bereinigt.")
                     }
                 }
 
@@ -80,7 +83,7 @@ struct iMOPSGastroGridApp: App {
                     self.syncEngine = engine
                     self.networkMonitor = monitor
 
-                    print("iMOPS-BOOT: Multi-Device SyncEngine gestartet.")
+                    logger.info("Multi-Device SyncEngine gestartet.")
                 }
             }
         }

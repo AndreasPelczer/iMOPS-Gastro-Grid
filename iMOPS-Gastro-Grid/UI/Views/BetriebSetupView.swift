@@ -12,6 +12,7 @@
 //
 
 import SwiftUI
+import os
 
 // MARK: - Modelle
 
@@ -418,7 +419,7 @@ struct BetriebSetupView: View {
         }
 
         brain.set("^BETRIEB.SETUP.COMPLETE", "true")
-        print("iMOPS-SETUP: Betrieb '\(name)' eingerichtet. Branche: \(selectedBranche?.name ?? "-"), \(selectedGruppen.count) Gruppen, \(gewaehlte.count) Bereiche, Beispiele: \(startMitBeispielen)")
+        Logger(subsystem: "com.deadrabbit.imops", category: "Setup").info("Betrieb '\(name)' eingerichtet. Branche: \(selectedBranche?.name ?? "-"), \(selectedGruppen.count) Gruppen, \(gewaehlte.count) Bereiche, Beispiele: \(startMitBeispielen)")
         dismiss()
     }
 

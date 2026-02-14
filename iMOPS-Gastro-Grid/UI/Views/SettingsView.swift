@@ -11,6 +11,9 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Settings")
 
 struct SettingsView: View {
     @Environment(AppSession.self) private var session
@@ -580,7 +583,7 @@ struct SettingsView: View {
             )
         }
 
-        print("iMOPS-SETTINGS: Rolle geändert: \(oldRole.rawValue) → \(newRole.rawValue)")
+        logger.info("Rolle geändert: \(oldRole.rawValue) → \(newRole.rawValue)")
     }
 
     private func savePIN(_ pin: String) {

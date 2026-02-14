@@ -19,6 +19,9 @@
 
 import Foundation
 import Observation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Temperature")
 
 // MARK: - Data Struct
 
@@ -147,7 +150,7 @@ final class TemperatureStore {
         }
 
         if purgedCount > 0 {
-            print("iMOPS-TEMPERATUR: Retention — \(purgedCount) Messwerte aelter als \(days) Tage geloescht.")
+            logger.info("Retention — \(purgedCount) Messwerte aelter als \(days) Tage geloescht.")
             brain.auditTrail?.log(
                 action: "RETENTION_PURGE",
                 userId: "SYSTEM",

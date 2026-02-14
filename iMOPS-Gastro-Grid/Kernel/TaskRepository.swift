@@ -8,6 +8,9 @@
 //
 
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "TaskRepository")
 
 struct TaskRepository {
 
@@ -29,7 +32,7 @@ struct TaskRepository {
         // 2. Jetzt erst den Status setzen - das triggert die Matrix-Berechnung im Kernel
         iMOPS.SET(.task(id, "STATUS"), "OPEN")
 
-        print("iMOPS-GRID: Neuer Task injiziert: \(title) (Weight: \(weight))")
+        logger.debug("Neuer Task injiziert: \(title) (Weight: \(weight))")
 
     }
     // Im TaskRepository.swift
@@ -49,7 +52,7 @@ struct TaskRepository {
 
         let endTime = DispatchTime.now()
         let nanoTime = endTime.uptimeNanoseconds - startTime.uptimeNanoseconds
-        print("iMOPS-CORE-SPEED: ^NAV.LOCATION gesetzt in \(nanoTime) ns (Optimiert)")
+        logger.debug("^NAV.LOCATION gesetzt in \(nanoTime) ns (Optimiert)")
     }
     /// Task quittieren = HACCP Tresor / Revisionssicheres Archiv
     /// Hier ziehen wir die ChefIQ-Werte mit in die Ewigkeit.
@@ -83,7 +86,7 @@ struct TaskRepository {
         // iMOPS-Prinzip: Sauberer Tisch in Nanosekunden.
         iMOPS.KILLTREE(.task(id, ""))
 
-        print("iMOPS-HACCP: Task \(id) inklusive ChefIQ-Daten versiegelt um \(timeString). ;=)")
+        logger.debug("Task \(id) inklusive ChefIQ-Daten versiegelt um \(timeString). ;=)")
 
         // 4) Automatische Rückkehr zum Auswahl-Bildschirm (Navigations-Logik)
         iMOPS.GOTO("BRIGADE_SELECT")

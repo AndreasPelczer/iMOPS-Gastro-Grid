@@ -1,5 +1,8 @@
 //  Source: test25B (einziges Vorkommen)
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "CSV")
 
 class CSVDataService {
     private var inventory: [SeubertItem] = []
@@ -8,7 +11,7 @@ class CSVDataService {
 
     private func loadLocalDatabase() {
         guard let path = Bundle.main.path(forResource: "Produkte", ofType: "csv") else {
-            print("❌ R2-ALARM: Datei 'Produkte.csv' fehlt!")
+            logger.error("Datei 'Produkte.csv' fehlt!")
             return
         }
         
@@ -33,9 +36,9 @@ class CSVDataService {
                     inventory.append(item)
                 }
             }
-            print("📦 R2: \(inventory.count) Produkte mit Allergen-Codes geladen.")
+            logger.info("\(self.inventory.count) Produkte mit Allergen-Codes geladen.")
         } catch {
-            print("❌ CSV Fehler: \(error)")
+            logger.error("CSV Fehler: \(error.localizedDescription)")
         }
     }
     

@@ -27,9 +27,12 @@
 import Foundation
 import CloudKit
 import SwiftData
+import os
 #if os(iOS)
 import UIKit
 #endif
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Sync")
 
 // MARK: - Sync Status (für UI-Binding)
 
@@ -128,9 +131,9 @@ final class SyncEngine {
         }
 
         if let cid = self.container?.containerIdentifier {
-            print("iMOPS-SYNC: SyncEngine initialisiert. Container: \(cid)")
+            logger.info("SyncEngine initialisiert. Container: \(cid)")
         } else {
-            print("iMOPS-SYNC: SyncEngine ohne CloudKit (kein Container konfiguriert). Sync deaktiviert.")
+            logger.info("SyncEngine ohne CloudKit (kein Container konfiguriert). Sync deaktiviert.")
         }
     }
 
@@ -140,11 +143,11 @@ final class SyncEngine {
     /// Ruft sync() alle `syncInterval` Sekunden auf.
     func startAutoSync() {
         guard database != nil else {
-            print("iMOPS-SYNC: AutoSync uebersprungen — kein CloudKit Container.")
+            logger.info("AutoSync uebersprungen — kein CloudKit Container.")
             return
         }
         guard autoSyncTimer == nil else {
-            print("iMOPS-SYNC: AutoSync läuft bereits.")
+            logger.info("AutoSync läuft bereits.")
             return
         }
 
@@ -163,7 +166,7 @@ final class SyncEngine {
             ) { [weak self] _ in
                 self?.sync()
             }
-            print("iMOPS-SYNC: AutoSync gestartet (Intervall: \(self.syncInterval)s)")
+            logger.info("AutoSync gestartet (Intervall: \(self.syncInterval)s)")
         }
     }
 
@@ -171,7 +174,7 @@ final class SyncEngine {
     func stopAutoSync() {
         autoSyncTimer?.invalidate()
         autoSyncTimer = nil
-        print("iMOPS-SYNC: AutoSync gestoppt.")
+        logger.info("AutoSync gestoppt.")
     }
 
     // MARK: - Manual Sync Trigger
@@ -204,7 +207,7 @@ final class SyncEngine {
         guard database != nil else { return }
         // Guard: Kein paralleler Sync
         guard !isSyncing else {
-            print("iMOPS-SYNC: Sync bereits aktiv — übersprungen.")
+            logger.info("Sync bereits aktiv — übersprungen.")
             return
         }
 
@@ -284,7 +287,7 @@ final class SyncEngine {
                 conflictCount = conflicts.count
 
                 for conflict in conflicts {
-                    print("iMOPS-SYNC: KONFLIKT auf \(conflict.winner.path): \(conflict.reason)")
+                    logger.warning("KONFLIKT auf \(conflict.winner.path): \(conflict.reason)")
                     auditTrail?.log(
                         action: "SYNC_CONFLICT",
                         key: conflict.winner.path,
@@ -299,7 +302,7 @@ final class SyncEngine {
                 // Rebuild: TheBrain aus dem gesamten Journal neu aufbauen
                 let globalEvents = ConflictResolver.globalOrder(allEvents)
                 TheBrain.shared.rebuildFromJournal(globalEvents)
-                print("iMOPS-SYNC: Rebuild nach Pull abgeschlossen. \(allEvents.count) Events total.")
+                logger.info("Rebuild nach Pull abgeschlossen. \(allEvents.count) Events total.")
             }
 
         case .failure(let error):
@@ -316,7 +319,7 @@ final class SyncEngine {
             self?.pendingPushCount = 0
         }
 
-        print("iMOPS-SYNC: Zyklus abgeschlossen. Push: \(pushedCount), Pull: \(pulledCount), Konflikte: \(conflictCount)")
+        logger.info("Zyklus abgeschlossen. Push: \(pushedCount), Pull: \(pulledCount), Konflikte: \(conflictCount)")
     }
 
     // MARK: - Push
@@ -327,11 +330,11 @@ final class SyncEngine {
         let unsent = allEvents.filter { $0.sequenceNumber > metadata.lastPushedSequence }
 
         guard !unsent.isEmpty else {
-            print("iMOPS-SYNC: Keine neuen lokalen Events zum Pushen.")
+            logger.info("Keine neuen lokalen Events zum Pushen.")
             return .success(0)
         }
 
-        print("iMOPS-SYNC: Pushe \(unsent.count) Events (ab Sequence \(metadata.lastPushedSequence + 1))...")
+        logger.info("Pushe \(unsent.count) Events (ab Sequence \(metadata.lastPushedSequence + 1))...")
 
         // CKRecords erzeugen
         let records = unsent.map { CloudKitBridge.encode($0) }
@@ -347,9 +350,9 @@ final class SyncEngine {
         operation.modifyRecordsResultBlock = { result in
             switch result {
             case .success:
-                print("iMOPS-SYNC: Push erfolgreich. \(records.count) Records gespeichert.")
+                logger.info("Push erfolgreich. \(records.count) Records gespeichert.")
             case .failure(let error):
-                print("iMOPS-SYNC: Push fehlgeschlagen: \(error.localizedDescription)")
+                logger.error("Push fehlgeschlagen: \(error.localizedDescription)")
                 pushError = error
             }
             semaphore.signal()
@@ -410,7 +413,7 @@ final class SyncEngine {
                     }
                 }
             case .failure(let error):
-                print("iMOPS-SYNC: Record-Fehler beim Pull: \(error.localizedDescription)")
+                logger.error("Record-Fehler beim Pull: \(error.localizedDescription)")
             }
         }
 
@@ -450,7 +453,7 @@ final class SyncEngine {
             updateChangeToken(metadata: metadata, tokenData: tokenData)
         }
 
-        print("iMOPS-SYNC: Pull abgeschlossen. \(pulledEvents.count) neue Events von anderen Geräten.")
+        logger.info("Pull abgeschlossen. \(pulledEvents.count) neue Events von anderen Geräten.")
         return .success(pulledEvents)
     }
 
@@ -471,7 +474,7 @@ final class SyncEngine {
             let existing = (try? context.fetchCount(descriptor)) ?? 0
 
             guard existing == 0 else {
-                print("iMOPS-SYNC: Duplikat übersprungen: \(event.id)")
+                logger.info("Duplikat übersprungen: \(event.id)")
                 continue
             }
 
@@ -480,9 +483,9 @@ final class SyncEngine {
 
         do {
             try context.save()
-            print("iMOPS-SYNC: \(events.count) Remote-Events ins Journal eingefügt.")
+            logger.info("\(events.count) Remote-Events ins Journal eingefügt.")
         } catch {
-            print("iMOPS-SYNC-ERROR: Remote-Events konnten nicht gespeichert werden: \(error.localizedDescription)")
+            logger.error("Remote-Events konnten nicht gespeichert werden: \(error.localizedDescription)")
         }
     }
 
@@ -491,7 +494,7 @@ final class SyncEngine {
     /// Stellt sicher, dass unsere Custom Zone existiert.
     private func ensureZoneExists() {
         guard let database else {
-            print("iMOPS-SYNC: Zone-Setup uebersprungen — kein CloudKit Container.")
+            logger.info("Zone-Setup uebersprungen — kein CloudKit Container.")
             return
         }
         let semaphore = DispatchSemaphore(value: 0)
@@ -504,9 +507,9 @@ final class SyncEngine {
         operation.modifyRecordZonesResultBlock = { result in
             switch result {
             case .success:
-                print("iMOPS-SYNC: CloudKit Zone '\(ckZoneName)' bereit.")
+                logger.info("CloudKit Zone '\(ckZoneName)' bereit.")
             case .failure(let error):
-                print("iMOPS-SYNC: Zone-Setup Fehler: \(error.localizedDescription)")
+                logger.error("Zone-Setup Fehler: \(error.localizedDescription)")
             }
             semaphore.signal()
         }
@@ -532,7 +535,7 @@ final class SyncEngine {
         let newMeta = SyncMetadata(deviceId: myDeviceId)
         context.insert(newMeta)
         try? context.save()
-        print("iMOPS-SYNC: Neue SyncMetadata für Device \(myDeviceId) erstellt.")
+        logger.info("Neue SyncMetadata für Device \(myDeviceId) erstellt.")
         return newMeta
     }
 

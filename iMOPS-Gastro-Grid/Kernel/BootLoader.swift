@@ -17,6 +17,9 @@
 
 import Foundation
 import CoreData
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Boot")
 
 @available(iOS 17.0, *)
 enum BootLoader {
@@ -26,7 +29,7 @@ enum BootLoader {
     static func syncEmployees(context: NSManagedObjectContext) {
         let req: NSFetchRequest<Employee> = Employee.fetchRequest()
         guard let employees = try? context.fetch(req) else {
-            print("iMOPS-BOOT: Employee-Sync fehlgeschlagen (Fetch error)")
+            logger.info("Employee-Sync fehlgeschlagen (Fetch error)")
             return
         }
 
@@ -34,7 +37,7 @@ enum BootLoader {
             emp.syncToTheBrain()
         }
 
-        print("iMOPS-BOOT: \(employees.count) Employees in Brain geladen.")
+        logger.info("\(employees.count) Employees in Brain geladen.")
     }
 
     /// Alle Events/Auftraege aus CoreData in den Brain laden.
@@ -42,7 +45,7 @@ enum BootLoader {
     static func syncEvents(context: NSManagedObjectContext) {
         let req: NSFetchRequest<Event> = Event.fetchRequest()
         guard let events = try? context.fetch(req) else {
-            print("iMOPS-BOOT: Event-Sync fehlgeschlagen (Fetch error)")
+            logger.info("Event-Sync fehlgeschlagen (Fetch error)")
             return
         }
 
@@ -73,7 +76,7 @@ enum BootLoader {
             if let e = event.extras { brain.set("^AUFTRAG.\(id).extras", e) }
         }
 
-        print("iMOPS-BOOT: \(events.count) Events/Auftraege in Brain geladen (Phase B: alle Felder).")
+        logger.info("\(events.count) Events/Auftraege in Brain geladen (Phase B: alle Felder).")
     }
 
     /// Phase B: Alle Auftraege (Jobs) aus CoreData in den Brain laden.
@@ -81,7 +84,7 @@ enum BootLoader {
     static func syncJobs(context: NSManagedObjectContext) {
         let req: NSFetchRequest<Auftrag> = Auftrag.fetchRequest()
         guard let jobs = try? context.fetch(req) else {
-            print("iMOPS-BOOT: Job-Sync fehlgeschlagen (Fetch error)")
+            logger.info("Job-Sync fehlgeschlagen (Fetch error)")
             return
         }
 
@@ -131,7 +134,7 @@ enum BootLoader {
             brain.set("^TASK.\(id).WEIGHT", weight)
         }
 
-        print("iMOPS-BOOT: \(jobs.count) Auftraege/Jobs in Brain geladen (Phase B).")
+        logger.info("\(jobs.count) Auftraege/Jobs in Brain geladen (Phase B).")
     }
 
     // MARK: - Phase A: Stammdaten Sync (Produkte + Lexikon)
@@ -141,7 +144,7 @@ enum BootLoader {
     static func syncProducts(context: NSManagedObjectContext) {
         let req: NSFetchRequest<CDProduct> = CDProduct.fetchRequest()
         guard let products = try? context.fetch(req) else {
-            print("iMOPS-BOOT: Product-Sync fehlgeschlagen (Fetch error)")
+            logger.info("Product-Sync fehlgeschlagen (Fetch error)")
             return
         }
 
@@ -178,7 +181,7 @@ enum BootLoader {
             }
         }
 
-        print("iMOPS-BOOT: \(products.count) Produkte in Brain geladen (Phase A).")
+        logger.info("\(products.count) Produkte in Brain geladen (Phase A).")
     }
 
     /// Alle Lexikon-Eintraege aus CoreData in den Brain laden.
@@ -186,7 +189,7 @@ enum BootLoader {
     static func syncLexikon(context: NSManagedObjectContext) {
         let req: NSFetchRequest<CDLexikonEntry> = CDLexikonEntry.fetchRequest()
         guard let entries = try? context.fetch(req) else {
-            print("iMOPS-BOOT: Lexikon-Sync fehlgeschlagen (Fetch error)")
+            logger.info("Lexikon-Sync fehlgeschlagen (Fetch error)")
             return
         }
 
@@ -210,7 +213,7 @@ enum BootLoader {
             brain.set("^LEXIKON.\(id).details", entry.details ?? "")
         }
 
-        print("iMOPS-BOOT: \(entries.count) Lexikon-Eintraege in Brain geladen (Phase A).")
+        logger.info("\(entries.count) Lexikon-Eintraege in Brain geladen (Phase A).")
     }
 
     // MARK: - Phase A: Employee erweitert (PIN + Telefon + Notiz)
@@ -229,7 +232,7 @@ enum BootLoader {
             if let n = emp.notiz { brain.set("^USER.\(uid).notiz", n) }
         }
 
-        print("iMOPS-BOOT: Employee erweiterte Felder geladen (PIN, Telefon, Notiz).")
+        logger.info("Employee erweiterte Felder geladen (PIN, Telefon, Notiz).")
     }
 
     /// Vollstaendiger Boot-Sync: Employees + Events + Jobs + Stammdaten.

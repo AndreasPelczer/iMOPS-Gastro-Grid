@@ -2,6 +2,9 @@
 #if !targetEnvironment(macCatalyst)
 import SwiftUI
 import AVFoundation
+import os
+
+private let logger = Logger(subsystem: "com.deadrabbit.imops", category: "Scanner")
 
 struct ScannerView: View {
     @Environment(\.dismiss) var dismiss
@@ -67,7 +70,7 @@ struct ScannerView: View {
     private func setupCamera() {
         // Check: Sind wir auf einem echten Gerät?
         #if targetEnvironment(simulator)
-        print("🤖 Simulator-Modus: Kamera-Hardware wird übersprungen.")
+        logger.debug("Simulator-Modus: Kamera-Hardware wird uebersprungen.")
         return
         #else
         guard let device = AVCaptureDevice.default(for: .video) else { return }
@@ -82,7 +85,7 @@ struct ScannerView: View {
                 session.startRunning()
             }
         } catch {
-            print("❌ Kamera Setup Fehler: \(error)")
+            logger.error("Kamera Setup Fehler: \(error.localizedDescription)")
         }
         #endif
     }

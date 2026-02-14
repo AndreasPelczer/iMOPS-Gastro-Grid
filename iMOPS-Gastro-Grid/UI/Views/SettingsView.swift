@@ -270,6 +270,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                #if DEBUG
                 Button {
                     if #available(iOS 17.0, *) {
                         demoJobCount = DebugSeeder.seedDemoData()
@@ -282,6 +283,7 @@ struct SettingsView: View {
                 Text("Legt einen kompletten Kantine-Arbeitstag an (Suppe, Salatbueffet, Schnitzel & Pommes, Schokopudding) mit MEP/SOP-Checklisten. Ideal zum Ausprobieren nach einem Reset.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                #endif
 
                 Button(role: .destructive) {
                     showResetConfirm = true

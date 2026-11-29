@@ -67,6 +67,15 @@ hr{border:0;border-top:1px solid var(--linie);margin:2.5rem 0}
 .merk p:last-child{margin-bottom:0}
 .merk.rot{border-left-color:var(--sperre)}
 
+/* Die zwei Beispielblaetter */
+.blaetter{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem;margin:1.2rem 0}
+.blatt{display:block;border:1px solid var(--linie);border-radius:4px;padding:.9rem 1rem;
+  text-decoration:none;color:inherit;background:var(--papier-2)}
+.blatt:hover{border-color:var(--marke)}
+.blatt strong{display:block;margin-bottom:.2rem}
+.blatt em{font-style:normal;display:block;font-size:.88rem;color:var(--leise);margin-bottom:.4rem}
+.blatt span.pdf{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--marke)}
+
 /* Fragen */
 .frage{margin:2.2rem 0 0;padding-top:1.6rem;border-top:1px solid var(--linie)}
 .frage:first-of-type{border-top:0;padding-top:0}
@@ -148,7 +157,35 @@ footer code{font-family:var(--mono);font-size:.82em}
     <div><span class="zahl">§ 5</span><span class="was"><strong>LMZDV — Zusatzstoffe im Wortlaut</strong>
       <em>„mit Phosphat", „mit Konservierungsstoff" statt E-Nummern, und über dasselbe Medium wie die Allergene.</em></span></div>
     <div><span class="zahl">siegelt</span><span class="was"><strong>jede Angabe mit Datum und Namen</strong>
-      <em>Wer hat wann was bestätigt. Das ist der Teil, der vor einem Kontrolleur trägt.</em></span></div>
+      <em>Wer hat wann was bestätigt — und die Unterschrift verfällt, sobald jemand eine Zutat ändert. Das ist der Teil, der vor einem Kontrolleur trägt.</em></span></div>
+  </div>
+
+  <h2>Zwei Blätter zum Ansehen</h2>
+  <p>Beides fällt aus denselben Zutaten heraus, beides ist aus der App gedruckt — nur mit
+  erfundenen Beispielgerichten. Schau dir besonders an, was <em>nicht</em> draufsteht.</p>
+
+  <div class="blaetter">
+    <a class="blatt" href="beispiel-einzelblatt.pdf" target="_blank" rel="noopener">
+      <strong>Das Einzelblatt je Gericht</strong>
+      <em>Die Aufzeichnung nach § 4 Abs. 4 LMIDV: voller Wortlaut, Zusatzstoffe im Klartext,
+      Zutatenverzeichnis, geprüft von wem und wann.</em>
+      <span class="pdf">PDF ansehen</span>
+    </a>
+    <a class="blatt" href="beispiel-matrix.pdf" target="_blank" rel="noopener">
+      <strong>Die Menü-Matrix fürs Buffet</strong>
+      <em>Gerichte × 14 Allergene auf einen Blick. Zwei Gerichte stehen dort als
+      „in Prüfung" — und das ist Absicht.</em>
+      <span class="pdf">PDF ansehen</span>
+    </a>
+  </div>
+
+  <div class="merk rot">
+    <p><strong>Der Gedankenstrich ist die Stelle, an der solche Tabellen lügen.</strong>
+    In fast jeder Kantinen-Matrix heißt „–" zweierlei: <em>enthält nicht</em> und
+    <em>haben wir nie geprüft</em>. Bei uns nicht. Ein Gericht, bei dem eine Zutat offen ist
+    oder die Freigabe fehlt, bekommt keine Zeile aus Strichen, sondern steht quer über die
+    Spalten als „in Prüfung". Lieber eine Lücke, die man sieht, als eine, die wie ein
+    geprüftes Gericht aussieht.</p>
   </div>
 
   <div class="merk">

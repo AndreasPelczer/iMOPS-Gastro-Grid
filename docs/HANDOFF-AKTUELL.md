@@ -1,6 +1,6 @@
 # HANDOFF — iMOPS Gastro Grid
 
-**Stand: 29.11.2026, 06:20.** Letzte Arbeitssitzung: Samstag 28.11.2026 (ganzer Tag).
+**Stand: 29.11.2026, 10:35.** Letzte Arbeitssitzung: Sonntag 29.11.2026.
 Diese Datei ist die Kontinuität — jede neue Instanz liest sie zuerst.
 
 ---
@@ -11,7 +11,7 @@ Die App ist **seit 16.02.2026 im App Store** (v1.0, 34,99 €, id6759244283,
 Bundle `io.imops.iMOPS-Gastro-Grid`). Kern ist **TheBrain**, ein
 MUMPS/Globals-artiger Speicher mit Journal und Audit.
 
-**Testlauf 29.11.2026: 483 Tests, 0 Fehler, 20 s.**
+**Testlauf 29.11.2026: 519 Tests, 0 Fehler, 24 s.**
 Immer mit `-parallel-testing-enabled NO` bauen (Sim-Klon-Crash bei wenig Platte).
 Test-Sim: „iPhone Medimops", id `E09A51CE-B531-433F-BBBE-BB23608A064E`.
 
@@ -89,6 +89,44 @@ Steht als Kommentar in der Datei.
 - **Art. 21 Abs. 1 b LMIV** — Allergen muss im Zutatenverzeichnis hervorgehoben sein.
 
 Vollständige Prüfliste mit den 136 undeklarierten Positionen: `docs/ALLERGEN-PRUEFLISTE.md`.
+
+## 4b. Portionen hochrechnen (29.11., nach dem Aushang gebaut)
+
+Andreas' Frage: „haben wir bei den Rezepten eine Umrechnung der Mengen pro
+Person?" Gemessen: **nein.** `^PRODUKT.{id}.portionen` gab es im Kernel, in
+Core Data und im JSON — aber 0 Treffer in der Oberfläche und 0 in irgendeiner
+Rechnung. Ein totes Feld. Die Zutatenmengen sind Freitext.
+
+Gebaut: **`Kernel/MengenRechner.swift`** (rein, kein SwiftUI, kein TheBrain)
++ 36 Tests in `Tests/MengenRechnerTests.swift`.
+
+- `MengenLeser.lies(menge:einheit:)` → `.rechenbar` oder `.nichtRechenbar(grund:)`.
+  Kann `100`, `0,5`, `1/2`, `1 1/2`, `1½`, `100 g`, `250g`, `ca. 200`.
+- Einheiten: **g, kg, ml, l, Stück, Bund** (die, die Andreas tippt), mit
+  Schreibvarianten (Stk., stck, KG, Bd.).
+- 🔴 **Kiste, Karton, Sack sind EINKAUFSeinheiten, keine Rezepteinheiten.**
+  Im Rezept steht kg, beim Bestellen wird daraus ein Sack. Absichtlich nicht
+  erkannt. Packungsgröße am Produkt wäre ein eigenes Thema (Bestellung).
+- **Die Regel — dieselbe wie beim Gedankenstrich auf dem Aushang:** was sich
+  nicht sauber lesen lässt, wird NICHT hochgerechnet, sondern sichtbar als
+  „nicht gerechnet" mit Grund gemeldet. Betrifft: `etwas`, `Prise`,
+  `nach Geschmack`, `n.B.`, leere Menge (leer ≠ null), Spannen (`2-3`),
+  fehlende Einheit, unbekannte Einheit, widersprüchliche Einheit.
+- `MengenSchrift.lesbar` stuft um: 18750 g → 18,75 kg, 0,25 kg → 250 g,
+  1500 ml → 1,5 l. Stück und Bund werden nie umgestuft. Schwelle liegt bei
+  999,5 statt 1000, sonst stünde 999,9 g als „1000 g" da.
+- `Hochrechnung.anzahlOffen` / `befundSatz` nennen die Lücke zuerst.
+
+Oberfläche: `RezeptDetailView` hat jetzt den Abschnitt **„Portionen"**
+(„Rezeptur ergibt" wird am Rezept gemerkt, „Ich brauche" nicht — das ist die
+Frage von heute) und darunter die Hochrechnung Zeile für Zeile mit der alten
+Menge klein darunter. `RezeptDetailView` nimmt `zielPortionen:` als Init-
+Parameter, damit ein Auftrag seine Personenzahl (`AuftragChecklistItem.persons`)
+durchreichen kann, ohne dass jemand sie nochmal tippt. **Noch nicht verkabelt.**
+
+Gemessen: Bildschirmfoto im Simulator, Rahmsauce 4 → 120 Portionen.
+60 g Butter → 1,8 kg, 0,5 l Milch → 15 l, ½ Bund Petersilie → 15 Bund,
+„etwas" Muskat → **nicht gerechnet**, „2-3" Zwiebeln → **nicht gerechnet**.
 
 ## 5. Offen — nach Reihenfolge
 

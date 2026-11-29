@@ -170,9 +170,29 @@ struct RezeptDetailView: View {
     @State private var neueEinheit = ""
     @State private var zuordnenFuer: ZutatAuswahl?
 
+    // 29.11.2026: Portionen. Die Grundmenge gehoert zum Rezept und wird
+    // gemerkt. Die Zielmenge ist die Frage von heute und wird NICHT gemerkt —
+    // morgen kocht die Kueche fuer eine andere Zahl.
+    @State private var grundPortionen = ""
+    @State private var gemerktePortionen = ""
+    @State private var zielPortionen = ""
+
+    /// Die Zielmenge kann von aussen vorgegeben werden. Ein Auftrag weiss
+    /// seine Personenzahl (AuftragChecklistItem.persons) — dann muss sie
+    /// hier niemand nochmal eintippen.
+    init(rezeptID: String, rezeptName: String, store: RezeptStore,
+         zielPortionen: String = "") {
+        self.rezeptID = rezeptID
+        self.rezeptName = rezeptName
+        self.store = store
+        _zielPortionen = State(initialValue: zielPortionen)
+    }
+
     var body: some View {
         List {
             befundAbschnitt
+            portionenAbschnitt
+            hochrechnungAbschnitt
 
             // 29.11.2026: von hier aus entsteht der Aushang — oder eben nicht.
             Section {
@@ -222,6 +242,115 @@ struct RezeptDetailView: View {
         }
     }
 
+    // MARK: Portionen
+
+    /// Was die Rezeptur hergibt, steht am Rezept. Noch nicht gesicherte
+    /// Eingaben zeigen einen Knopf — damit sichtbar ist, was gemerkt wurde.
+    private var portionenOffen: Bool {
+        grundPortionen.trimmingCharacters(in: .whitespaces)
+            != gemerktePortionen.trimmingCharacters(in: .whitespaces)
+    }
+
+    @ViewBuilder
+    private var portionenAbschnitt: some View {
+        Section {
+            HStack {
+                Text("Rezeptur ergibt")
+                Spacer()
+                TextField("z. B. 4", text: $grundPortionen)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 90)
+                Text("Portionen").foregroundStyle(.secondary)
+            }
+            if portionenOffen {
+                Button {
+                    KernelProduct.updateField(id: rezeptID, field: "portionen",
+                                              value: grundPortionen
+                                                .trimmingCharacters(in: .whitespaces))
+                    gemerktePortionen = grundPortionen.trimmingCharacters(in: .whitespaces)
+                } label: {
+                    Label("Am Rezept merken", systemImage: "tray.and.arrow.down.fill")
+                }
+            }
+            HStack {
+                Text("Ich brauche")
+                Spacer()
+                TextField("z. B. 120", text: $zielPortionen)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 90)
+                Text("Portionen").foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Portionen")
+        } footer: {
+            Text("Die Portionszahl der Rezeptur wird am Rezept gemerkt. Was du heute "
+                 + "brauchst, wird nicht gemerkt — das ist die Frage von heute.")
+        }
+    }
+
+    // MARK: Hochrechnung
+
+    private var hochrechnung: Hochrechnung? {
+        MengenRechner.rechne(
+            zeilen: zeilen.map {
+                MengenRechner.Zeile(
+                    index: $0.id.components(separatedBy: ".").last ?? "",
+                    name: $0.name, menge: $0.menge, einheit: $0.einheit)
+            },
+            grundPortionen: grundPortionen, zielPortionen: zielPortionen)
+    }
+
+    @ViewBuilder
+    private var hochrechnungAbschnitt: some View {
+        if zeilen.isEmpty {
+            EmptyView()
+        } else if let h = hochrechnung {
+            Section {
+                ForEach(h.zeilen) { z in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(z.name).font(.body)
+                            Spacer()
+                            if let neu = z.neueMenge {
+                                Text(neu).font(.body.bold().monospacedDigit())
+                            } else {
+                                Text("nicht gerechnet")
+                                    .font(.caption.bold()).foregroundStyle(.orange)
+                            }
+                        }
+                        if let hinweis = z.hinweis {
+                            Text(hinweis).font(.caption2).foregroundStyle(.orange)
+                        } else {
+                            Text("vorher \(z.altText)")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                Text("Für \(MengenSchrift.zahlText(h.zielPortionen, stellen: 2)) Portionen "
+                     + "· \(h.faktorText)")
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(h.befundSatz)
+                        .foregroundStyle(h.istLueckenlos ? Color.secondary : Color.orange)
+                    if !h.istLueckenlos {
+                        Text("Eine Menge, die aussieht wie gerechnet, muss gerechnet "
+                             + "sein. Aus „etwas“ macht der Mops keine Zahl.")
+                    }
+                }
+            }
+        } else if case .fehlt(let grund) = MengenRechner.faktor(
+                    grundPortionen: grundPortionen, zielPortionen: zielPortionen) {
+            Section {
+                Text(grund).font(.caption).foregroundStyle(.secondary)
+            } header: {
+                Text("Hochrechnen")
+            }
+        }
+    }
+
     // MARK: Befund
 
     @ViewBuilder
@@ -267,6 +396,9 @@ struct RezeptDetailView: View {
     private func laden() {
         zeilen = store.zeilen(rezeptID: rezeptID)
         ergebnis = zeilen.isEmpty ? nil : store.ergebnis(rezeptID: rezeptID)
+        let gemerkt = KernelProduct.load(id: rezeptID)?.portionen ?? ""
+        gemerktePortionen = gemerkt
+        if grundPortionen.isEmpty { grundPortionen = gemerkt }
         store.refresh()
     }
 }

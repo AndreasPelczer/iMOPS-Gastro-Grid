@@ -150,7 +150,7 @@ final class AllergenAufrollerTests: XCTestCase {
         XCTAssertEqual(e.allergene, ["A", "C"])
         XCTAssertTrue(e.istVollstaendig)
         XCTAssertTrue(e.offeneZutaten.isEmpty)
-        XCTAssertTrue(e.befundSatz.contains("Vollstaendig"))
+        XCTAssertTrue(e.befundSatz.contains("Vollständig"))
     }
 
     func testOffeneZutatMachtDasErgebnisUnvollstaendig() {
@@ -165,7 +165,7 @@ final class AllergenAufrollerTests: XCTestCase {
         XCTAssertEqual(e.allergene, ["G"])
         XCTAssertFalse(e.istVollstaendig, "Eine Zutat ohne Stammsatz MUSS das Ergebnis sperren")
         XCTAssertEqual(e.offeneZutaten, ["Rinderfond"])
-        XCTAssertTrue(e.befundSatz.contains("UNVOLLSTAENDIG"))
+        XCTAssertTrue(e.befundSatz.contains("UNVOLLSTÄNDIG"))
     }
 
     func testZutatOhneDeklarationSperrtEbenfalls() {

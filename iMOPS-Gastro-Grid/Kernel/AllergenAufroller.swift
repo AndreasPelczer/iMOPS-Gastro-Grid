@@ -106,7 +106,7 @@ struct AufrollZutat: Equatable {
 /// Wie eine Zutat zu einem Stammsatz gefunden wurde. Der Weg wird mitprotokolliert,
 /// weil ein Vorschlag kein Treffer ist.
 enum ZuordnungsWeg: String, Equatable {
-    case bestaetigt = "bestaetigte Zuordnung"
+    case bestaetigt = "bestätigte Zuordnung"
     case nameIdentisch = "Name identisch"
 }
 
@@ -178,14 +178,14 @@ enum ZusatzstoffTabelle {
         1:  .init(nummer: 1,  klartext: "mit Farbstoff",                  fundstelle: "§ 5 Abs. 1 Nr. 1 LMZDV"),
         2:  .init(nummer: 2,  klartext: "mit Konservierungsstoff",        fundstelle: "§ 5 Abs. 1 Nr. 2 LMZDV"),
         3:  .init(nummer: 3,  klartext: "mit Antioxidationsmittel",       fundstelle: "§ 5 Abs. 1 Nr. 3 LMZDV"),
-        4:  .init(nummer: 4,  klartext: "mit Geschmacksverstaerker",      fundstelle: "§ 5 Abs. 1 Nr. 5 LMZDV"),
+        4:  .init(nummer: 4,  klartext: "mit Geschmacksverstärker",      fundstelle: "§ 5 Abs. 1 Nr. 5 LMZDV"),
         5:  .init(nummer: 5,  klartext: "geschwefelt",                    fundstelle: "Sulfite: Allergen L, Anhang II LMIV"),
-        6:  .init(nummer: 6,  klartext: "geschwaerzt",                    fundstelle: "§ 5 Abs. 1 Nr. 6 LMZDV"),
+        6:  .init(nummer: 6,  klartext: "geschwärzt",                    fundstelle: "§ 5 Abs. 1 Nr. 6 LMZDV"),
         7:  .init(nummer: 7,  klartext: "gewachst",                       fundstelle: "§ 5 Abs. 1 Nr. 7 LMZDV"),
         8:  .init(nummer: 8,  klartext: "mit Phosphat",                   fundstelle: "§ 5 Abs. 1 Nr. 8 LMZDV"),
-        9:  .init(nummer: 9,  klartext: "mit Suessungsmittel(n)",         fundstelle: "§ 5 Abs. 1 Nr. 9 LMZDV"),
-        10: .init(nummer: 10, klartext: "enthaelt eine Phenylalaninquelle", fundstelle: "§ 5 Abs. 1 Nr. 11 LMZDV"),
-        11: .init(nummer: 11, klartext: "mit Nitritpoekelsalz",           fundstelle: "§ 5 Abs. 1 Nr. 4a LMZDV"),
+        9:  .init(nummer: 9,  klartext: "mit Süßungsmittel(n)",         fundstelle: "§ 5 Abs. 1 Nr. 9 LMZDV"),
+        10: .init(nummer: 10, klartext: "enthält eine Phenylalaninquelle", fundstelle: "§ 5 Abs. 1 Nr. 11 LMZDV"),
+        11: .init(nummer: 11, klartext: "mit Nitritpökelsalz",           fundstelle: "§ 5 Abs. 1 Nr. 4a LMZDV"),
         12: .init(nummer: 12, klartext: "mit Nitrat",                     fundstelle: "§ 5 Abs. 1 Nr. 4b LMZDV"),
         13: .init(nummer: 13, klartext: "chininhaltig",                   fundstelle: "Anhang III Nr. 4.1 LMIV"),
         14: .init(nummer: 14, klartext: "koffeinhaltig",                  fundstelle: "Anhang III Nr. 4.2 LMIV"),
@@ -194,9 +194,9 @@ enum ZusatzstoffTabelle {
     /// Angaben aus § 5 Abs. 1 LMZDV, fuer die es keine uebliche Kennzahl gibt.
     /// Sie fallen sonst stillschweigend hinten runter.
     static let ohneKennzahl: [ZusatzstoffAngabe] = [
-        .init(nummer: 0, klartext: "auf der Grundlage von ... (Tafelsuessen)",
+        .init(nummer: 0, klartext: "auf der Grundlage von … (Tafelsüßen)",
               fundstelle: "§ 5 Abs. 1 Nr. 10 LMZDV"),
-        .init(nummer: 0, klartext: "kann bei uebermaessigem Verzehr abfuehrend wirken",
+        .init(nummer: 0, klartext: "kann bei übermäßigem Verzehr abführend wirken",
               fundstelle: "§ 5 Abs. 1 Nr. 12 LMZDV"),
     ]
 }
@@ -247,7 +247,7 @@ struct AufrollErgebnis: Equatable {
         if zeilen.isEmpty { return "Kein Rezept hinterlegt: nichts aufzurollen." }
         if istVollstaendig {
             let liste = allergene.isEmpty ? "keine der 14" : allergene.joined(separator: ", ")
-            return "Vollstaendig aus \(zeilen.count) Zutaten gerechnet: \(liste)."
+            return "Vollständig aus \(zeilen.count) Zutaten gerechnet: \(liste)."
         }
         var teile: [String] = []
         if !offeneZutaten.isEmpty {
@@ -256,7 +256,7 @@ struct AufrollErgebnis: Equatable {
         if !undeklarierteZutaten.isEmpty {
             teile.append("\(undeklarierteZutaten.count) Zutat(en) ohne Allergen-Angabe: \(undeklarierteZutaten.joined(separator: ", "))")
         }
-        return "UNVOLLSTAENDIG — nicht als Aushang verwenden. " + teile.joined(separator: "; ") + "."
+        return "UNVOLLSTÄNDIG — nicht als Aushang verwenden. " + teile.joined(separator: "; ") + "."
     }
 }
 

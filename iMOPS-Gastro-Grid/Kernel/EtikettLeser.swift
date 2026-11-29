@@ -99,7 +99,7 @@ struct EtikettBefund: Equatable {
             teile.append("\(offeneHervorhebungen.count) hervorgehobene(s) Wort(e) ohne Zuordnung: "
                        + offeneHervorhebungen.joined(separator: ", "))
         }
-        return teile.joined(separator: " · ") + ". Jeder Fund muss bestaetigt werden."
+        return teile.joined(separator: " · ") + ". Jeder Fund muss bestätigt werden."
     }
 }
 

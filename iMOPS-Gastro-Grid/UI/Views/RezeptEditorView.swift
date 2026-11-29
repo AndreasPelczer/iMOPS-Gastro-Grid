@@ -166,6 +166,15 @@ struct RezeptDetailView: View {
         List {
             befundAbschnitt
 
+            // 29.11.2026: von hier aus entsteht der Aushang — oder eben nicht.
+            Section {
+                NavigationLink {
+                    AushangView(rezeptID: rezeptID, rezeptName: rezeptName)
+                } label: {
+                    Label("Aushang erstellen", systemImage: "doc.text")
+                }
+            }
+
             Section("Zutaten") {
                 ForEach(zeilen) { z in
                     ZutatZeileAnsicht(zutat: z, befund: befund(fuer: z.name)) {

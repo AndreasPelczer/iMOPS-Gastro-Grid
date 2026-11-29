@@ -11,7 +11,7 @@ Die App ist **seit 16.02.2026 im App Store** (v1.0, 34,99 €, id6759244283,
 Bundle `io.imops.iMOPS-Gastro-Grid`). Kern ist **TheBrain**, ein
 MUMPS/Globals-artiger Speicher mit Journal und Audit.
 
-**Testlauf 29.11.2026: 449 Tests, 0 Fehler, 19 s.**
+**Testlauf 29.11.2026: 471 Tests, 0 Fehler, 19 s.**
 Immer mit `-parallel-testing-enabled NO` bauen (Sim-Klon-Crash bei wenig Platte).
 Test-Sim: „iPhone Medimops", id `E09A51CE-B531-433F-BBBE-BB23608A064E`.
 
@@ -105,21 +105,43 @@ Vollständige Prüfliste mit den 136 undeklarierten Positionen: `docs/ALLERGEN-P
    MAGERMILCHPULVER→G, SELLERIE→I (alle hervorgehoben) → Beleg → Stamm `A,G,I`.
    🔴 **Was noch fehlt:** der Finger-Durchlauf auf echtem Gerät mit echter Dose.
    Im Simulator lässt sich nicht tippen, die Kette ist über Code gemessen.
-2. **Allergen-Aushang als Ausgabe bauen** — die Lücke, die den Pilot ausmacht.
-   Die Spezifikation dafür ist fertig, liegt aber **bewusst nicht in diesem Repo**
-   (siehe §7). PDF-Muskel vorhanden: `HACCPPDFExporter`, `PapierFallbackGenerator`.
-3. **Gemini aus dem Allergenpfad werfen.** `ChefIQ/GeminiClinicalService.swift`
+2. ✅ **Allergen-Aushang — gebaut 29.11.** `Kernel/AushangBlatt.swift` (rein:
+   entscheidet, OB ein Blatt entsteht und WAS daraufsteht), `Export/AushangPDFExporter.swift`
+   (A4, nach dem Muster von `HACCPPDFExporter`), `UI/Views/AushangView.swift`
+   (Rezept-Editor → „Aushang erstellen"). Dazu die Prüf-Unterschrift
+   `^AUFROLL.{id}.GEPRUEFT_VON / _AM / _STAND`.
+   Was dabei durchgesetzt ist, jedes mit Test:
+   - Lücke im Ergebnis → **kein Blatt**, auch keins zur Ansicht, nur der Befundsatz.
+   - Ohne Abzeichnung und ohne Betrieb (Art. 8 LMIV) → kein Blatt.
+   - **Abzeichnen geht nur bei lückenlosem Ergebnis**, und die Unterschrift trägt
+     einen Fingerabdruck des Ergebnisses: kommt später eine Zutat dazu, wird sie
+     als hinfällig angezeigt statt stillschweigend weiterzugelten.
+   - Anhang II im vollen Wortlaut; bei **A und H die konkrete Art** (Weizen,
+     Haselnuss …), gelesen aus den Zutatennamen. Ist sie nicht erkennbar, wird
+     **gesperrt statt verallgemeinert**.
+   - Kennzahl 5 „geschwefelt" bringt **Allergen L** mit, auch wenn die
+     Zutatenrechnung es nicht hatte.
+   🔴 Offen: das Feld „Verarbeitungshilfsstoff + Allergen-Herkunft" am Stammsatz
+   (§ 4 Abs. 4 Nr. 2) — Datenmodell-Änderung mit Import-Folgen, eigener Punkt.
+   Ebenfalls offen: Günthers eine Frage, ob am Gericht das Einzelblatt hängt oder
+   eine Menü-Matrix als Gast-Überblick (Spezifikation hat beides durchgespielt).
+
+3. **Zusatzstoff-Wortlaut korrigiert (29.11.)** — die Klartexte nach § 5 LMZDV
+   standen mit „oe/ae/ue" im Code und wären so auf dem Gästeblatt gelandet
+   („mit Nitritpoekelsalz"). Jetzt mit Umlaut, ebenso der Befundsatz
+   („UNVOLLSTÄNDIG") und „bestätigte Zuordnung".
+4. **Gemini aus dem Allergenpfad werfen.** `ChefIQ/GeminiClinicalService.swift`
    (58 Zeilen), eine Aufrufstelle `IntelligenceHub.swift:30`, SPM-Paket
    `generative-ai-swift`. Der Allergenpfad läuft schon ohne. ~2–3 h.
-4. **`allergene_geprueft_von` / `_am`** ins Datenmodell — wer hat wann geprüft.
+5. ~~**`allergene_geprueft_von` / `_am`**~~ → erledigt mit dem Aushang (s. o.). Offen bleibt das Feld — wer hat wann geprüft.
    Ohne das ist die Aufzeichnung nach LMIDV ohne Unterschrift.
-5. **Aufroller nach `kernel-core` (Rust) portieren**, mit *gemeinsamer*
+6. **Aufroller nach `kernel-core` (Rust) portieren**, mit *gemeinsamer*
    Fixture-Datei, damit Swift und Rust nie unterschiedlich rechnen können.
    Die WASM-Tür steht schon (`crates/kernel-wasm`). Das ist der Weg zu Windows/Web.
-6. **Core-Data → Kernel-Migration** (Paket 1) fertigstellen.
-7. **Namensrecht:** DPMA/EUIPO auf eine Wortmarke „GastroGrid" prüfen — es gibt
+7. **Core-Data → Kernel-Migration** (Paket 1) fertigstellen.
+8. ~~**Namensrecht:**~~ geklärt 29.11. — „Gastromops" ist in DPMA und EUIPO frei (0 Treffer über TMview), „GastroGrid" kollidiert mit einer aktiven Düsseldorfer Plattform (§ 5 MarkenG). Alt: DPMA/EUIPO auf eine Wortmarke „GastroGrid" prüfen — es gibt
    eine aktive Düsseldorfer Firma gleichen Namens. Deshalb die Marke **Gastromops**.
-8. `gastromops.de` war bei DENIC noch `free` → wenn sie da ist, an die Weiche
+9. `gastromops.de` war bei DENIC noch `free` → wenn sie da ist, an die Weiche
    hängen und die Nameserver zu Cloudflare umziehen.
 
 ## 6. Fallen, die Zeit gekostet haben

@@ -20,6 +20,9 @@
 //    ^AUFROLL.{rezeptID}.GERECHNET       = ISO-Datum
 //    ^AUFROLL.{rezeptID}.GERECHNET_VON   = User-ID
 //    ^AUFROLL.{rezeptID}.ZEILEN          = Anzahl
+//    ^AUFROLL.{rezeptID}.GEPRUEFT_VON    = wer abgezeichnet hat
+//    ^AUFROLL.{rezeptID}.GEPRUEFT_AM     = ISO-Datum
+//    ^AUFROLL.{rezeptID}.GEPRUEFT_STAND  = Fingerabdruck des abgezeichneten Ergebnisses
 //
 //  Die getippte Liste in ^ALLERGEN.REZEPT.* wird NICHT angefasst.
 //  Zwei Quellen, eine sichtbare Differenz — entschieden wird von Hand.
@@ -188,5 +191,50 @@ enum AllergenAufrollBruecke {
         return (ergebnis,
                 AllergenAufroller.abgleich(gerechnet: ergebnis, getippt: treffer?.enthaelt ?? []),
                 treffer != nil)
+    }
+
+    // MARK: - Die Pruef-Unterschrift (§ 4 Abs. 4 LMIDV)
+
+    /// Zeichnet das AKTUELLE Ergebnis ab. Mitgeschrieben wird ein Fingerabdruck
+    /// des Ergebnisses — nicht aus Misstrauen, sondern weil eine Unterschrift
+    /// fuer das gilt, was jemand gelesen hat. Haengt danach jemand eine Zutat
+    /// an, ist sie hinfaellig und muss neu geleistet werden.
+    @discardableResult
+    static func zeichneAb(rezeptID: String, von: String, jetzt: Date = Date()) -> Bool {
+        guard let ergebnis = rolleAuf(rezeptID: rezeptID, schreiben: false) else { return false }
+        let wer = von.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !wer.isEmpty else { return false }
+        // Man kann nichts abzeichnen, was Luecken hat. Sonst steht auf dem
+        // Bildschirm eine Unterschrift ueber einem gesperrten Blatt — und
+        // irgendwann glaubt jemand der Unterschrift statt der Sperre.
+        guard ergebnis.istVollstaendig else { return false }
+        let brain = TheBrain.shared
+        let p = "^AUFROLL.\(rezeptID)"
+        brain.set("\(p).GEPRUEFT_VON", wer)
+        brain.set("\(p).GEPRUEFT_AM", ISO8601DateFormatter().string(from: jetzt))
+        brain.set("\(p).GEPRUEFT_STAND", AushangBauer.fingerabdruck(ergebnis: ergebnis))
+        return true
+    }
+
+    /// Die gueltige Unterschrift, oder nil. Nil heisst entweder "nie abgezeichnet"
+    /// oder "seitdem hat sich das Rezept geaendert" — `istHinfaellig` sagt, welches.
+    static func unterschrift(rezeptID: String, zu ergebnis: AufrollErgebnis)
+        -> (von: String, am: String, istHinfaellig: Bool)? {
+        let brain = TheBrain.shared
+        let p = "^AUFROLL.\(rezeptID)"
+        guard let von: String = brain.get("\(p).GEPRUEFT_VON"), !von.isEmpty else { return nil }
+        let am: String = brain.get("\(p).GEPRUEFT_AM") ?? ""
+        let stand: String = brain.get("\(p).GEPRUEFT_STAND") ?? ""
+        let jetzt = AushangBauer.fingerabdruck(ergebnis: ergebnis)
+        return (von, am, stand != jetzt)
+    }
+
+    /// Nimmt die Abzeichnung zurueck — zum Beispiel, wenn sie hinfaellig wurde.
+    static func unterschriftLoeschen(rezeptID: String) {
+        let brain = TheBrain.shared
+        let p = "^AUFROLL.\(rezeptID)"
+        brain.kill("\(p).GEPRUEFT_VON")
+        brain.kill("\(p).GEPRUEFT_AM")
+        brain.kill("\(p).GEPRUEFT_STAND")
     }
 }

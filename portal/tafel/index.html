@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buffettafel</title>
+<!--
+  Die Buffettafel — Stufe 0 des Buffet-Segments (29.11.2026).
+
+  Diese Seite denkt sich NICHTS aus. Sie zeigt tafel.json, das aus
+  BuffettafelBauer kommt, das aus AushangMatrix kommt, das aus den
+  abgezeichneten Aufroll-Ergebnissen kommt.
+
+  Drei Regeln stecken in dieser Datei, und alle drei sind dieselbe Regel:
+  ein Schild darf nie etwas behaupten, was niemand geprueft hat.
+
+  1. Ein Gericht "in Pruefung" bekommt KEINE leere Allergenliste zu sehen,
+     sondern einen Satz. Eine leere Liste hiesse "enthaelt keines der 14".
+  2. Ist die Tafel aelter als MAX_ALTER_STUNDEN, legt sich ein roter Balken
+     darueber. Ein Bildschirm zeigt sein letztes Bild weiter, auch wenn
+     niemand mehr Daten schickt — er muss selbst merken, dass er alt ist.
+  3. Faellt die Verbindung aus, steht das OBEN und nicht im Log. Ein
+     schoenes falsches Schild ist schlimmer als ein schwarzes.
+-->
+<style>
+  :root {
+    --grund:    #11161d;
+    --karte:    #1b232e;
+    --rand:     #2d3847;
+    --schrift:  #f3f6fa;
+    --leise:    #9aa8bb;
+    --warn:     #f0a030;
+    --rot:      #e0443a;
+    --gut:      #5ac08a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--grund); color: var(--schrift);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: clamp(16px, 1.9vh, 30px);
+    line-height: 1.35; overflow: hidden;
+  }
+  .rahmen { display: flex; flex-direction: column; height: 100vh; padding: 2.2vh 2.4vw 0; }
+
+  /* ---- Warnbalken: liegen oben, nicht im Protokoll ---- */
+  .balken { display: none; margin-bottom: 1.4vh; padding: .9em 1.1em; border-radius: .5em;
+            font-weight: 700; font-size: 1.05em; }
+  .balken.an { display: block; }
+  .balken.rot { background: var(--rot); color: #fff; }
+
+  /* ---- Kopf ---- */
+  header { border-bottom: 2px solid var(--rand); padding-bottom: 1.2vh; margin-bottom: 1.6vh; }
+  h1 { margin: 0; font-size: 1.9em; letter-spacing: -.01em; }
+  .unterzeile { margin-top: .25em; color: var(--leise); font-size: .78em; }
+
+  /* ---- Gerichte ---- */
+  .liste { flex: 1; overflow: hidden; position: relative; }
+  .lauf { position: absolute; inset: 0 0 auto 0; display: grid; gap: 1.2vh;
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 26em), 1fr)); }
+  .gericht { background: var(--karte); border: 1px solid var(--rand);
+             border-radius: .6em; padding: 1em 1.1em; }
+  .gericht.pruefung { border-color: var(--warn); }
+  .kopfzeile { display: flex; align-items: baseline; gap: .6em; }
+  .nr { color: var(--leise); font-variant-numeric: tabular-nums; font-size: .8em; }
+  .name { font-size: 1.25em; font-weight: 700; }
+  .marken { margin-top: .55em; display: flex; flex-wrap: wrap; gap: .4em; }
+  .marke { background: #26313f; border: 1px solid var(--rand); border-radius: .4em;
+           padding: .2em .55em; font-size: .78em; white-space: nowrap; }
+  .marke b { color: var(--warn); margin-right: .35em; }
+  .keines { color: var(--gut); font-size: .8em; margin-top: .5em; }
+  .hinweis { color: var(--warn); font-size: .85em; margin-top: .5em; font-weight: 600; }
+  .zusatz { color: var(--leise); font-size: .75em; margin-top: .45em; }
+
+  /* ---- Fuss ---- */
+  footer { border-top: 2px solid var(--rand); margin-top: 1.4vh; padding: 1vh 0 1.4vh;
+           color: var(--leise); font-size: .68em; }
+  footer .legende { margin-top: .4em; }
+</style>
+</head>
+<body>
+<div class="rahmen">
+
+  <div id="balkenAlt"  class="balken rot"></div>
+  <div id="balkenFunk" class="balken rot"></div>
+
+  <header>
+    <h1 id="betrieb">Buffettafel</h1>
+    <div class="unterzeile" id="unterzeile">wird geladen …</div>
+  </header>
+
+  <div class="liste"><div class="lauf" id="lauf"></div></div>
+
+  <footer>
+    <div id="fuss"></div>
+    <div class="legende" id="legende"></div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+// Ab wann eine Tafel als "nicht von heute" gilt. Ueber ?stunden=6 einstellbar.
+const MAX_ALTER_STUNDEN = Number(new URLSearchParams(location.search).get("stunden")) || 10;
+const HOLE_ALLE_MS = 60000;   // einmal pro Minute neu holen
+const ERWARTETE_VERSION = 1;
+
+let letzteTafel = null;
+let letzterErfolg = null;
+
+const $ = (id) => document.getElementById(id);
+
+/** Nichts aus den Daten wird je als HTML eingesetzt. */
+function setzeText(el, text) { el.textContent = text == null ? "" : String(text); }
+
+/** "Glutenhaltiges Getreide und daraus hergestellte Erzeugnisse" -> "Glutenhaltiges Getreide" */
+function kurz(text) {
+  return String(text || "").split(/ und daraus /)[0].trim();
+}
+
+/** Die Art ist die vom Gesetz verlangte Genauigkeit: lieber "Weizen" als "A". */
+function markeText(code, volltext, arten) {
+  const treffer = (arten || []).find((a) => a.startsWith(code + ":"));
+  return treffer ? treffer.slice(code.length + 1).trim() : kurz(volltext);
+}
+
+function zeichne(t) {
+  setzeText($("betrieb"), t.betrieb);
+  setzeText($("unterzeile"),
+    t.anschrift + " · Stand " + t.stand + " · freigegeben von " + t.freigabeVon);
+
+  const lauf = $("lauf");
+  lauf.replaceChildren();
+
+  for (const g of t.gerichte) {
+    const karte = document.createElement("div");
+    karte.className = "gericht" + (g.inPruefung ? " pruefung" : "");
+
+    const kopf = document.createElement("div");
+    kopf.className = "kopfzeile";
+    const nr = document.createElement("span");
+    nr.className = "nr"; setzeText(nr, g.nummer);
+    const name = document.createElement("span");
+    name.className = "name"; setzeText(name, g.name);
+    kopf.append(nr, name);
+    karte.append(kopf);
+
+    if (g.inPruefung) {
+      // Keine Liste. Eine leere Liste hiesse "enthaelt keines der 14".
+      const h = document.createElement("div");
+      h.className = "hinweis"; setzeText(h, g.hinweis);
+      karte.append(h);
+    } else if (!g.allergene.length) {
+      const k = document.createElement("div");
+      k.className = "keines"; setzeText(k, "enthält keines der 14 Allergene");
+      karte.append(k);
+    } else {
+      const marken = document.createElement("div");
+      marken.className = "marken";
+      for (const a of g.allergene) {
+        const m = document.createElement("span");
+        m.className = "marke";
+        const b = document.createElement("b"); setzeText(b, a.code);
+        m.append(b, document.createTextNode(markeText(a.code, a.text, g.arten)));
+        marken.append(m);
+      }
+      karte.append(marken);
+    }
+
+    if (!g.inPruefung && g.zusatz.length) {
+      const z = document.createElement("div");
+      z.className = "zusatz";
+      setzeText(z, g.zusatz.map((x) => x.klartext).filter(Boolean).join(" · "));
+      karte.append(z);
+    }
+    lauf.append(karte);
+  }
+
+  setzeText($("fuss"), t.fusshinweis);
+  setzeText($("legende"),
+    "A–N nach Anhang II LMIV: " +
+    t.legendeAllergene.map((a) => a.code + " " + kurz(a.text)).join(" · "));
+
+  pruefeAlter(t);
+  starteLauf();
+}
+
+/** Der Schirm muss selbst merken, dass er eine alte Tafel zeigt. */
+function pruefeAlter(t) {
+  const balken = $("balkenAlt");
+  const stand = Date.parse(t.standISO);
+  if (!Number.isFinite(stand)) {
+    balken.classList.add("an");
+    setzeText(balken, "Diese Tafel hat keinen lesbaren Stand. Bitte das Küchenteam fragen.");
+    return;
+  }
+  const stunden = (Date.now() - stand) / 3600000;
+  if (stunden > MAX_ALTER_STUNDEN) {
+    balken.classList.add("an");
+    setzeText(balken, "Diese Tafel ist nicht von heute (Stand " + t.stand +
+                      "). Bitte die Angaben beim Küchenteam erfragen.");
+  } else {
+    balken.classList.remove("an");
+  }
+}
+
+/** Faellt die Verbindung aus, steht das oben — nicht im Protokoll. */
+function zeigeFunkfehler(an) {
+  const balken = $("balkenFunk");
+  if (!an) { balken.classList.remove("an"); return; }
+  balken.classList.add("an");
+  const seit = letzterErfolg
+    ? " Letzte Aktualisierung: " + letzterErfolg.toLocaleTimeString("de-DE") + "."
+    : "";
+  setzeText(balken, "Keine Verbindung zur Küche." + seit +
+                    " Die Angaben können veraltet sein.");
+}
+
+async function hole() {
+  try {
+    const antwort = await fetch("tafel.json?t=" + Date.now(), { cache: "no-store" });
+    if (!antwort.ok) throw new Error("HTTP " + antwort.status);
+    const t = await antwort.json();
+    if (t.version !== ERWARTETE_VERSION) {
+      throw new Error("Tafel-Format " + t.version + ", erwartet " + ERWARTETE_VERSION);
+    }
+    letzteTafel = t;
+    letzterErfolg = new Date();
+    zeigeFunkfehler(false);
+    zeichne(t);
+  } catch (fehler) {
+    zeigeFunkfehler(true);
+    if (!letzteTafel) {
+      setzeText($("unterzeile"), "Keine Daten: " + fehler.message);
+    }
+  }
+}
+
+/* ---- Sanftes Weiterlaufen, wenn mehr Gerichte da sind als Platz ---- */
+let laufZeit = null;
+function starteLauf() {
+  if (laufZeit) { clearInterval(laufZeit); laufZeit = null; }
+  const fenster = document.querySelector(".liste");
+  const lauf = $("lauf");
+  lauf.style.transform = "translateY(0)";
+  const ueberstand = () => lauf.scrollHeight - fenster.clientHeight;
+  if (ueberstand() <= 4) return;
+
+  let y = 0, warten = 40;   // ~4 s stehen bleiben, dann weiter
+  laufZeit = setInterval(() => {
+    if (warten > 0) { warten--; return; }
+    y += 1;
+    if (y > ueberstand()) { y = 0; warten = 40; }
+    else if (y === ueberstand()) { warten = 40; }
+    lauf.style.transform = "translateY(" + (-y) + "px)";
+  }, 100);
+}
+
+hole();
+setInterval(hole, HOLE_ALLE_MS);
+window.addEventListener("resize", starteLauf);
+</script>
+</body>
+</html>

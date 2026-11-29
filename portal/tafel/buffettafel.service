@@ -1,0 +1,16 @@
+[Unit]
+Description=Buffettafel — liefert die Tafel lokal aus
+Documentation=https://github.com/AndreasPelczer/iMOPS-Gastro-Grid
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/buffettafel
+# Hoert ABSICHTLICH nur auf 127.0.0.1: die Tafel ist fuer den Schirm
+# an diesem Rechner, nicht fuer das Netz.
+ExecStart=/usr/bin/python3 -m http.server 8088 --bind 127.0.0.1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

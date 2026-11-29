@@ -1,0 +1,15 @@
+name = "gastro-portal"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true      # die Seite ruft gastro-portal.a-pelczer.workers.dev
+preview_urls = false    # keine zusaetzlichen Vorschau-Adressen offen lassen
+
+[vars]
+ERLAUBT = "https://pelczer.de,https://www.pelczer.de,http://localhost:8790"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gastro-portal"
+# Angelegt 28.11.2026 in WEUR (Westeuropa), wie funk-portal.
+database_id = "b8774ee0-05da-48bc-9cab-6908c454edd5"
+# Schluessel NICHT hier: `npx wrangler secret put KUNDEN_KEY` und `… ADMIN_KEY`

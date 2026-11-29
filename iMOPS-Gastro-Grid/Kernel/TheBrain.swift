@@ -389,9 +389,42 @@ final class TheBrain {
             break
         }
 
+        // 28.11.2026 — Punkt(e) am Ende abschneiden.
+        //
+        // WARUM: BrainPath.task(id, "") liefert "^TASK.{id}." — mit Punkt am Ende.
+        // Seit der Praezisierung des Vergleichs in Phase A
+        // (key == prefix || key.hasPrefix(prefix + ".")) suchte killTree dann nach
+        // "^TASK.{id}.." und loeschte NICHTS. Betroffen waren
+        // TaskRepository.completeTask und KernelBridge.removeJob: abgeschlossene
+        // Auftraege blieben in ^TASK stehen (die Liste wurde nie kuerzer, der
+        // Meier-Score zaehlte sie weiter als offen), und removeJob loeschte gar nichts.
+        // Gefunden am 28.11.2026 durch KernelBridgeTests + IdempotenzGateTests.
+        var wurzel = prefix
+        while wurzel.hasSuffix(".") { wurzel.removeLast() }
+
+        // SICHERUNG: ein Prefix, das nach dem Abschneiden nur noch "^" ist, wuerde den
+        // gesamten Kernel loeschen. Das ist nie eine beabsichtigte Operation —
+        // dafuer gibt es resetAllData().
+        guard wurzel.count > 1 else {
+            logger.error("KILLTREE verweigert: '\(prefix)' wuerde den gesamten Kernel loeschen")
+            if audit {
+                auditTrail?.log(
+                    action: "KILLTREE_DENIED",
+                    key: prefix,
+                    userId: kernelQueue.sync { storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM" },
+                    details: "Prefix nach Bereinigung zu kurz",
+                    actorType: "system",
+                    objectType: "Kernel",
+                    result: "DENIED",
+                    reason: "Ein Prefix ohne Namensraum wuerde alles loeschen"
+                )
+            }
+            return
+        }
+
         let userId: String = kernelQueue.sync {
             let uid = storage["^NAV.ACTIVE_USER"] as? String ?? "SYSTEM"
-            let keysToRemove = storage.keys.filter { $0 == prefix || $0.hasPrefix(prefix + ".") }
+            let keysToRemove = storage.keys.filter { $0 == wurzel || $0.hasPrefix(wurzel + ".") }
             for k in keysToRemove {
                 storage.removeValue(forKey: k)
             }
@@ -399,9 +432,11 @@ final class TheBrain {
             return uid
         }
 
+        // Journal und Audit tragen die BEREINIGTE Wurzel, damit ein Replay
+        // genau dasselbe loescht wie der Originallauf.
         if audit {
-            journal?.append(type: .killTree, path: prefix, userId: userId)
-            auditTrail?.log(action: "KILLTREE", key: prefix, userId: userId, result: "OK")
+            journal?.append(type: .killTree, path: wurzel, userId: userId)
+            auditTrail?.log(action: "KILLTREE", key: wurzel, userId: userId, result: "OK")
         }
     }
 

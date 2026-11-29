@@ -32,6 +32,9 @@ enum BrainNamespace: String {
     case produkt = "^PRODUKT"
     case zutat = "^ZUTAT"
     case lexikon = "^LEXIKON"
+    // Allergen-Aufroller (28.11.2026)
+    case aufroll = "^AUFROLL"      // gerechnetes Ergebnis je Rezept
+    case zutatmap = "^ZUTATMAP"    // bestaetigte Zutat -> Produkt
 }
 
 /// BrainPath kapselt einen Global-Key.
@@ -109,6 +112,19 @@ struct BrainPath: Hashable, CustomStringConvertible {
 
     static func lexikon(_ id: String, _ field: String) -> BrainPath {
         BrainPath("\(BrainNamespace.lexikon.rawValue).\(id).\(field)")
+    }
+
+    // MARK: - Allergen-Aufroller
+
+    /// Gerechnetes Allergen-/Zusatzstoff-Ergebnis eines Rezepts.
+    static func aufroll(_ rezeptID: String, _ field: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.aufroll.rawValue).\(rezeptID).\(field)")
+    }
+
+    /// Bestaetigte Zuordnung Zutatenname -> Produkt-ID.
+    /// Schluessel MUSS ueber ZutatName.schluessel() laufen: TheBrain verbietet Leerzeichen.
+    static func zutatmap(_ schluessel: String) -> BrainPath {
+        BrainPath("\(BrainNamespace.zutatmap.rawValue).\(schluessel)")
     }
 }
 

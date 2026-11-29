@@ -324,7 +324,7 @@
         "typ": "Lieferant",
         "beschreibung": "Dickflüssige Würzsauce. Enthält Austernextrakt (R). Ideal zum Glasieren von Fleisch.\\",
         "metadata": {
-            "allergene": "D, R",
+            "allergene": "D, N",
             "zusatzstoffe": "",
             "kcal_100g": "120",
             "fett": "0.2",
@@ -9640,7 +9640,7 @@
         "saison": "Ganzjährig"
       },
       "metadata": {
-        "allergene": "K",
+        "allergene": "F",
         "zusatzstoffe": "",
         "kcal_100g": "",
         "fett": "",
@@ -9735,7 +9735,7 @@
         "saison": "Ganzjährig"
       },
       "metadata": {
-        "allergene": "G",
+        "allergene": "C",
         "zusatzstoffe": "",
         "kcal_100g": "",
         "fett": "",

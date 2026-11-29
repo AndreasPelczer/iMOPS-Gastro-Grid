@@ -1,0 +1,1383 @@
+{
+ "stand": "2026-11-28",
+ "quelle": "Anhang II VO (EU) Nr. 1169/2011; Hervorhebungspflicht Art. 21 Abs. 1 b LMIV",
+ "hinweis": "Lesehilfe, keine Deklaration. Jeder Fund ist ein Vorschlag, den ein Mensch bestaetigt.",
+ "nicht": [
+  {
+   "wort": "buchweizen",
+   "codes": [
+    "A"
+   ]
+  },
+  {
+   "wort": "kokosnuss",
+   "codes": []
+  },
+  {
+   "wort": "kokosmilch",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "kokosöl",
+   "codes": []
+  },
+  {
+   "wort": "kokosoel",
+   "codes": []
+  },
+  {
+   "wort": "kokosblüten",
+   "codes": []
+  },
+  {
+   "wort": "kokosraspel",
+   "codes": []
+  },
+  {
+   "wort": "muskatnuss",
+   "codes": [
+    "H"
+   ]
+  },
+  {
+   "wort": "muskat",
+   "codes": [
+    "H"
+   ]
+  },
+  {
+   "wort": "erdmandel",
+   "codes": [
+    "H",
+    "E"
+   ]
+  },
+  {
+   "wort": "eisbergsalat",
+   "codes": [
+    "C"
+   ]
+  },
+  {
+   "wort": "eisberg",
+   "codes": [
+    "C"
+   ]
+  },
+  {
+   "wort": "eisen",
+   "codes": [
+    "C"
+   ]
+  },
+  {
+   "wort": "eiche",
+   "codes": [
+    "C"
+   ]
+  },
+  {
+   "wort": "milchsäure",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "milchsaeure",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "buttersäure",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "butterbirne",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "butternut",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "reismilch",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "hafermilch",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "sojamilch",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "mandelmilch",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "sojasprossen",
+   "codes": []
+  },
+  {
+   "wort": "essig",
+   "codes": []
+  },
+  {
+   "wort": "weinessig",
+   "codes": []
+  },
+  {
+   "wort": "branntweinessig",
+   "codes": [
+    "A"
+   ]
+  },
+  {
+   "wort": "nussbutter",
+   "codes": [
+    "G"
+   ]
+  },
+  {
+   "wort": "fischwasser",
+   "codes": [
+    "D"
+   ]
+  }
+ ],
+ "begriffe": [
+  {
+   "wort": "weizen",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "dinkel",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "roggen",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "gerste",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "hafer",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "khorasan",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "kamut",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "emmer",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "einkorn",
+   "code": "A",
+   "teilwort": true
+  },
+  {
+   "wort": "grieß",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "griess",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "bulgur",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "couscous",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "seitan",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "malz",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "gerstenmalz",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "malzextrakt",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "paniermehl",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "semmelbrösel",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "semmelbroesel",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "gluten",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "graham",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "panade",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "paniert",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "nudeln",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "teigwaren",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "zwieback",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "knödelbrot",
+   "code": "A",
+   "teilwort": false
+  },
+  {
+   "wort": "garnele",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "garnelen",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "krabbe",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "krabben",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "hummer",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "languste",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "scampi",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "shrimps",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "krill",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "flusskrebs",
+   "code": "B",
+   "teilwort": false
+  },
+  {
+   "wort": "ei",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "eier",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "eigelb",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "eiklar",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "eiweiß",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "eiweiss",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "volleipulver",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "eipulver",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "trockenei",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "hühnerei",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "huehnerei",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "hühnereiweiß",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "hühnereiklar",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "vollei",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "flüssigei",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "eiprodukt",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "lysozym",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "ovalbumin",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "eiernudeln",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "mayonnaise",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "remoulade",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "aioli",
+   "code": "C",
+   "teilwort": false
+  },
+  {
+   "wort": "fisch",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "lachs",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "thunfisch",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "sardelle",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "sardellen",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "anchovis",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "anchovies",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "hering",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "matjes",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "kabeljau",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "dorsch",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "seelachs",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "forelle",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "makrele",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "sardine",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "sardinen",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "rotbarsch",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "zander",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "wels",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "scholle",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "seezunge",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "steinbutt",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "fischsauce",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "fischfond",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "worcestersauce",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "worcestershire",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "surimi",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "kaviar",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "rogen",
+   "code": "D",
+   "teilwort": false
+  },
+  {
+   "wort": "erdnuss",
+   "code": "E",
+   "teilwort": false
+  },
+  {
+   "wort": "erdnüsse",
+   "code": "E",
+   "teilwort": false
+  },
+  {
+   "wort": "erdnuesse",
+   "code": "E",
+   "teilwort": false
+  },
+  {
+   "wort": "erdnussöl",
+   "code": "E",
+   "teilwort": false
+  },
+  {
+   "wort": "erdnussoel",
+   "code": "E",
+   "teilwort": false
+  },
+  {
+   "wort": "erdnussbutter",
+   "code": "E",
+   "teilwort": false
+  },
+  {
+   "wort": "erdnussmus",
+   "code": "E",
+   "teilwort": false
+  },
+  {
+   "wort": "soja",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojabohne",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojabohnen",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojalecithin",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojaöl",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojaoel",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojamehl",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojasauce",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojasoße",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojamilch",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojadrink",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "tofu",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "tempeh",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "miso",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "edamame",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojaeiweiß",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojaeiweiss",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "sojaprotein",
+   "code": "F",
+   "teilwort": false
+  },
+  {
+   "wort": "milch",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "vollmilch",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "magermilch",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "milchpulver",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "magermilchpulver",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "vollmilchpulver",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "sahne",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "rahm",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "schlagsahne",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "butter",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "butterreinfett",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "butterschmalz",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "käse",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "kaese",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "molke",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "molkenpulver",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "molkeneiweiß",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "laktose",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "lactose",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "joghurt",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "jogurt",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "quark",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "schmand",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "sauerrahm",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "creme fraiche",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "crème fraîche",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "mascarpone",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "frischkäse",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "frischkaese",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "kasein",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "casein",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "caseinat",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "milcheiweiß",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "milcheiweiss",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "buttermilch",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "kondensmilch",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "ghee",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "parmesan",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "mozzarella",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "gouda",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "emmentaler",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "gruyère",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "gruyere",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "feta",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "ricotta",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "obatzer",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "sauermilch",
+   "code": "G",
+   "teilwort": false
+  },
+  {
+   "wort": "mandel",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "mandeln",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "mandelmilch",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "mandeldrink",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "haselnuss",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "haselnüsse",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "haselnuesse",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "walnuss",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "walnüsse",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "walnuesse",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "cashew",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "cashewkerne",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "pekannuss",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "pekannüsse",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "paranuss",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "paranüsse",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "pistazie",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "pistazien",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "macadamia",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "queenslandnuss",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "marzipan",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "persipan",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "nougat",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "krokant",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "mandelmus",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "nussmus",
+   "code": "H",
+   "teilwort": false
+  },
+  {
+   "wort": "sellerie",
+   "code": "I",
+   "teilwort": false
+  },
+  {
+   "wort": "knollensellerie",
+   "code": "I",
+   "teilwort": false
+  },
+  {
+   "wort": "staudensellerie",
+   "code": "I",
+   "teilwort": false
+  },
+  {
+   "wort": "selleriesalz",
+   "code": "I",
+   "teilwort": false
+  },
+  {
+   "wort": "sellerieextrakt",
+   "code": "I",
+   "teilwort": false
+  },
+  {
+   "wort": "senf",
+   "code": "J",
+   "teilwort": false
+  },
+  {
+   "wort": "senfkörner",
+   "code": "J",
+   "teilwort": false
+  },
+  {
+   "wort": "senfkoerner",
+   "code": "J",
+   "teilwort": false
+  },
+  {
+   "wort": "senfmehl",
+   "code": "J",
+   "teilwort": false
+  },
+  {
+   "wort": "senfsaat",
+   "code": "J",
+   "teilwort": false
+  },
+  {
+   "wort": "dijonsenf",
+   "code": "J",
+   "teilwort": false
+  },
+  {
+   "wort": "senfpulver",
+   "code": "J",
+   "teilwort": false
+  },
+  {
+   "wort": "sesam",
+   "code": "K",
+   "teilwort": false
+  },
+  {
+   "wort": "sesamsamen",
+   "code": "K",
+   "teilwort": false
+  },
+  {
+   "wort": "sesamöl",
+   "code": "K",
+   "teilwort": false
+  },
+  {
+   "wort": "sesamoel",
+   "code": "K",
+   "teilwort": false
+  },
+  {
+   "wort": "tahini",
+   "code": "K",
+   "teilwort": false
+  },
+  {
+   "wort": "tahin",
+   "code": "K",
+   "teilwort": false
+  },
+  {
+   "wort": "halva",
+   "code": "K",
+   "teilwort": false
+  },
+  {
+   "wort": "schwefeldioxid",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "sulfit",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "sulfite",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "natriumsulfit",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "kaliumdisulfit",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "natriumdisulfit",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "geschwefelt",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "e220",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "e221",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "e222",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "e223",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "e224",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "e226",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "e227",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "e228",
+   "code": "L",
+   "teilwort": false
+  },
+  {
+   "wort": "lupine",
+   "code": "M",
+   "teilwort": false
+  },
+  {
+   "wort": "lupinen",
+   "code": "M",
+   "teilwort": false
+  },
+  {
+   "wort": "lupinenmehl",
+   "code": "M",
+   "teilwort": false
+  },
+  {
+   "wort": "lupineneiweiß",
+   "code": "M",
+   "teilwort": false
+  },
+  {
+   "wort": "lupineneiweiss",
+   "code": "M",
+   "teilwort": false
+  },
+  {
+   "wort": "muschel",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "muscheln",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "miesmuschel",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "miesmuscheln",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "auster",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "austern",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "austernsauce",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "jakobsmuschel",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "venusmuschel",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "tintenfisch",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "calamari",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "kalmar",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "sepia",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "oktopus",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "pulpo",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "weinbergschnecke",
+   "code": "N",
+   "teilwort": false
+  },
+  {
+   "wort": "schnecken",
+   "code": "N",
+   "teilwort": false
+  }
+ ]
+}

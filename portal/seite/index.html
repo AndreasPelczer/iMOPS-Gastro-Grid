@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vier Fragen an die Küche</title>
+<script>
+// Adresse des Portals. Lokal: npx wrangler dev --local --port 8787
+var API = location.hostname === 'localhost'
+  ? 'http://localhost:8787'
+  : 'https://gastro-portal.a-pelczer.workers.dev';
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: ein schmaler Streifen, wie ein Bon am Pass — Fragen untereinander, nichts nebeneinander, was man am Handy auseinanderziehen muss. */
+:root{
+  --papier:#f7f5ef; --papier-2:#efece3; --linie:#d8d3c6;
+  --tinte:#1c1a16; --tinte-2:#5e584c;
+  --marke:#1f4e79;        /* Küchenblau, der einzige Akzent */
+  --sperre:#a8201a;       /* nur für Sperren, nie dekorativ */
+  --frei:#2d6a3f;
+  --schrift:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --titel:"IBM Plex Sans Condensed",var(--schrift);
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --papier:#15171a; --papier-2:#1d2024; --linie:#30353b;
+  --tinte:#e8e6e1; --tinte-2:#9aa0a8;
+  --marke:#7fb2e5; --sperre:#e87c76; --frei:#74c48c;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --papier:#15171a; --papier-2:#1d2024; --linie:#30353b;
+  --tinte:#e8e6e1; --tinte-2:#9aa0a8;
+  --marke:#7fb2e5; --sperre:#e87c76; --frei:#74c48c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--papier);color:var(--tinte);font-family:var(--schrift);line-height:1.55;margin:0}
+.huelle{max-width:44rem;margin:0 auto;padding-block:2.5rem 4rem;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--titel);font-size:clamp(1.9rem,6vw,2.7rem);line-height:1.05;margin:0 0 .6rem;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--titel);font-size:1.3rem;margin:0 0 .4rem;letter-spacing:.01em}
+p{margin:0 0 .9rem;max-width:62ch}
+.vor{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--tinte-2);margin:0 0 .5rem}
+.lead{font-size:1.05rem;color:var(--tinte-2);max-width:58ch}
+hr{border:0;border-top:1px solid var(--linie);margin:2.5rem 0}
+
+/* Allergen-Leiste: die echten Codes A–N, wie sie auf der Karte stehen */
+.codes{display:flex;flex-wrap:wrap;gap:.3rem;margin:1.2rem 0 0}
+.codes span{font-family:var(--mono);font-size:.78rem;border:1px solid var(--linie);
+  background:var(--papier-2);padding:.18rem .42rem;border-radius:2px;color:var(--tinte-2)}
+.codes span b{color:var(--tinte);font-weight:500}
+
+/* Übersicht */
+.hat{display:grid;gap:.1rem;margin:1rem 0 0;border:1px solid var(--linie);border-radius:3px;overflow:hidden}
+.hat>div{background:var(--papier-2);padding:.75rem .9rem;display:flex;gap:.9rem;align-items:baseline;border-bottom:1px solid var(--linie)}
+.hat>div:last-child{border-bottom:0}
+.hat .zahl{font-family:var(--mono);font-weight:500;color:var(--marke);min-width:4.2rem;font-variant-numeric:tabular-nums}
+.hat .was{min-width:0}
+.hat .was strong{font-weight:600}
+.hat .was em{display:block;font-style:normal;font-size:.88rem;color:var(--tinte-2)}
+
+.merk{border-left:3px solid var(--marke);background:var(--papier-2);padding:.9rem 1rem;margin:1.4rem 0;border-radius:0 3px 3px 0}
+.merk p:last-child{margin-bottom:0}
+.merk.rot{border-left-color:var(--sperre)}
+
+/* Fragen */
+.frage{margin:2.2rem 0 0;padding-top:1.6rem;border-top:1px solid var(--linie)}
+.frage:first-of-type{border-top:0;padding-top:0}
+.nr{font-family:var(--mono);color:var(--marke);font-size:.8rem;letter-spacing:.08em}
+fieldset{border:0;margin:.8rem 0 0;padding:0}
+legend{padding:0}
+.wahl{display:grid;gap:.5rem}
+label.opt{display:flex;gap:.7rem;align-items:flex-start;border:1px solid var(--linie);
+  background:var(--papier-2);padding:.7rem .85rem;border-radius:3px;cursor:pointer}
+label.opt:hover{border-color:var(--marke)}
+label.opt:focus-within{outline:2px solid var(--marke);outline-offset:2px}
+label.opt input{margin:.25rem 0 0;accent-color:var(--marke);flex:none}
+label.opt span{min-width:0}
+label.opt em{display:block;font-style:normal;font-size:.85rem;color:var(--tinte-2)}
+textarea,input[type=text]{width:100%;font-family:var(--schrift);font-size:1rem;
+  background:var(--papier);color:var(--tinte);border:1px solid var(--linie);
+  border-radius:3px;padding:.6rem .7rem;margin-top:.6rem}
+textarea{min-height:4.5rem;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--marke);outline-offset:1px;border-color:var(--marke)}
+.hint{font-size:.85rem;color:var(--tinte-2);margin:.45rem 0 0}
+
+/* Abschluss */
+.knopf{font-family:var(--schrift);font-size:1rem;font-weight:600;border:0;border-radius:3px;
+  background:var(--marke);color:var(--papier);padding:.75rem 1.3rem;cursor:pointer}
+.knopf:hover{filter:brightness(1.1)}
+.knopf.zweit{background:transparent;color:var(--marke);border:1px solid var(--marke)}
+.knopf:disabled{opacity:.45;cursor:default}
+.knoepfe{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.2rem}
+pre.zettel{font-family:var(--mono);font-size:.82rem;white-space:pre-wrap;word-break:break-word;
+  background:var(--papier-2);border:1px solid var(--linie);border-radius:3px;padding:1rem;margin:1.2rem 0 0;max-height:26rem;overflow:auto}
+.stand{font-family:var(--mono);font-size:.82rem;margin-top:.8rem}
+.stand.ok{color:var(--frei)} .stand.na{color:var(--tinte-2)}
+.vorlage{margin-top:.9rem}
+.vorlage summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--marke)}
+.vorlage pre{font-family:var(--mono);font-size:.78rem;white-space:pre-wrap;word-break:break-word;
+  background:var(--papier);border:1px solid var(--linie);border-radius:3px;padding:.9rem;margin:.7rem 0}
+.vorlage .knopf{font-size:.85rem;padding:.45rem .9rem}
+.kontakt{font-family:var(--mono);font-size:1rem;background:var(--papier-2);
+  border:1px solid var(--linie);border-radius:3px;padding:.9rem 1rem;line-height:1.8}
+.kontakt a{color:var(--marke);font-weight:500}
+footer{margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--linie);font-size:.85rem;color:var(--tinte-2)}
+footer code{font-family:var(--mono);font-size:.82em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head>
+<body>
+<div class="huelle">
+
+  <p class="vor">Obere Metzgerei Franz Winterhalter · Catering</p>
+  <h1>Vier Fragen an die Küche</h1>
+  <p class="lead">Günther, damit ich nicht ins Blaue baue: vier Fragen, zehn Minuten.
+  Danach weiß ich, ob das bei euch in zwei Wochen läuft oder in zwei Monaten.
+  Oben steht, was schon fertig ist.</p>
+
+  <div class="codes" aria-label="Die 14 kennzeichnungspflichtigen Allergene">
+    <span><b>A</b> Gluten</span><span><b>B</b> Krebstiere</span><span><b>C</b> Ei</span>
+    <span><b>D</b> Fisch</span><span><b>E</b> Erdnuss</span><span><b>F</b> Soja</span>
+    <span><b>G</b> Milch</span><span><b>H</b> Schalenfrüchte</span><span><b>I</b> Sellerie</span>
+    <span><b>J</b> Senf</span><span><b>K</b> Sesam</span><span><b>L</b> Sulfite</span>
+    <span><b>M</b> Lupine</span><span><b>N</b> Weichtiere</span>
+  </div>
+
+  <hr>
+
+  <h2>Was schon steht</h2>
+  <p>Kein Prospekt, sondern Zustand. Die Zahlen sind gemessen, nicht geschätzt.</p>
+  <div class="hat">
+    <div><span class="zahl">rechnet</span><span class="was"><strong>Allergene aus den Zutaten</strong>
+      <em>Rezept rein, A–N und die Zusatzstoffe im Klartext raus. Nicht getippt, sondern gerechnet.</em></span></div>
+    <div><span class="zahl">134</span><span class="was"><strong>Zutaten mit Allergenen im Grundstamm</strong>
+      <em>Aus meinem Ausbildungsbuch, mit Lagerung und Saison. Dazu 20 Grundsaucen mit Bestandteilen.</em></span></div>
+    <div><span class="zahl">94</span><span class="was"><strong>Positionen aus eurem Catering-Katalog eingelesen</strong>
+      <em>Mit den dort genannten Bestandteilen — 57 davon bringen ihre Zusammensetzung schon mit.</em></span></div>
+    <div><span class="zahl">sperrt</span><span class="was"><strong>bei jeder Lücke</strong>
+      <em>Fehlt eine Zutat oder ist eine nicht deklariert, kommt kein Aushang raus, sondern ein Hinweis welche.</em></span></div>
+    <div><span class="zahl">§ 4</span><span class="was"><strong>LMIDV Abs. 4 Nr. 2 — die Aufzeichnung</strong>
+      <em>Mündliche Auskunft ist nur erlaubt, wenn eine Aufzeichnung über die verwendeten Zutaten vorliegt und für die Behörde sofort zugänglich ist. Genau die erzeugt das Ding.</em></span></div>
+    <div><span class="zahl">§ 5</span><span class="was"><strong>LMZDV — Zusatzstoffe im Wortlaut</strong>
+      <em>„mit Phosphat", „mit Konservierungsstoff" statt E-Nummern, und über dasselbe Medium wie die Allergene.</em></span></div>
+    <div><span class="zahl">siegelt</span><span class="was"><strong>jede Angabe mit Datum und Namen</strong>
+      <em>Wer hat wann was bestätigt. Das ist der Teil, der vor einem Kontrolleur trägt.</em></span></div>
+  </div>
+
+  <div class="merk">
+    <p><strong>Was ich in eurem Katalog gesehen habe:</strong> auf den zehn Seiten steht keine
+    Allergen- oder Zusatzstoffangabe — die einzige Fußnote betrifft die Weißwürste, die kalt rausgehen.
+    Das muss nichts heißen, § 4 Abs. 3 LMIDV erlaubt auch Beilage, Aushang oder mündlich.
+    Ich will nur wissen, was ihr heute beilegt, damit ich nichts doppelt baue. Das ist Frage 1.</p>
+  </div>
+
+  <hr>
+
+  <form id="bogen">
+
+    <section class="frage">
+      <p class="nr">Frage 1</p>
+      <h2>Womit macht ihr die Zusatzstoffe und Allergene heute?</h2>
+      <fieldset>
+        <div class="wahl">
+          <label class="opt"><input type="radio" name="f1" value="Excel-Liste"><span><strong>Excel-Liste</strong><em>Eine Tabelle, die jemand pflegt</em></span></label>
+          <label class="opt"><input type="radio" name="f1" value="Ordner auf Papier"><span><strong>Ordner auf Papier</strong><em>Allergenordner, Blätter, Karteikarten</em></span></label>
+          <label class="opt"><input type="radio" name="f1" value="im Kopf vom Küchenchef"><span><strong>Im Kopf</strong><em>Wer kocht, weiß es — aufgeschrieben ist wenig</em></span></label>
+          <label class="opt"><input type="radio" name="f1" value="Software vorhanden"><span><strong>Da ist schon Software</strong><em>Dann schreib unten bitte welche</em></span></label>
+        </div>
+        <textarea name="f1_text" placeholder="Was legt ihr bei der Auslieferung bei? Und wer pflegt das?"></textarea>
+      </fieldset>
+    </section>
+
+    <section class="frage">
+      <p class="nr">Frage 2</p>
+      <h2>Wie kommen die Lieferanten-Datenblätter rein?</h2>
+      <p class="hint">Das ist die Frage, die über die Dauer entscheidet. Wenn die Datenblätter gesammelt
+      sind, geht es schnell. Wenn man sie suchen muss, dauert das Suchen länger als das Eintippen.</p>
+
+      <div class="merk">
+        <p><strong>Falls ihr sie nicht habt: ihr habt ein Recht darauf.</strong>
+        Nach <strong>Art. 8 Abs. 8 LMIV</strong> muss ein Lieferant dafür sorgen, dass der
+        Betrieb, der bei ihm kauft, „ausreichende Informationen erhält", um seine eigenen
+        Kennzeichnungspflichten erfüllen zu können. Bei loser Ware steht dasselbe in Abs. 6,
+        bei vorverpackter in Abs. 7 — dort dürfen die Angaben auch auf den Handelspapieren
+        stehen. Du bittest also nicht um einen Gefallen.</p>
+        <p style="margin-top:.6rem">Entscheidend ist nur, <em>wie</em> du fragst. „Schicken Sie
+        mir die Datenblätter" bringt dir dreihundert PDFs. Frag nach <strong>einer Datei mit
+        den Artikeln, die ihr bezieht</strong> — dann bekommst du eine Tabelle, und wir sind
+        in Tagen fertig statt in Wochen.</p>
+        <details class="vorlage">
+          <summary>Fertiger Text für den Außendienst — zum Kopieren</summary>
+          <pre id="liefertext">Betreff: Allergene und Zusatzstoffe zu unserem Artikelstamm — Kundennummer [eintragen]
+
+Sehr geehrte Damen und Herren,
+
+wir stellen unsere Allergen- und Zusatzstoffdokumentation auf ein System um und
+benötigen dafür Ihre Produktangaben in verarbeitbarer Form.
+
+Bitte senden Sie uns eine Datei (Excel oder CSV) mit allen Artikeln, die wir bei
+Ihnen beziehen, und je Artikel:
+
+  - Artikelnummer und Bezeichnung
+  - Gebindegröße
+  - die 14 Allergene nach Anhang II der VO (EU) Nr. 1169/2011
+  - die kennzeichnungspflichtigen Zusatzstoffe
+  - das Zutatenverzeichnis
+
+Einzelne PDF-Datenblätter helfen uns nicht weiter — wir benötigen den Artikelstamm
+in einer Datei.
+
+Bitte nennen Sie uns außerdem den Stand der Angaben und auf welchem Weg Sie uns
+über Rezepturänderungen informieren.
+
+Rechtsgrundlage ist Artikel 8 Absatz 6 bis 8 der Verordnung (EU) Nr. 1169/2011.
+
+Falls Sie ein Kundenportal mit Spezifikationsexport anbieten, genügt uns auch ein
+Zugang dorthin.
+
+Vielen Dank und freundliche Grüße</pre>
+          <button type="button" class="knopf zweit" data-kopieren="liefertext">Text kopieren</button>
+        </details>
+      </div>
+
+      <fieldset>
+        <div class="wahl">
+          <label class="opt"><input type="radio" name="f2" value="PDF per Mail, gesammelt"><span><strong>PDF per Mail — und gesammelt</strong><em>Liegen in einem Ordner, man findet sie</em></span></label>
+          <label class="opt"><input type="radio" name="f2" value="PDF per Mail, nicht gesammelt"><span><strong>PDF per Mail — aber verstreut</strong><em>Irgendwo im Postfach</em></span></label>
+          <label class="opt"><input type="radio" name="f2" value="Datei vom Lieferanten"><span><strong>Als Datei vom Lieferanten</strong><em>Excel, CSV, Schnittstelle</em></span></label>
+          <label class="opt"><input type="radio" name="f2" value="nur auf der Verpackung"><span><strong>Nur auf der Verpackung</strong><em>Man liest das Etikett, wenn man es braucht</em></span></label>
+        </div>
+        <textarea name="f2_text" placeholder="Welche Lieferanten sind die wichtigsten? Wer hat die Datenblätter?"></textarea>
+      </fieldset>
+    </section>
+
+    <section class="frage">
+      <p class="nr">Frage 3</p>
+      <h2>Wie viele Rezepte, und wer darf sie ändern?</h2>
+      <fieldset>
+        <div class="wahl">
+          <label class="opt"><input type="radio" name="f3" value="unter 50"><span><strong>Unter 50</strong></span></label>
+          <label class="opt"><input type="radio" name="f3" value="50 bis 150"><span><strong>50 bis 150</strong></span></label>
+          <label class="opt"><input type="radio" name="f3" value="150 bis 400"><span><strong>150 bis 400</strong><em>So schätze ich euren Katalog mit den Unter-Rezepten</em></span></label>
+          <label class="opt"><input type="radio" name="f3" value="über 400"><span><strong>Über 400</strong></span></label>
+        </div>
+        <textarea name="f3_text" placeholder="Wer darf ein Rezept ändern — du allein, die Küchenchefs, jeder?"></textarea>
+      </fieldset>
+    </section>
+
+    <section class="frage">
+      <p class="nr">Frage 4</p>
+      <h2>Womit arbeitet das Büro, und wo soll der Zettel entstehen?</h2>
+      <p class="hint">Danach richtet sich, ob das eine App auf dem iPad wird oder eine Seite im Browser.
+      Beides kann ich, aber es sind zwei verschiedene Wochen — und ich will die richtige bauen.</p>
+      <fieldset>
+        <div class="wahl">
+          <label class="opt"><input type="radio" name="f4" value="Windows im Büro, dort entsteht es"><span><strong>Windows im Büro</strong><em>Und dort entsteht die Liste auch</em></span></label>
+          <label class="opt"><input type="radio" name="f4" value="Windows im Büro, Küche hat Tablets"><span><strong>Windows im Büro, Tablets in der Küche</strong><em>Gemischt</em></span></label>
+          <label class="opt"><input type="radio" name="f4" value="Mac / iPad"><span><strong>Mac oder iPad</strong></span></label>
+          <label class="opt"><input type="radio" name="f4" value="am Posten in der Küche"><span><strong>Am Posten, in der Küche</strong><em>Nicht im Büro — da wo gekocht wird</em></span></label>
+        </div>
+        <textarea name="f4_text" placeholder="Drucker im Büro? Wer müsste damit arbeiten?"></textarea>
+      </fieldset>
+    </section>
+
+    <section class="frage">
+      <p class="nr">Zum Schluss</p>
+      <h2>Was ich nicht gefragt habe</h2>
+      <textarea name="rest" placeholder="Was tut am meisten weh? Woran scheitert es heute?"></textarea>
+      <input type="text" name="wer" placeholder="Dein Name (damit ich weiß, wer geantwortet hat)">
+      <input type="text" name="betrieb" placeholder="Betrieb (falls nicht Winterhalter)">
+    </section>
+
+    <div class="knoepfe">
+      <button type="button" class="knopf" id="fertig">Antworten zusammenstellen</button>
+      <button type="button" class="knopf zweit" id="kopieren" disabled>Text kopieren</button>
+    </div>
+    <p class="stand na" id="stand" role="status"></p>
+    <pre class="zettel" id="zettel" hidden></pre>
+  </form>
+
+
+  <hr>
+
+  <h2>Und was ist iMOPS überhaupt?</h2>
+  <p class="lead">Die kurze Antwort: eine Maschine, die aufschreibt, was in der Küche
+  wirklich passiert ist — und es so versiegelt, dass es hinterher keiner mehr wegdiskutieren kann.</p>
+
+  <p>Die lange: Kein Aufgabenverwalter, keine Abhakliste, kein Punktesammeln. Abhaken kann
+  jeder, auch wenn nichts getan wurde. iMOPS erfasst die <strong>Ausführung</strong> — wer,
+  wann, welcher Wert, welche Freigabe — und hängt jeden Eintrag in eine Kette, bei der das
+  Ändern eines alten Eintrags alle folgenden ungültig macht. Dasselbe Prinzip, mit dem
+  Krankenhäuser seit fünfzig Jahren ihre Akten führen.</p>
+
+  <div class="hat">
+    <div><span class="zahl">CCP</span><span class="was"><strong>Temperaturen und Reinigung</strong>
+      <em>Kerntemperatur, Kühlkette, Reinigung und Desinfektion mit Vier-Augen-Prinzip und SOP-Bezug.</em></span></div>
+    <div><span class="zahl">Kette</span><span class="was"><strong>SHA-256-Siegel über jeden Eintrag</strong>
+      <em>Nachträglich geändert heißt sichtbar geändert. Prüfbar auf Knopfdruck.</em></span></div>
+    <div><span class="zahl">offline</span><span class="was"><strong>läuft ohne Netz weiter</strong>
+      <em>Die Küche hat kein WLAN am Kühlhaus. Der Abgleich kommt später von allein.</em></span></div>
+    <div><span class="zahl">Papier</span><span class="was"><strong>Notfallmodus mit vier Druckvorlagen</strong>
+      <em>Wenn das Tablet stirbt: Temperatur, Reinigung, Wareneingang, Korrektur — auf Papier weiter, nicht stehenbleiben.</em></span></div>
+    <div><span class="zahl">PDF</span><span class="was"><strong>Export für die Behörde</strong>
+      <em>Tagesbericht, Temperaturprotokoll, Prüfkette, Siegel. Ein Blatt, das man hinlegen kann.</em></span></div>
+    <div><span class="zahl">421</span><span class="was"><strong>automatische Tests, alle grün</strong>
+      <em>Gemessen am 28.11.2026. Nicht „läuft bei mir", sondern nachgerechnet.</em></span></div>
+  </div>
+
+  <div class="merk">
+    <p><strong>Ersetzt es einen Souschef?</strong> Nein. Es ersetzt den Papierkram, der den
+    Souschef vom Pass weghält. Das Gerät kocht nicht, schmeckt nicht ab und sieht nicht, dass
+    der Lachs nicht mehr gut ist. Aber es vergisst nichts, es rechnet nicht falsch, und es ist
+    um 23 Uhr nach einem Doppel noch genauso gründlich wie um neun Uhr morgens.</p>
+  </div>
+
+  <div class="merk">
+    <p><strong>Im App Store, seit 16.02.2026:</strong>
+    <a href="https://apps.apple.com/de/app/imops-gastro-grid/id6759244283" rel="noopener">iMOPS-Gastro-Grid</a>
+    für iPhone und iPad, 34,99 €. Dass dieser Unterbau durch Apples Prüfung gegangen ist,
+    war selbst ein Test — und er ist bestanden.</p>
+    <p style="margin-top:.6rem"><strong>Aber Achtung, damit du nichts Falsches erwartest:</strong>
+    die Fassung im Store ist die von Februar. Sie kann HACCP-Dokumentation,
+    <em>nicht</em> die Allergenrechnung aus dieser Seite — die ist vom 28. November 2026 und
+    kommt mit der nächsten Fassung. Lad sie dir runter, wenn du den Unterbau sehen willst.
+    Für die Allergene warte auf mich.</p>
+  </div>
+
+  <div class="merk rot">
+    <p><strong>Ein Satz, der vorher gesagt sein muss:</strong> die Software rechnet, was die Küche
+    aufgeschrieben hat. Aufschreiben muss die Küche. Eine erfundene Allergenangabe ist schlimmer
+    als keine — deshalb sperrt das Ding bei jeder Lücke, statt etwas zu drucken, das gut aussieht.</p>
+  </div>
+
+  <hr>
+
+  <h2>Wer das baut</h2>
+  <p><strong>Andreas Pelczer.</strong> 36 Jahre Küche — vom Lehrling bis zum Küchenchef,
+  unter anderem im Europa-Park — und heute Entwickler. iMOPS entsteht aus beidem: die
+  Software denkt in Pass, Brigade und Übergabe, weil der, der sie schreibt, dort gestanden hat.
+  Zur Ausbildung gehört das Buch „Der junge Hering"; die 134 Zutaten mit Allergenen, auf denen
+  diese Rechnung aufsetzt, kommen daraus.</p>
+  <p class="kontakt">Fragen, Anruf, Termin — oder einfach diese Seite weiterleiten:<br>
+  <a href="mailto:a.pelczer@gmail.com">a.pelczer@gmail.com</a></p>
+
+  <footer>
+    <p>Andreas Pelczer · iMOPS Gastro Grid. Grundlage der Angaben:
+    <code>§ 4 LMIDV</code>, <code>§ 5 LMZDV</code>, <code>Anhang II VO (EU) 1169/2011</code>.
+    Diese Seite ist keine Kennzeichnung und kein Angebot, sondern eine Frageliste.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var bogen = document.getElementById('bogen');
+  var zettel = document.getElementById('zettel');
+  var stand  = document.getElementById('stand');
+  var kopf   = document.getElementById('kopieren');
+  var SPEICHER = 'vier-fragen-entwurf';
+
+  // Entwurf im Browser halten, damit nichts verloren geht
+  function entwurfLesen(){
+    try{ var r = localStorage.getItem(SPEICHER); if(!r) return;
+      var d = JSON.parse(r);
+      Object.keys(d).forEach(function(k){
+        var el = bogen.elements[k];
+        if(!el) return;
+        if(el.length && el[0] && el[0].type === 'radio'){
+          Array.prototype.forEach.call(el, function(r2){ if(r2.value === d[k]) r2.checked = true; });
+        } else if (el.type === 'radio') { if(el.value === d[k]) el.checked = true; }
+        else { el.value = d[k]; }
+      });
+    }catch(e){}
+  }
+  function entwurfSchreiben(){
+    try{ localStorage.setItem(SPEICHER, JSON.stringify(sammeln())); }catch(e){}
+  }
+
+  var FRAGEN = {
+    f1: '1. Womit macht ihr Zusatzstoffe und Allergene heute?',
+    f2: '2. Wie kommen die Lieferanten-Datenblätter rein?',
+    f3: '3. Wie viele Rezepte, wer darf sie ändern?',
+    f4: '4. Womit arbeitet das Büro, wo entsteht der Zettel?'
+  };
+
+  function sammeln(){
+    var d = {};
+    ['f1','f2','f3','f4'].forEach(function(n){
+      var g = bogen.elements[n]; var w = '';
+      if(g) Array.prototype.forEach.call(g.length ? g : [g], function(r){ if(r.checked) w = r.value; });
+      d[n] = w;
+      d[n+'_text'] = (bogen.elements[n+'_text'].value || '').trim();
+    });
+    d.rest = (bogen.elements.rest.value || '').trim();
+    d.wer  = (bogen.elements.wer.value || '').trim();
+    d.betrieb = (bogen.elements.betrieb.value || '').trim();
+    return d;
+  }
+
+  function alsText(d){
+    var z = ['Vier Fragen an die Küche — Antworten',
+             d.wer ? 'Von: ' + d.wer : 'Von: (kein Name angegeben)',
+             d.betrieb ? 'Betrieb: ' + d.betrieb : null,
+             'Datum: ' + new Date().toLocaleDateString('de-DE'), ''];
+    ['f1','f2','f3','f4'].forEach(function(n){
+      z.push(FRAGEN[n]);
+      z.push('   Antwort: ' + (d[n] || '— nicht beantwortet —'));
+      if(d[n+'_text']) z.push('   Dazu: ' + d[n+'_text']);
+      z.push('');
+    });
+    if(d.rest){ z.push('Was sonst weh tut:'); z.push('   ' + d.rest); }
+    return z.filter(function(x){return x !== null;}).join('\n');
+  }
+
+  var letzterText = '';
+
+  document.getElementById('fertig').addEventListener('click', function(){
+    var d = sammeln();
+    letzterText = alsText(d);
+    zettel.textContent = letzterText;
+    zettel.hidden = false;
+    kopf.disabled = false;
+    entwurfSchreiben();
+
+    var offen = ['f1','f2','f3','f4'].filter(function(n){ return !d[n]; }).length;
+    setzeStand(offen ? (offen + ' von 4 Fragen sind noch offen — geht auch so.') : 'Alle vier beantwortet.', !offen);
+    speichern(d);
+    zettel.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+
+  kopf.addEventListener('click', function(){
+    if(!letzterText) return;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(letzterText).then(function(){
+        setzeStand('Kopiert. Schick es Andreas per Mail oder WhatsApp.', true);
+      }).catch(auswaehlen);
+    } else { auswaehlen(); }
+  });
+  function auswaehlen(){
+    var r = document.createRange(); r.selectNodeContents(zettel);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    setzeStand('Text ist markiert — mit Strg+C (bzw. ⌘C) kopieren.', false);
+  }
+  function setzeStand(t, gut){
+    stand.textContent = t;
+    stand.className = 'stand ' + (gut ? 'ok' : 'na');
+  }
+
+  // Schluessel aus dem Link ziehen und aus der Adresszeile loeschen (Muster: funk-portal)
+  var SCHLUESSEL = '', ROLLE = '';
+  (function(){
+    var h = location.hash || '';
+    var m = /[#&](k|a)=([A-Za-z0-9_\-]{8,})/.exec(h);
+    if(m){ SCHLUESSEL = m[2]; ROLLE = m[1] === 'a' ? 'admin' : 'kunde';
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
+  })();
+
+  // Antwort an das Portal schicken. Ohne Schluessel oder bei Fehler bleibt der
+  // Text oben stehen — kopieren geht immer, das ist der Rueckweg.
+  function speichern(d){
+    if(!SCHLUESSEL) return;
+    var nutz = {
+      wer: d.wer || '', betrieb: d.betrieb || '',
+      f1: d.f1, f1_text: d.f1_text, f2: d.f2, f2_text: d.f2_text,
+      f3: d.f3, f3_text: d.f3_text, f4: d.f4, f4_text: d.f4_text, rest: d.rest
+    };
+    setzeStand('Wird geschickt …', false);
+    fetch(API + '/antwort', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-schluessel': SCHLUESSEL },
+      body: JSON.stringify(nutz)
+    }).then(function(r){
+      if(!r.ok) throw new Error(r.status);
+      setzeStand('Angekommen — Andreas hat die Antworten.', true);
+    }).catch(function(){
+      setzeStand('Konnte nicht geschickt werden. Bitte den Text unten kopieren und mir schicken.', false);
+    });
+  }
+
+  // Kopier-Knoepfe fuer feste Textbloecke (Lieferanten-Vorlage)
+  document.querySelectorAll('[data-kopieren]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var el = document.getElementById(b.getAttribute('data-kopieren'));
+      if(!el) return;
+      var markieren = function(){ var r = document.createRange(); r.selectNodeContents(el);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); };
+      var fertig = function(){ var alt = b.textContent; b.textContent = 'Kopiert ✓';
+        setTimeout(function(){ b.textContent = alt; }, 2000); };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(el.textContent).then(fertig).catch(markieren);
+      } else { markieren(); }
+    });
+  });
+
+  bogen.addEventListener('input', entwurfSchreiben);
+  bogen.addEventListener('change', entwurfSchreiben);
+  entwurfLesen();
+})();
+</script>
+</body>
+</html>

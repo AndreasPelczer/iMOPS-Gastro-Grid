@@ -1,0 +1,127 @@
+# HANDOFF — iMOPS Gastro Grid
+
+**Stand: 29.11.2026, 06:20.** Letzte Arbeitssitzung: Samstag 28.11.2026 (ganzer Tag).
+Diese Datei ist die Kontinuität — jede neue Instanz liest sie zuerst.
+
+---
+
+## 1. Wo das Produkt steht
+
+Die App ist **seit 16.02.2026 im App Store** (v1.0, 34,99 €, id6759244283,
+Bundle `io.imops.iMOPS-Gastro-Grid`). Kern ist **TheBrain**, ein
+MUMPS/Globals-artiger Speicher mit Journal und Audit.
+
+**Testlauf 28.11.2026: 433 Tests, 0 Fehler, 19 s.**
+Immer mit `-parallel-testing-enabled NO` bauen (Sim-Klon-Crash bei wenig Platte).
+Test-Sim: „iPhone Medimops", id `E09A51CE-B531-433F-BBBE-BB23608A064E`.
+
+## 2. Was am 28.11. entstanden ist — und warum
+
+Anlass: ein Caterer sucht Software für Zusatzstoffe und Rezeptverwaltung
+(siehe Memory `gastro-grid-winterhalter-chance`).
+
+**Der Befund, der den Tag bestimmt hat:** die Allergen-*Buchhaltung* war da,
+die *Rechnung* fehlte. `Produkte.json` hatte **0 Rezepte** und 136 Positionen
+ohne jede Allergen-Angabe. Der Stamm lag auf Gericht-Ebene, nicht auf
+Zutaten-Ebene — es gab nichts, woraus man rechnen konnte.
+
+| Datei | Zeilen | Aufgabe |
+|---|---|---|
+| `Kernel/AllergenAufroller.swift` | 433 | **die Rechnung**: Zutaten → Allergene + Zusatzstoffe. Rein, kein SwiftUI, kein TheBrain |
+| `Kernel/AllergenAufrollBruecke.swift` | 192 | Adapter nach TheBrain (`^AUFROLL.*`, `^ZUTATMAP.*`) |
+| `Kernel/RezeptStore.swift` | 197 | **der Schreibweg**, den es nie gab: Zutat anhängen/ändern/löschen |
+| `Kernel/KochStammImporter.swift` | 161 | importiert 134 Zutaten + 20 Grundsaucen, idempotent |
+| `Kernel/EtikettLeser.swift` | ~190 | Etikettentext → Allergen-Vorschläge. Rein, testbar ohne Kamera |
+| `Kernel/EtikettScanner.swift` | 78 | Vision on-device, **ohne Netz** |
+| `UI/Views/RezeptEditorView.swift` | 366 | Liste + Detail, verlinkt im Audit-Hub |
+| `Resources/Allergen_Begriffe.json` | — | 243 Begriffe A–N, 29 **code-spezifische** Ausnahmen |
+| `Resources/Koch_Zutaten.json` / `Koch_Grundsaucen.json` | — | aus „Der junge Hering" (eigenes Kochbuch) |
+
+### Die drei Regeln, die nicht verhandelbar sind
+
+1. **Leer ≠ „keine".** Ein Rezept ohne Allergenangabe ist *unbekannt*, nicht
+   allergenfrei. `AllergenStand` trennt `.deklariert / .keine / .unbekannt / .unklar`.
+2. **Ein Vorschlag ist kein Treffer.** Was Aufroller oder Etikettenleser findet,
+   ist ein Vorschlag, den ein Mensch bestätigt (`bestaetige(...)` → `^ZUTATMAP`).
+3. **Eine Lücke blockiert den Aushang.** Unvollständig = rot, nicht „fast fertig".
+   Gerechnet ≠ getippt wird als **rotes Dreieck** angezeigt, nicht stillschweigend
+   überschrieben.
+
+### Nebenbei behoben
+
+- **`killTree` löschte nichts** (Altfehler, von der Testsuite gefunden, nicht von
+  mir gebaut — bewiesen durch Stash + Neulauf). Ursache: `BrainPath.task(id, "")`
+  erzeugt `^TASK.{id}.`, die Präfixprüfung suchte dann `^TASK.{id}..`. Fix:
+  Punkte am Ende abschneiden + Riegel gegen einen Präfix, der zu `^` zusammenfällt.
+  Journal/Audit protokollieren den **gesäuberten** Pfad, sonst löscht ein Replay anders.
+  Backup: `_backups/TheBrain.swift.backup_20261128_vor_killtree_fix`
+- **3 falsche Allergencodes** in `Produkte.json` korrigiert (chirurgischer
+  Texttausch, 3 Zeilen — nicht neu formatiert).
+
+## 3. Das Portal (Cloudflare, läuft)
+
+Muster abgeschaut vom funk-portal (`~/XcodeProjects/Funk/portal/`):
+Worker + D1, Schlüssel im Header `x-schluessel`, zeitkonstanter Vergleich,
+CORS-Allowlist, **fail-closed ohne Secrets**.
+
+- Worker `gastro-portal` + D1 `gastro-portal` (WEUR), Tabelle `antworten`
+- Worker `gastromops-weiche` → 301 auf die Fragebogen-Seite
+- Seite: `portal/seite/index.html`, gespiegelt nach
+  `~/XcodeProjects/deadrabbit-landing/kueche/index.html` (= pelczer.de, **öffentlich**)
+- Domains: `gastromops.com` + `baumops.com` bei Cloudflare, `gastromops.de` bei Strato
+- **Schlüssel liegen NUR in `~/.gastro-portal-schluessel` (chmod 600) und als
+  Worker-Secret.** Nie im Repo, nie in der öffentlichen Seite.
+- `portal/VORLAGE-LIEFERANTEN-MAIL.md`: Mailtext, mit dem der Küchenchef
+  Datenblätter bei seinen Lieferanten anfordert (Art. 8 Abs. 2 LMIV als Grundlage).
+
+**TOML-Falle:** `routes` muss in `wrangler.toml` **vor** `[vars]` stehen,
+sonst landet es in der Tabelle und der Deploy meldet „No targets deployed".
+Steht als Kommentar in der Datei.
+
+## 4. Rechtsgrundlage (am Gesetzestext gelesen, nicht an Blogs)
+
+- **§ 4 Abs. 2–4 LMIDV** — Allergene bei loser Ware; mündliche Auskunft nur mit
+  schriftlicher/elektronischer Aufzeichnung der verwendeten Zutaten, für die
+  Behörde zugänglich. **Das ist der Platz, den die Software einnimmt.**
+- **§ 5 Abs. 1/2/3 LMZDV** — Zusatzstoffe als Klartext, gleiches Medium wie Allergene.
+  Die Kennzahlen 1–14 sind **Hauskonvention**, kein Gesetz (`ZusatzstoffTabelle.hauskonvention`).
+- **Art. 8 Abs. 2/6/7/8 LMIV** — der Lieferant *muss* die Angaben liefern.
+- **Art. 21 Abs. 1 b LMIV** — Allergen muss im Zutatenverzeichnis hervorgehoben sein.
+
+Vollständige Prüfliste mit den 136 undeklarierten Positionen: `docs/ALLERGEN-PRUEFLISTE.md`.
+
+## 5. Offen — nach Reihenfolge
+
+1. **Scanner hat keine Oberfläche.** Der Leser liefert alles (Codes, Fundwege,
+   offene Hervorhebungen, Befundsatz), es fehlt der Bildschirm:
+   Foto → Vorschläge → bestätigen → in den Zutatenstamm, Foto als Beleg. ~1 Abend.
+2. **Gemini aus dem Allergenpfad werfen.** `ChefIQ/GeminiClinicalService.swift`
+   (58 Zeilen), eine Aufrufstelle `IntelligenceHub.swift:30`, SPM-Paket
+   `generative-ai-swift`. Der Allergenpfad läuft schon ohne. ~2–3 h.
+3. **`allergene_geprueft_von` / `_am`** ins Datenmodell — wer hat wann geprüft.
+   Ohne das ist die Aufzeichnung nach LMIDV ohne Unterschrift.
+4. **Aufroller nach `kernel-core` (Rust) portieren**, mit *gemeinsamer*
+   Fixture-Datei, damit Swift und Rust nie unterschiedlich rechnen können.
+   Die WASM-Tür steht schon (`crates/kernel-wasm`). Das ist der Weg zu Windows/Web.
+5. **Core-Data → Kernel-Migration** (Paket 1) fertigstellen.
+6. **Namensrecht:** DPMA/EUIPO auf eine Wortmarke „GastroGrid" prüfen — es gibt
+   eine aktive Düsseldorfer Firma gleichen Namens. Deshalb die Marke **Gastromops**.
+7. `gastromops.de` war bei DENIC noch `free` → wenn sie da ist, an die Weiche
+   hängen und die Nameserver zu Cloudflare umziehen.
+
+## 6. Fallen, die Zeit gekostet haben
+
+- **Nicht `OCRService` für Etiketten wiederverwenden.** Der setzt
+  `usesLanguageCorrection = true` — richtig für Fließtext, falsch für ein
+  Zutatenverzeichnis („Hühnereiweiß" wird sonst zu etwas Lesbarem korrigiert).
+  `EtikettScanner` setzt bewusst `false` + `["de-DE","en-US"]`.
+- **Ausnahmen im Begriffsregister müssen code-spezifisch sein.** Pauschal
+  „sojamilch" ausschließen unterdrückt **F** (Soja) gleich mit. Jede Ausnahme
+  nennt die Codes, für die sie gilt.
+- **Nie eine große JSON neu formatieren.** Ein `indent=2` auf `Produkte.json`
+  erzeugte 16.165 Diff-Zeilen. Zurückgeholt vom Backup, chirurgisch ersetzt.
+- **Zutat-Indizes nach dem Löschen nicht wiederverwenden** — Journal-Schlüssel
+  dürfen nicht umgeschrieben werden.
+- **Open Food Facts geht**, entgegen meiner ersten Behauptung: Produkt per
+  Barcode = HTTP 200 mit Allergenen, Zusatzstoffen und deutschen Zutatenlisten.
+  Nur die *Such*-Endpunkte laufen in einen Timeout.

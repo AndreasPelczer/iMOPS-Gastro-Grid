@@ -212,4 +212,51 @@ final class TheBrainTests: XCTestCase {
         XCTAssertTrue(all.contains("^TEST.ALLKEYS.A"))
         XCTAssertTrue(all.contains("^TEST.ALLKEYS.B"))
     }
+
+    // MARK: - killTree mit Punkt am Ende (Fix 28.11.2026)
+
+    /// BrainPath.task(id, "") liefert "^TASK.{id}." — mit Punkt am Ende.
+    /// Vorher suchte killTree dann nach "..", loeschte nichts, und
+    /// TaskRepository.completeTask / KernelBridge.removeJob liefen leer.
+    func testKillTreeVertraegtPunktAmEnde() {
+        brain.set("^TEST.PUNKT.TITLE", "Kartoffelpuffer", audit: false)
+        brain.set("^TEST.PUNKT.STATUS", "OPEN", audit: false)
+
+        brain.killTree(prefix: "^TEST.PUNKT.", audit: false)
+
+        XCTAssertNil(brain.get("^TEST.PUNKT.TITLE") as String?)
+        XCTAssertNil(brain.get("^TEST.PUNKT.STATUS") as String?)
+    }
+
+    func testKillTreeVertraegtMehrerePunkte() {
+        brain.set("^TEST.MEHRPUNKT.A", "1", audit: false)
+        brain.killTree(prefix: "^TEST.MEHRPUNKT...", audit: false)
+        XCTAssertNil(brain.get("^TEST.MEHRPUNKT.A") as String?)
+    }
+
+    /// Die Praezision von Phase A muss erhalten bleiben:
+    /// ^TEST.AB darf NICHT ^TEST.ABC loeschen.
+    func testKillTreeBleibtPraezise() {
+        brain.set("^TEST.AB.WERT", "bleibt nicht", audit: false)
+        brain.set("^TEST.ABC.WERT", "bleibt", audit: false)
+
+        brain.killTree(prefix: "^TEST.AB", audit: false)
+
+        XCTAssertNil(brain.get("^TEST.AB.WERT") as String?)
+        XCTAssertEqual(brain.get("^TEST.ABC.WERT"), "bleibt")
+    }
+
+    /// SICHERUNG: ein Prefix, das nach dem Abschneiden nur noch "^" ist,
+    /// darf NICHT den ganzen Kernel leeren.
+    func testKillTreeVerweigertAllesLoeschen() {
+        brain.set("^TEST.SICHER.WERT", "muss bleiben", audit: false)
+
+        brain.killTree(prefix: "^", audit: false)
+        XCTAssertEqual(brain.get("^TEST.SICHER.WERT"), "muss bleiben",
+                       "killTree('^') haette den gesamten Kernel geleert")
+
+        brain.killTree(prefix: "^.", audit: false)
+        XCTAssertEqual(brain.get("^TEST.SICHER.WERT"), "muss bleiben",
+                       "killTree('^.') haette den gesamten Kernel geleert")
+    }
 }

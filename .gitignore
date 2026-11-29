@@ -9,3 +9,16 @@ build/
 
 # macOS
 .DS_Store
+
+# Backups vor Patches (Mopsianer-Regel), gehoeren nicht ins Repo
+_backups/
+
+# Cloudflare-Worker: Konto-Cache und lokale Geheimnisse
+portal/worker/.wrangler/
+portal/worker/.dev.vars
+portal/worker/node_modules/
+
+# Wrangler-Kontocache in JEDEM Worker-Ordner (enthaelt Kontoname = Mailadresse)
+.wrangler/
+# Patch-Backups neben der Datei
+*.backup_*

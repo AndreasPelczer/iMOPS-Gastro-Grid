@@ -1,0 +1,263 @@
+[
+ {
+  "id": "S-SC-001",
+  "name": "Fond blanc (Weißer Fond)",
+  "typ": "Grundfond",
+  "bestandteile": [
+   "Kalbsknochen",
+   "Gemüse",
+   "Bouquet garni"
+  ],
+  "basis_roh": "Kalbsknochen, Gemüse, Bouquet garni",
+  "verwendung": "Basis für Velouté, helle Soßen, Suppen, Risotto",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-002",
+  "name": "Fond brun (Brauner Fond)",
+  "typ": "Grundfond",
+  "bestandteile": [
+   "Geröstete Rinderknochen",
+   "Tomatenmark",
+   "Gemüse"
+  ],
+  "basis_roh": "Geröstete Rinderknochen, Tomatenmark, Gemüse",
+  "verwendung": "Basis für Demi-glace, Jus, dunkle Soßen",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-003",
+  "name": "Fumet de poisson (Fischfond)",
+  "typ": "Grundfond",
+  "bestandteile": [
+   "Fischkarkassen",
+   "Gemüse",
+   "Weißwein"
+  ],
+  "basis_roh": "Fischkarkassen, Gemüse, Weißwein",
+  "verwendung": "Basis für Fischsoßen, Fischsuppen, Bouillabaisse",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-004",
+  "name": "Béchamel",
+  "typ": "Grundsoße (Muttersoße)",
+  "bestandteile": [
+   "Helle Mehlschwitze (Roux)",
+   "Milch"
+  ],
+  "basis_roh": "Helle Mehlschwitze (Roux) + Milch",
+  "verwendung": "Aufläufe, Lasagne, Gratins, Kroketten",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-005",
+  "name": "Velouté",
+  "typ": "Grundsoße (Muttersoße)",
+  "bestandteile": [
+   "Helle Mehlschwitze",
+   "heller Fond"
+  ],
+  "basis_roh": "Helle Mehlschwitze + heller Fond",
+  "verwendung": "Basis für Suppen, Geflügelsoßen, Fischsoßen",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-006",
+  "name": "Sauce Espagnole / Demi-glace",
+  "typ": "Grundsoße (Muttersoße)",
+  "bestandteile": [
+   "Braune Roux",
+   "brauner Fond",
+   "Tomatenmark"
+  ],
+  "basis_roh": "Braune Roux + brauner Fond + Tomatenmark",
+  "verwendung": "Basis für Bratensäfte, kräftige Fleischsoßen",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-007",
+  "name": "Tomatensauce",
+  "typ": "Grundsoße (Muttersoße)",
+  "bestandteile": [
+   "Tomaten",
+   "Zwiebeln",
+   "Knoblauch",
+   "Olivenöl"
+  ],
+  "basis_roh": "Tomaten, Zwiebeln, Knoblauch, Olivenöl",
+  "verwendung": "Pasta, Pizza, Schmorgerichte",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-008",
+  "name": "Hollandaise",
+  "typ": "Aufgeschlagene Soße (warm)",
+  "bestandteile": [
+   "Eigelb",
+   "Butter",
+   "Zitrone (Wasserbad)"
+  ],
+  "basis_roh": "Eigelb, Butter, Zitrone (Wasserbad)",
+  "verwendung": "Spargel, Eier Benedict, Gemüse, Fisch",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-009",
+  "name": "Béarnaise",
+  "typ": "Ableitung Hollandaise",
+  "bestandteile": [
+   "Hollandaise",
+   "Estragonreduktion",
+   "Schalotten"
+  ],
+  "basis_roh": "Hollandaise + Estragonreduktion + Schalotten",
+  "verwendung": "Steaks, Grillfleisch, Fisch",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-010",
+  "name": "Beurre blanc",
+  "typ": "Buttersoße",
+  "bestandteile": [
+   "Schalotten",
+   "Weißwein",
+   "Butter (aufmontiert)"
+  ],
+  "basis_roh": "Schalotten, Weißwein, Butter (aufmontiert)",
+  "verwendung": "Fisch, Meeresfrüchte, Gemüse",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-011",
+  "name": "Jus (Bratensaft)",
+  "typ": "Reduktion",
+  "bestandteile": [
+   "Bratensatz",
+   "Fond",
+   "reduziert"
+  ],
+  "basis_roh": "Bratensatz + Fond, reduziert",
+  "verwendung": "Fleischgerichte, Braten",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-012",
+  "name": "Vinaigrette",
+  "typ": "Kalte Soße / Emulsion",
+  "bestandteile": [
+   "Öl",
+   "Essig/Zitrone",
+   "Senf",
+   "Gewürze"
+  ],
+  "basis_roh": "Öl, Essig/Zitrone, Senf, Gewürze",
+  "verwendung": "Salate, mariniertes Gemüse, Fisch",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-013",
+  "name": "Mayonnaise",
+  "typ": "Kalte Emulsion",
+  "bestandteile": [
+   "Eigelb",
+   "Öl",
+   "Senf",
+   "Zitrone/Essig"
+  ],
+  "basis_roh": "Eigelb, Öl, Senf, Zitrone/Essig",
+  "verwendung": "Salate, Sandwiches, Dips, Ableitungen",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-014",
+  "name": "Pesto (Genovese)",
+  "typ": "Kalte Soße",
+  "bestandteile": [
+   "Basilikum",
+   "Pinienkerne",
+   "Parmesan",
+   "Knoblauch",
+   "Olivenöl"
+  ],
+  "basis_roh": "Basilikum, Pinienkerne, Parmesan, Knoblauch, Olivenöl",
+  "verwendung": "Pasta, Bruschetta, Marinaden, Garnitur",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-015",
+  "name": "Fond de veau lié (Gebundener Kalbsfond)",
+  "typ": "Gebundene Soße",
+  "bestandteile": [
+   "Kalbsfond",
+   "Stärke oder Reduktion"
+  ],
+  "basis_roh": "Kalbsfond + Stärke oder Reduktion",
+  "verwendung": "Moderne Alternative zur Demi-glace",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-016",
+  "name": "Rahm-/Sahnesauce",
+  "typ": "Ableitung",
+  "bestandteile": [
+   "Fond/Jus",
+   "Sahne",
+   "reduziert"
+  ],
+  "basis_roh": "Fond/Jus + Sahne, reduziert",
+  "verwendung": "Geschnetzeltes, Pasta, Gemüse, Pilzgerichte",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-017",
+  "name": "Sauce Mornay",
+  "typ": "Ableitung Béchamel",
+  "bestandteile": [
+   "Béchamel",
+   "Käse (Gruyère)"
+  ],
+  "basis_roh": "Béchamel + Käse (Gruyère)",
+  "verwendung": "Gratins, überbackenes Gemüse, Croque Monsieur",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-018",
+  "name": "Salsa verde",
+  "typ": "Kalte Soße",
+  "bestandteile": [
+   "Kräuter",
+   "Kapern",
+   "Sardellen",
+   "Öl",
+   "Essig"
+  ],
+  "basis_roh": "Kräuter, Kapern, Sardellen, Öl, Essig",
+  "verwendung": "Grillfleisch, Fisch, gekochtes Fleisch",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-019",
+  "name": "Gastrique (Süß-sauer-Basis)",
+  "typ": "Reduktion",
+  "bestandteile": [
+   "Karamell",
+   "Essig"
+  ],
+  "basis_roh": "Karamell + Essig",
+  "verwendung": "Entenbrust, Leber, fruchtige Soßen",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ },
+ {
+  "id": "S-SC-020",
+  "name": "Roux (Mehlschwitze)",
+  "typ": "Bindemittel / Basis",
+  "bestandteile": [
+   "Butter",
+   "Mehl (1:1)"
+  ],
+  "basis_roh": "Butter + Mehl (1:1)",
+  "verwendung": "Grundlage für Béchamel, Velouté, Espagnole",
+  "quelle": "Der junge Hering / AusbildungsSpielKoch, Stand 2026"
+ }
+]

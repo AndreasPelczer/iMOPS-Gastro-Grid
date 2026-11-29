@@ -1,0 +1,20 @@
+# Weiche: gastromops.com -> pelczer.de/kueche/
+# Damit man am Telefon "gastromops punkt com" sagen kann statt einen Link
+# mit 43 Zeichen Schluessel vorzulesen. Der Schluessel steht hinter dem #
+# und wird vom Browser bei einer Umleitung mitgenommen — er kommt nie zum Server.
+name = "gastromops-weiche"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = false
+preview_urls = false
+
+# ACHTUNG: routes MUSS vor [vars] stehen. In TOML gehoert alles nach einer
+# Tabellen-Ueberschrift zu dieser Tabelle — sonst landet routes in den vars
+# und Cloudflare meldet "No targets deployed". (Passiert am 28.11.2026.)
+routes = [
+  { pattern = "gastromops.com", custom_domain = true },
+  { pattern = "www.gastromops.com", custom_domain = true }
+]
+
+[vars]
+ZIEL = "https://pelczer.de/kueche/"

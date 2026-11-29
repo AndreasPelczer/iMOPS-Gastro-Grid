@@ -69,6 +69,13 @@ struct AuditHubView: View {
                 } label: {
                     Label("Allergene", systemImage: "allergens")
                 }
+
+                // 28.11.2026: Rezepte eintragen, Allergene daraus rechnen lassen
+                NavigationLink {
+                    RezeptEditorView()
+                } label: {
+                    Label("Rezepte & Allergene", systemImage: "list.bullet.rectangle")
+                }
             } header: {
                 Text("Hygiene & Dokumentation")
             }

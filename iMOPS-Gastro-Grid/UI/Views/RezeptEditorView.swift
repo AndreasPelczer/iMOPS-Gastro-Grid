@@ -57,6 +57,14 @@ struct RezeptEditorView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button { zeigeNeu = true } label: { Label("Neu", systemImage: "plus") }
             }
+            // 29.11.2026: der Gast-Ueberblick aus denselben geprueften Ergebnissen
+            ToolbarItem(placement: .secondaryAction) {
+                NavigationLink {
+                    AushangMatrixView()
+                } label: {
+                    Label("Menü-Matrix", systemImage: "tablecells")
+                }
+            }
         }
         .alert("Neues Rezept", isPresented: $zeigeNeu) {
             TextField("Name des Gerichts", text: $neuesRezeptName)

@@ -11,7 +11,7 @@ Die App ist **seit 16.02.2026 im App Store** (v1.0, 34,99 €, id6759244283,
 Bundle `io.imops.iMOPS-Gastro-Grid`). Kern ist **TheBrain**, ein
 MUMPS/Globals-artiger Speicher mit Journal und Audit.
 
-**Testlauf 29.11.2026: 471 Tests, 0 Fehler, 19 s.**
+**Testlauf 29.11.2026: 483 Tests, 0 Fehler, 20 s.**
 Immer mit `-parallel-testing-enabled NO` bauen (Sim-Klon-Crash bei wenig Platte).
 Test-Sim: „iPhone Medimops", id `E09A51CE-B531-433F-BBBE-BB23608A064E`.
 
@@ -123,8 +123,19 @@ Vollständige Prüfliste mit den 136 undeklarierten Positionen: `docs/ALLERGEN-P
      Zutatenrechnung es nicht hatte.
    🔴 Offen: das Feld „Verarbeitungshilfsstoff + Allergen-Herkunft" am Stammsatz
    (§ 4 Abs. 4 Nr. 2) — Datenmodell-Änderung mit Import-Folgen, eigener Punkt.
-   Ebenfalls offen: Günthers eine Frage, ob am Gericht das Einzelblatt hängt oder
-   eine Menü-Matrix als Gast-Überblick (Spezifikation hat beides durchgespielt).
+   ✅ **Menü-Matrix ebenfalls gebaut (29.11.):** `Kernel/AushangMatrix.swift`,
+   `Export/AushangMatrixPDFExporter.swift` (A4 quer),
+   `UI/Views/AushangMatrixView.swift` (Rezepte → Werkzeugleiste „Menü-Matrix").
+   Sie ist eine **Ansicht**, keine zweite Wahrheit: gebaut aus denselben
+   lückenlosen, abgezeichneten Ergebnissen wie das Einzelblatt.
+   🔴 Die wichtigste Regel dort: **ein Gedankenstrich darf nie „nie geprüft"
+   heißen.** Ein Gericht ohne freigegebenes Ergebnis bekommt keine Zeile aus
+   Strichen, sondern steht als „in Prüfung" quer über die Spalten. Die
+   Zusatzstoff-Legende wird aus `ZusatzstoffTabelle` gedruckt, nie getippt, und
+   enthält nur die Kennzahlen, die auf dem Blatt wirklich vorkommen — sonst sagt
+   die Legende irgendwann etwas anderes als die Rechnung.
+   Günthers Frage bleibt: hängt am Gericht das Einzelblatt, oder reicht die
+   Matrix als Gast-Überblick? Beides ist jetzt da, er muss nur noch wählen.
 
 3. **Zusatzstoff-Wortlaut korrigiert (29.11.)** — die Klartexte nach § 5 LMZDV
    standen mit „oe/ae/ue" im Code und wären so auf dem Gästeblatt gelandet

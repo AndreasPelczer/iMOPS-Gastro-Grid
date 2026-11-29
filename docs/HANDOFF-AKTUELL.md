@@ -149,9 +149,17 @@ strategie, keine Namen von Ansprechpartnern in dieses Repo.** Technik ja,
 Rechtslage ja, Zahlen aus den eigenen Daten ja — aber nichts, was jemandem
 schadet, der es über sich selbst liest.
 
-Die Planungspapiere (Winterhalter-Plan, Aushang-Spezifikation, Marken-
-recherche) entstehen in einer getrennten Sitzung und liegen **außerhalb**:
-Ablageort ist noch zu entscheiden (Obsidian-Vault oder ein privates Repo).
+**Entschieden am 29.11.:** die Planungspapiere liegen im Obsidian-Vault unter
+`~/Alles-Vault/1_Mopsiversum-MEISTER/50-Business/Gastro-Winterhalter/`
+(Plan, Aushang-Spezifikation, Demo-Drehbuch, Markenrecherche). Der Vault ist
+kein Git-Repo und synchronisiert nirgendwohin. Dort wird auch weiter
+geschrieben — nicht in `docs/`.
+
+Am selben Tag aus der lokalen Historie entfernt (vor dem Push): der Name des
+Ansprechpartners samt Arbeitgeber und Funktion in `portal/LIESMICH.md` und
+`portal/VORLAGE-LIEFERANTEN-MAIL.md`. Stehen geblieben ist die persönliche
+Anrede auf `portal/seite/index.html` — das ist die für ihn gemachte Seite,
+`noindex`, und ohne Anrede wäre sie ein Formular statt einer Einladung.
 
 Arbeitsteilung: Chattie schreibt die Papiere, ich den Code. Mir gehört diese
 Datei; wer etwas fertig hat, meldet den Zustand, der andere trägt ihn nach.

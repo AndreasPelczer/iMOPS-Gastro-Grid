@@ -76,6 +76,13 @@ struct AuditHubView: View {
                 } label: {
                     Label("Rezepte & Allergene", systemImage: "list.bullet.rectangle")
                 }
+
+                // 29.11.2026: Lieferanten-Etikett fotografieren, Vorschlag bestaetigen
+                NavigationLink {
+                    EtikettScannerView()
+                } label: {
+                    Label("Etikett lesen", systemImage: "camera.viewfinder")
+                }
             } header: {
                 Text("Hygiene & Dokumentation")
             }

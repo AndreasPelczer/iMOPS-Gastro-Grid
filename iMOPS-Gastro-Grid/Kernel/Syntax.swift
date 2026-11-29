@@ -35,6 +35,7 @@ enum BrainNamespace: String {
     // Allergen-Aufroller (28.11.2026)
     case aufroll = "^AUFROLL"      // gerechnetes Ergebnis je Rezept
     case zutatmap = "^ZUTATMAP"    // bestaetigte Zutat -> Produkt
+    case etikett = "^ETIKETT"      // Beleg eines gelesenen Lieferanten-Etiketts
 }
 
 /// BrainPath kapselt einen Global-Key.

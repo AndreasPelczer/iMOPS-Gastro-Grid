@@ -11,7 +11,7 @@ Die App ist **seit 16.02.2026 im App Store** (v1.0, 34,99 €, id6759244283,
 Bundle `io.imops.iMOPS-Gastro-Grid`). Kern ist **TheBrain**, ein
 MUMPS/Globals-artiger Speicher mit Journal und Audit.
 
-**Testlauf 28.11.2026: 433 Tests, 0 Fehler, 19 s.**
+**Testlauf 29.11.2026: 449 Tests, 0 Fehler, 19 s.**
 Immer mit `-parallel-testing-enabled NO` bauen (Sim-Klon-Crash bei wenig Platte).
 Test-Sim: „iPhone Medimops", id `E09A51CE-B531-433F-BBBE-BB23608A064E`.
 
@@ -92,21 +92,34 @@ Vollständige Prüfliste mit den 136 undeklarierten Positionen: `docs/ALLERGEN-P
 
 ## 5. Offen — nach Reihenfolge
 
-1. **Scanner hat keine Oberfläche.** Der Leser liefert alles (Codes, Fundwege,
-   offene Hervorhebungen, Befundsatz), es fehlt der Bildschirm:
-   Foto → Vorschläge → bestätigen → in den Zutatenstamm, Foto als Beleg. ~1 Abend.
-2. **Gemini aus dem Allergenpfad werfen.** `ChefIQ/GeminiClinicalService.swift`
+1. ✅ **Scanner-Oberfläche — erledigt 29.11.** `UI/Views/EtikettScannerView.swift`
+   (Audit-Hub → „Etikett lesen") + `Kernel/EtikettBeleg.swift`. Zutat wählen,
+   Foto (Kamera oder Mediathek), Vorschlag ankreuzen, mit Beleg speichern.
+   Neue Schlüssel `^ETIKETT.{produktID}.{belegID}.*` mit Rohtext, Datum, Name,
+   VORHER/NACHHER und dem Foto in `Documents/Etiketten/`.
+   **Nichts fällt still weg:** was aus dem Stamm verschwinden würde, steht rot
+   vor dem Speichern. Leere Bestätigung schreibt „Keine" (= Aussage), nicht ""
+   (= unbekannt). Kamera-Wrapper wiederverwendet (`RCACameraView`,
+   `RCAPhotoPicker` aus `RCAHubView`), nicht neu gebaut.
+   Kette einmal ganz gemessen: gezeichnetes Etikett → Vision → WEIZENMEHL→A,
+   MAGERMILCHPULVER→G, SELLERIE→I (alle hervorgehoben) → Beleg → Stamm `A,G,I`.
+   🔴 **Was noch fehlt:** der Finger-Durchlauf auf echtem Gerät mit echter Dose.
+   Im Simulator lässt sich nicht tippen, die Kette ist über Code gemessen.
+2. **Allergen-Aushang als Ausgabe bauen** — die Lücke, die den Pilot ausmacht.
+   Die Spezifikation dafür ist fertig, liegt aber **bewusst nicht in diesem Repo**
+   (siehe §7). PDF-Muskel vorhanden: `HACCPPDFExporter`, `PapierFallbackGenerator`.
+3. **Gemini aus dem Allergenpfad werfen.** `ChefIQ/GeminiClinicalService.swift`
    (58 Zeilen), eine Aufrufstelle `IntelligenceHub.swift:30`, SPM-Paket
    `generative-ai-swift`. Der Allergenpfad läuft schon ohne. ~2–3 h.
-3. **`allergene_geprueft_von` / `_am`** ins Datenmodell — wer hat wann geprüft.
+4. **`allergene_geprueft_von` / `_am`** ins Datenmodell — wer hat wann geprüft.
    Ohne das ist die Aufzeichnung nach LMIDV ohne Unterschrift.
-4. **Aufroller nach `kernel-core` (Rust) portieren**, mit *gemeinsamer*
+5. **Aufroller nach `kernel-core` (Rust) portieren**, mit *gemeinsamer*
    Fixture-Datei, damit Swift und Rust nie unterschiedlich rechnen können.
    Die WASM-Tür steht schon (`crates/kernel-wasm`). Das ist der Weg zu Windows/Web.
-5. **Core-Data → Kernel-Migration** (Paket 1) fertigstellen.
-6. **Namensrecht:** DPMA/EUIPO auf eine Wortmarke „GastroGrid" prüfen — es gibt
+6. **Core-Data → Kernel-Migration** (Paket 1) fertigstellen.
+7. **Namensrecht:** DPMA/EUIPO auf eine Wortmarke „GastroGrid" prüfen — es gibt
    eine aktive Düsseldorfer Firma gleichen Namens. Deshalb die Marke **Gastromops**.
-7. `gastromops.de` war bei DENIC noch `free` → wenn sie da ist, an die Weiche
+8. `gastromops.de` war bei DENIC noch `free` → wenn sie da ist, an die Weiche
    hängen und die Nameserver zu Cloudflare umziehen.
 
 ## 6. Fallen, die Zeit gekostet haben
@@ -125,3 +138,20 @@ Vollständige Prüfliste mit den 136 undeklarierten Positionen: `docs/ALLERGEN-P
 - **Open Food Facts geht**, entgegen meiner ersten Behauptung: Produkt per
   Barcode = HTTP 200 mit Allergenen, Zusatzstoffen und deutschen Zutatenlisten.
   Nur die *Such*-Endpunkte laufen in einen Timeout.
+
+## 7. 🔴 Dieses Repo ist ÖFFENTLICH
+
+`AndreasPelczer/iMOPS-Gastro-Grid`, Sichtbarkeit **PUBLIC** (gemessen 29.11.).
+Daraus folgt eine harte Regel:
+
+**Kein Papier über einen namentlich genannten Interessenten, keine Verkaufs-
+strategie, keine Namen von Ansprechpartnern in dieses Repo.** Technik ja,
+Rechtslage ja, Zahlen aus den eigenen Daten ja — aber nichts, was jemandem
+schadet, der es über sich selbst liest.
+
+Die Planungspapiere (Winterhalter-Plan, Aushang-Spezifikation, Marken-
+recherche) entstehen in einer getrennten Sitzung und liegen **außerhalb**:
+Ablageort ist noch zu entscheiden (Obsidian-Vault oder ein privates Repo).
+
+Arbeitsteilung: Chattie schreibt die Papiere, ich den Code. Mir gehört diese
+Datei; wer etwas fertig hat, meldet den Zustand, der andere trägt ihn nach.

@@ -134,7 +134,7 @@ Vollständige Prüfliste mit den 136 undeklarierten Positionen: `docs/ALLERGEN-P
    Zusatzstoff-Legende wird aus `ZusatzstoffTabelle` gedruckt, nie getippt, und
    enthält nur die Kennzahlen, die auf dem Blatt wirklich vorkommen — sonst sagt
    die Legende irgendwann etwas anderes als die Rechnung.
-   Günthers Frage bleibt: hängt am Gericht das Einzelblatt, oder reicht die
+   Die offene Frage an die Küche bleibt: hängt am Gericht das Einzelblatt, oder reicht die
    Matrix als Gast-Überblick? Beides ist jetzt da, er muss nur noch wählen.
 
 3. **Zusatzstoff-Wortlaut korrigiert (29.11.)** — die Klartexte nach § 5 LMZDV
